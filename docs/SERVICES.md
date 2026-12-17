@@ -35,14 +35,14 @@ Chaque service de base de données (PostgreSQL, MongoDB, Redis, Valkey, Qdrant) 
 | `redis` | `redis` | L'état de refroidissement que les processus de la passerelle partagent | aucun | aucun | oui | oui |
 | `litellm` | `ghcr.io/berriai/litellm` | La passerelle LLM : tout appel de modèle du parc passe par elle | `postgres`, `redis` | `4000` du conteneur | aucun | oui |
 | `omniroute` | `diegosouzapw/omniroute:latest-web` | Le repli gratuit et sans clé de la passerelle | aucun | `20128` du conteneur | oui | oui |
-| `ovhcloud_relay` | `nginx/nginx-unprivileged` | Le relais qui retire l'en-tête `Authorization` avant OVHcloud AI Endpoints | aucun | aucun | un `tmpfs` | oui |
-| `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | aucun | oui | oui |
+| `egress_relay` | `nginx/nginx-unprivileged` | Le relais de sortie vers OVHcloud AI Endpoints (dont il retire l'en-tête `Authorization`), Kilo Gateway et OmniRoute, et vers les nœuds de sortie secondaires, chacun au plus une fois, après un refus pour quota | aucun | aucun | un `tmpfs` | oui |
+| `qdrant` | `qdrant/qdrant:v1` | Le moteur vectoriel | aucun | `6333` du conteneur, pour son tableau de bord | oui | oui |
 | `librechat` | `ghcr.io/danny-avila/librechat` | L'interface de discussion | `librechat_mongodb` | `3080` du conteneur | oui | oui |
 | `librechat_mongodb` | `mongo:9` | La base de LibreChat | aucun | aucun | oui | oui |
 | `claude_code` | `ghcr.io/dragnix-tigerblue77/claude-code-docker-container` | L'agent Claude Code (facultatif) | `litellm` | aucun | deux, ou un seul si le dossier de travail est un montage de l'appelant | aucune |
 | `open_webui` | `ghcr.io/open-webui/open-webui` | Une seconde interface de discussion, avec documents et recherche web (facultatif, éteint par défaut) | `open_webui_postgres`, `litellm`, `qdrant`, et `docling`, `searxng` quand ils sont déployés | `8080` du conteneur sans réseau publié ; sinon par le proxy inverse de l'appelant | oui | oui |
 | `open_webui_postgres` | `postgres:18` | La base d'Open WebUI : comptes, conversations, fichiers, réglages (déployé avec lui) | aucun | aucun | oui | oui |
-| `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | aucun : par le proxy inverse si l'appelant lui donne un nom | oui | oui |
+| `searxng` | `searxng/searxng` | La recherche web d'Open WebUI et de LibreChat (facultatif, éteint par défaut) | `searxng_valkey` | `8080` du conteneur sans nom ; avec un, par le proxy inverse de l'appelant | oui | oui |
 | `searxng_valkey` | `valkey/valkey` | Les compteurs du limiteur de SearXNG | aucun | aucun | aucun | oui |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | L'extraction des documents d'Open WebUI (facultatif, éteint par défaut) | aucun | aucun | aucun | oui |
 | `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | Tient chaque dossier de l'hôte donné à jour dans une base de connaissances d'Open WebUI (facultatif, éteint par défaut) | `open_webui` | aucun | aucun : les dossiers, en lecture seule | oui |
@@ -53,7 +53,7 @@ Les bases de données (`postgres`, `qdrant`, `librechat_mongodb`, et `open_webui
 
 ## Le graphe des dépendances
 
-Un trait plein est un `depends_on` du gabarit. Un trait pointillé est un appel que le service fait à un autre par son nom de service, d'après sa configuration : les variables d'environnement du gabarit (`DATABASE_URL`, `MONGO_URI`, `ANTHROPIC_BASE_URL`), `LiteLLM_config.yaml.j2` (`redis_host`, les `api_base` d'`omniroute` et d'`ovhcloud_relay`) et `files/librechat/librechat.yaml` (`baseURL`). `qdrant` n'est appelé que par `open_webui`. Les services éteints par défaut sont dans [le câblage d'Open WebUI](OPEN_WEBUI.md#le-câblage) et ne sont pas repris ici.
+Un trait plein est un `depends_on` du gabarit. Un trait pointillé est un appel que le service fait à un autre par son nom de service, d'après sa configuration : les variables d'environnement du gabarit (`DATABASE_URL`, `MONGO_URI`, `ANTHROPIC_BASE_URL`), `LiteLLM_config.yaml.j2` (`redis_host`, les `api_base` d'`egress_relay`) et `files/librechat/librechat.yaml` (`baseURL`). `qdrant` n'est appelé que par `open_webui`. Les services éteints par défaut sont dans [le câblage d'Open WebUI](OPEN_WEBUI.md#le-câblage) et ne sont pas repris ici.
 
 ```mermaid
 flowchart LR
@@ -65,7 +65,7 @@ flowchart LR
         postgres[("postgres")]
         redis[("redis")]
         omniroute["omniroute"]
-        ovhcloud_relay["ovhcloud_relay"]
+        egress_relay["egress_relay"]
         qdrant[("qdrant")]
     end
 
@@ -76,9 +76,10 @@ flowchart LR
 
     librechat -.-> litellm
     claude_code -.-> litellm
-    litellm -.-> omniroute
-    litellm -.-> ovhcloud_relay
-    ovhcloud_relay -.-> ovh(["OVHcloud AI Endpoints"])
+    litellm -.-> egress_relay
+    egress_relay -.-> omniroute
+    egress_relay -.-> sansclé(["OVHcloud AI Endpoints, Kilo Gateway"])
+    egress_relay -.-> noeud(["Nœuds de sortie secondaires<br/>(facultatifs), chacun au plus une fois"])
     litellm -.-> fournisseurs(["Fournisseurs de modèles"])
 
     lan(["Le réseau local"]) --> litellm
@@ -104,13 +105,17 @@ La passerelle. Reçoit les clés des fournisseurs et la clé maîtresse, sa base
 
 Le dernier recours gratuit et sans clé des cascades de la passerelle : aucune clé de fournisseur ne lui est connectée. Publie `Artificial_Intelligence_OmniRoute_port_to_expose` vers le `20128` du conteneur, pour son tableau de bord. Son stockage est un volume nommé monté sur `/app/data`. Sonde de santé en Node sur `/livez`.
 
-### `ovhcloud_relay`
+### `egress_relay`
 
-Un nginx qui ne tient ni secret ni état : OVHcloud AI Endpoints n'accepte les modèles gratuits que sans en-tête `Authorization`, que LiteLLM envoie toujours. Les entrées `-ovh` de `LiteLLM_config.yaml.j2` ont pour `api_base` `http://ovhcloud_relay:8080/v1`. Sa configuration est une configuration Docker montée sur `/etc/nginx/conf.d/default.conf`, son système de fichiers racine est en lecture seule et `/tmp` est un `tmpfs`. Aucun port publié, aucune étiquette de proxy inverse, aucun autre réseau. Sonde de santé : `curl` sur `/healthz`. Le détail est dans [`RELAIS_OVHCLOUD.md`](../RELAIS_OVHCLOUD.md).
+Un nginx qui ne tient ni secret ni état, par lequel passent les trois sources sans clé dont la limite gratuite est comptée par adresse publique, chacune sous un préfixe que nomme l'`api_base` de ses entrées : `http://egress_relay:8080/ovhcloud/v1` (il retire l'en-tête `Authorization`, qu'OVHcloud refuse), `http://egress_relay:8080/kilo/api/v1` et `http://egress_relay:8080/omniroute/v1`. Avec `Artificial_Intelligence_secondary_egresses`, il renvoie une requête refusée pour quota aux nœuds de sortie secondaires de la liste, chacun sur une machine avec sa propre adresse publique, par un groupe `upstream` qui les essaie chacun au plus une fois, dans un ordre qui tourne d'une requête à l'autre, en sautant un nœud injoignable, jusqu'au premier qui ne la refuse pas pour quota. Sa configuration, rendue depuis `templates/egress_relay.conf.j2`, est une configuration Docker montée sur `/etc/nginx/conf.d/default.conf`, son système de fichiers racine est en lecture seule et `/tmp` est un `tmpfs`. Aucun port publié, aucune étiquette de proxy inverse, aucun autre réseau. Sonde de santé : `curl` sur `/healthz`. Le détail est dans [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md).
+
+### Le nœud de sortie secondaire
+
+Avec `Artificial_Intelligence_secondary_egress_node: true`, le gabarit ne rend que `omniroute` et `egress_relay`, sous la pile `Artificial_Intelligence_secondary_egress_node_Docker_stack_name` : l'OmniRoute publie `Artificial_Intelligence_secondary_egress_OmniRoute_port` vers son `20128`, le relais `Artificial_Intelligence_secondary_egress_relay_port` vers son `8080`, sans emplacement OmniRoute et sans second essai à lui. Ces deux ports ne demandent aucune clé et ne s'ouvrent qu'à la machine du stack ; voir [`RELAIS_DE_SORTIE.md`](../RELAIS_DE_SORTIE.md#le-nœud-de-sortie-secondaire).
 
 ### `qdrant`
 
-Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent que dans son volume. Le gabarit ne déploie que le serveur : il ne crée aucune collection ; Open WebUI, quand il est déployé, crée les siennes, préfixées `open-webui`. Aucun port publié, puisqu'il n'est destiné qu'aux autres conteneurs du stack. Sa sonde de santé est une commande `bash`, faute de `curl` et d'interpréteur (voir plus bas).
+Le moteur vectoriel. Image fixée au majeur (`v1`), car les vecteurs ne vivent que dans son volume. Le gabarit ne déploie que le serveur : il ne crée aucune collection ; Open WebUI, quand il est déployé, crée les siennes, préfixées `open-webui`. Il publie `Artificial_Intelligence_Qdrant_port_to_expose` vers le `6333` du conteneur pour son tableau de bord (`/dashboard`), qui répond sur le port de son API REST : l'un et l'autre demandent la clé d'API, `Artificial_Intelligence_Qdrant_API_key`, que le tableau de bord demande une fois dans son propre formulaire. Quand l'appelant ne la donne pas, elle est dans le fichier `Qdrant_API_key` du dossier des secrets générés (`Artificial_Intelligence_generated_secrets_directory`). Sa sonde de santé est une commande `bash`, faute de `curl` et d'interpréteur (voir plus bas).
 
 ### `librechat`
 
@@ -153,9 +158,10 @@ et `check_compose_template.py` tient chacun à ses membres.
 | `omniroute` | `20128` | celui de la variable | `Artificial_Intelligence_OmniRoute_port_to_expose` |
 | `librechat` | `3080` | celui de la variable, en `mode: host` si `Artificial_Intelligence_LibreChat_publish_in_host_mode` est vrai | `Artificial_Intelligence_LibreChat_port_to_expose`, `Artificial_Intelligence_LibreChat_publish_in_host_mode` |
 | `open_webui` | `8080` | celui de la variable, **sans réseau publié** ; avec un, le proxy inverse de l'appelant le joint par ce réseau, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_Open_WebUI_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
-| `searxng` | `8080` | celui de la variable, **seulement** si l'appelant le demande à côté du proxy inverse et lui donne un nom | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
+| `qdrant` | `6333` | celui de la variable, pour son tableau de bord | `Artificial_Intelligence_Qdrant_port_to_expose` |
+| `searxng` | `8080` | celui de la variable **sans nom** ; avec un, le proxy inverse de l'appelant le joint par le réseau publié, et le port n'est publié aussi que si l'appelant le demande | `Artificial_Intelligence_SearXNG_port_to_expose`, `Artificial_Intelligence_host_ports_beside_reverse_proxy` |
 
-Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `qdrant`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, `open_webui_postgres` que par le sien, sous le nom de leur service, et `searxng`, sans le port ci-dessus, ne passe que par le proxy inverse de l'appelant, quand il lui donne un nom.
+Chaque interface web et chaque tableau de bord du stack est ainsi joignable depuis le réseau local : sur un port de l'hôte, ou par le proxy inverse de l'appelant quand il le sert. Aucun autre service ne publie de port : `postgres`, `redis`, `egress_relay`, `librechat_mongodb` et `claude_code` ne se joignent que par le réseau interne, `open_webui_postgres` que par le sien, sous le nom de leur service, et `docling` que par le réseau qu'il partage avec Open WebUI : son interface de démonstration reste éteinte, puisqu'elle n'a pas de clé et envoie un document à un service tiers par son bouton « Open in viewer ».
 
 ## Les volumes et les configurations
 
@@ -175,7 +181,7 @@ Aucun autre service ne publie de port : `postgres`, `redis`, `ovhcloud_relay`, `
 | Volume | `Artificial_Intelligence_Claude_code_workspace_Docker_volume_name` | `claude_code`, sauf si l'appelant donne un dossier de travail |
 | Configuration | `Artificial_Intelligence_LiteLLM_config_Docker_name` | `litellm`, sur `/app/config.yaml` |
 | Configuration | `Artificial_Intelligence_LibreChat_config_Docker_name` | `librechat`, sur `/app/librechat.yaml`, s'il est rendu |
-| Configuration | `Artificial_Intelligence_OVHcloud_relay_config_Docker_name` | `ovhcloud_relay`, sur `/etc/nginx/conf.d/default.conf` |
+| Configuration | `Artificial_Intelligence_egress_relay_config_Docker_name` | `egress_relay`, sur `/etc/nginx/conf.d/default.conf` |
 | Volume | `Artificial_Intelligence_Open_WebUI_data_Docker_volume_name` | `open_webui`, sur `/app/backend/data` |
 | Volume | `Artificial_Intelligence_Open_WebUI_PostgreSQL_data_Docker_volume_name` | `open_webui_postgres`, sur `/var/lib/postgresql` |
 | Volume | `Artificial_Intelligence_SearXNG_cache_Docker_volume_name` | `searxng`, sur `/var/cache/searxng` |

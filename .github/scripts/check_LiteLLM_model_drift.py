@@ -169,8 +169,8 @@ An entry belongs to a provider by the prefix of its "model:", which is how LiteL
 "gemini/<id>", "groq/<id>", "mistral/<id>", "deepseek/<id>", "cerebras/<id>", "openrouter/<id>",
 "cloudflare/<id>" (whose id starts with "@cf/"), "zai/<id>", "nvidia_nim/<id>", "vercel_ai_gateway/<id>", "anthropic/<id>",
 and, as "openai/<id>" with
-an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway ("ai-gateway.kilo.ai"),
-OVHcloud AI Endpoints (through the relay of the compose file, "ovhcloud_relay"), Requesty ("requesty.ai"), Cent AI
+an "api_base" on the provider's host, SambaNova ("api.sambanova.ai"), Kilo Gateway and OVHcloud AI Endpoints (both
+through the relay of the compose file, "egress_relay:8080/kilo/" and "egress_relay:8080/ovhcloud/"), Requesty ("requesty.ai"), Cent AI
 ("api.cent-ai.dev") and Aion Labs ("api.aionlabs.ai") and AxForge ("api.axforge.ai") and Synap ("synap402.com") and BazaarLink ("api.bazaarlink.ai") and MegaNova ("api.meganova.ai") and Typhoon ("api.opentyphoon.ai") and Moondream ("api.moondream.ai") and SEA-LION ("api.sea-lion.ai") and Voyage AI ("voyage/"). Every provider the model list routes to has its catalogue read here, one that needs
 a key included, and the offline run refuses an active entry of any other: OmniRoute's virtual routes
 ("openai/auto/..." on a local "api_base"), which no catalogue lists because the machine itself picks the
@@ -321,9 +321,12 @@ in prose or in another object of the page is never one; the page's models are me
 is retired only when neither lists it; a free one the file does not know is NEW, with the usage its "type" gives; a
 member the page does not flag free, flagged false or not listed (the batch variants are not on it), is a NOTICE
 that it is no longer free, and never RETIRED, as Kilo's is: it stays in the catalogue and answers 403, which is a
-person's call. The page needs no key. It is not documented, so a page that holds no such array, no such object or a
-model twice is that provider's error, which goes through the retries and the issue like an unreadable catalogue,
-and what the API alone says stands meanwhile. Its names are "vercel".
+person's call. A model the page types "video" is the exception to its flag: Vercel's video generation requires a
+minimum balance of purchased credits, which ends the monthly free credit, so such a model is written as paid
+(VERCEL_VIDEO_PAID), and paid wins over "LiteLLM cannot call it". The page needs no key. It is not documented, so
+a page that holds no such array, no such object or a model twice is that provider's error, which goes through the
+retries and the issue like an unreadable catalogue, and what the API alone says stands meanwhile. Its names are
+"vercel".
 
 Anthropic lists, to the key of an organisation, the models that organisation may call, "active" or "deprecated",
 and leaves a "retired" one out unless it is asked for: a model it no longer lists is RETIRED. Each model has its
@@ -813,6 +816,10 @@ Its section "reference" keeps, for the ladder page, every record the two sites g
 REFERENCE_CREATORS, routed or not, one section per site, carried like the entries' figures when a site is not read. A
 record is a name of plain characters (REFERENCE_NAME), a creator of that table, a level, figures within REFERENCE_BOUNDS
 and a release day, and nothing else: a name a site wrote otherwise is left out, never cut or escaped.
+
+Its section "creators" keeps, for the ladder page, who made the model of each entry, as the record the entry is linked to
+says it: the creator of its Artificial Analysis record, else the organisation of its row of LMArena. A source that was not
+read keeps what the file held for an entry it gives nothing of, and a name is plain characters (REFERENCE_NAME) or left out.
 
 PROPOSING WHAT IS NEW
 --------------------
@@ -1810,10 +1817,11 @@ LITELLM_PREFIXES = {"nvidia": "nvidia_nim", "vercel": "vercel_ai_gateway", "voya
 NATIVE_PROVIDERS = ("gemini", "groq", "mistral", "deepseek", "cerebras", "openrouter", "cloudflare", "nvidia", "zai",
                     "vercel", "anthropic", "voyageai")
 # The providers LiteLLM has no provider of its own for, reached as "openai/<id>" on the host their "api_base" names.
-# OVHcloud's entries name the relay in front of its endpoint, which drops the Authorization header the endpoint refuses;
-# its catalogue is read at the endpoint's own address, below.
-OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "ai-gateway.kilo.ai",
-                "ovhcloud": "ovhcloud_relay", "requesty": "requesty.ai",
+# Kilo's and OVHcloud's entries name the relay of the compose file, under the prefix of each, which sends a request one
+# of them refused for quota again from a secondary egress, and drops the Authorization header OVHcloud refuses; their
+# catalogues are read at their own addresses, below.
+OPENAI_HOSTS = {"sambanova": "api.sambanova.ai", "kilo": "egress_relay:8080/kilo/",
+                "ovhcloud": "egress_relay:8080/ovhcloud/", "requesty": "requesty.ai",
                 "centai": "api.cent-ai.dev", "aionlabs": "api.aionlabs.ai", "axforge": "api.axforge.ai",
                 "synap": "synap402.com", "bazaarlink": "api.bazaarlink.ai", "meganova": "api.meganova.ai", "typhoon": "api.opentyphoon.ai", "moondream": "api.moondream.ai", "sealion": "api.sea-lion.ai", "inpherio": "inpherio.co.uk", "vercel": "ai-gateway.vercel.sh"}
 # The one provider whose entries no catalogue backs: OmniRoute is a local gateway that picks among the models the
@@ -1842,7 +1850,8 @@ COHERE_RERANK_ROUTES = {"vercel": "https://ai-gateway.vercel.sh"}
 # provider speaks, and "cohere/" for the rerankers of COHERE_RERANK_ROUTES. The workflow's builder of additions reads
 # "jina_ai/" as no provider's, so an entry of that kind is never the one a new model is written after.
 OPENAI_PREFIXES = ("openai", "jina_ai", "cohere")
-OMNIROUTE_BASE = re.compile(r"https?://omniroute[:/]")
+# OmniRoute's entries reach it through the same relay, under its own prefix.
+OMNIROUTE_BASE = re.compile(r"http://egress_relay:8080/omniroute/")
 
 
 def attribute(model, api_base):
@@ -1899,8 +1908,28 @@ ROUTER_PUBLIC_NAMES = {
     "rerank": "Auto-Rerank",
     "image": "Auto-Image",
     "image_edit": "Auto-Image-Edit",
+    "pro-private": "Auto-Pro-private",
+    "flash-private": "Auto-Flash-private",
+    "flash-lite-private": "Auto-Flash-Lite-private",
+    "code-private": "Auto-Code-private",
 }
 ROUTER_OF_PUBLIC_NAME = {public: router for router, public in ROUTER_PUBLIC_NAMES.items()}
+# The routers that have a private twin, each with its twin's short id. A twin is a router of its own, held by the one
+# key that may reach nothing but "Private-Data" entries (Open WebUI's second connection): its cascade is its router's
+# "Private-Data" members, in its router's order and under the same key conditions, so that its head is private by
+# construction. LiteLLM checks a key's groups before each fallback but not the head of a router the key names, which is
+# why a key for private data holds these and never the router itself. "generate_cascade_order.py" writes a twin's
+# cascade, its row of the "head" table, its alias and its table of "docs/ROUTING.md" from its router's, and nothing
+# else ranks or places it: the contracts never name a twin. "check_compose_template.py" holds this table to the role's
+# list of the routers of that connection.
+PRIVATE_TWINS = {
+    "pro": "pro-private",
+    "flash": "flash-private",
+    "flash-lite": "flash-lite-private",
+    "code": "code-private",
+}
+TWIN_BASES = {twin: router for router, twin in PRIVATE_TWINS.items()}
+PRIVATE_DATA_GROUP = "Private-Data"
 
 
 def router_id(name):
@@ -2982,6 +3011,10 @@ def read_vercel(pages):
 # too. No JSON of Vercel's states the flag (the catalogue's API has none), and the page's format is not documented.
 VERCEL_FREE_PAGE = "https://vercel.com/ai-gateway/models?freeTier=true"
 VERCEL_PAGE_LIMIT = 16_000_000
+# Why a Vercel video model is paid whatever the page flags: video generation requires a minimum balance of purchased
+# AI Gateway credits, and buying credits ends the monthly free credit, so the free tier cannot be used for it.
+VERCEL_VIDEO_PAID = ("Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its "
+                     "monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15)")
 VERCEL_CHUNK = re.compile(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)')
 # What a model of the page is for, by its "type", where that is not a chat model; the id decides for a chat model.
 VERCEL_TYPE_USAGES = {"embedding": "embeddings", "image": "image", "video": "video", "speech": "speech",
@@ -3058,10 +3091,17 @@ def add_vercel_free_page(opener, url, catalogue):
     except UnicodeDecodeError:
         raise FetchError("the models page is not text") from None
     free = set()
+    priced = set()
     listed_by_api = set(catalogue["members"])
     for identifier, (is_free, kind, name) in sorted(records.items()):
         catalogue["members"].add(identifier)
-        if is_free:
+        if is_free and kind == "video":
+            # The flag is true for a video model, yet video generation needs a purchased balance, which ends the monthly
+            # credit the free tier is: offered as a priced model, never a free one (VERCEL_VIDEO_PAID).
+            if identifier in listed_by_api:
+                priced.add(identifier)
+                offer(catalogue, identifier, name, vercel_usage(identifier, kind))
+        elif is_free:
             free.add(identifier)
             if identifier in listed_by_api:
                 usage = vercel_usage(identifier, kind, catalogue["cards"].get(identifier, (None, None)))
@@ -3071,6 +3111,7 @@ def add_vercel_free_page(opener, url, catalogue):
                 if usage == "image" and catalogue["sheets"].get(identifier, {}).get("supports_vision") is True:
                     usage = "image_edit"
                 offer(catalogue, identifier, name, usage)
+    catalogue["priced_listed"] = priced
     for identifier in sorted(catalogue["members"] - free):
         catalogue["notices"].setdefault(identifier, {"what": "paid"})
 
@@ -4249,7 +4290,8 @@ def diff(provider, catalogue, active, commented, ignored):
             continue
         findings.append({"kind": "new", "id": identifier, "label": label,
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
-                         "free": provider in FREE_READABLE or identifier in catalogue.get("free_listed", ()),
+                         "free": (provider in FREE_READABLE and identifier not in catalogue.get("priced_listed", ()))
+                                 or identifier in catalogue.get("free_listed", ()),
                          "priced": identifier in catalogue.get("priced_listed", ()),
                          **({"run_only": True} if identifier in catalogue.get("run_only", ()) else {}),
                          **({"limits": catalogue["limits"][identifier]}
@@ -5253,14 +5295,26 @@ class DayAnswers:
         return "Artificial Analysis: %d page(s) read again from earlier today, %d asked." % (self.served, self.asked)
 
 
-def arena_rating(arena, display):
-    """The rating of the one model of the leaderboard that is named "display" (squashed, level included), or None: no
-    model of that name, or two that spell alike, is no figure."""
+def arena_model(arena, display):
+    """The one model of the leaderboard that is named "display" (squashed, level included), or None: no model of that
+    name, or two that spell alike, is no model."""
     if not isinstance(arena, dict) or arena.get("status") != "read" or not isinstance(display, str):
         return None
     key = squash(display)
     found = [model for model in arena["models"] if squash(model["name"]) == key]
-    return found[0]["rating"] if len(found) == 1 else None
+    return found[0] if len(found) == 1 else None
+
+
+def arena_rating(arena, display):
+    """The rating of arena_model, or None."""
+    model = arena_model(arena, display)
+    return model["rating"] if model else None
+
+
+def creator_text(value):
+    """A source's name of a creator as the file writes it, or None when it is not plain characters."""
+    text = " ".join(value.split()) if isinstance(value, str) else ""
+    return text if REFERENCE_NAME.fullmatch(text) else None
 
 
 def arena_image_rating(arena, display, kind="image"):
@@ -6412,11 +6466,14 @@ def ranked_by_problems(ranked_by, routers, lists, problems):
         problems.append('"ranked_by" is not a mapping')
         return
     for router in ROUTER_PUBLIC_NAMES:
-        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by:
+        if (CONTRACT_FALLBACKS, router) in lists and router not in ranked_by and router not in TWIN_BASES:
             problems.append('"ranked_by" says nothing of the router "%s", which has a cascade' % router)
     for router, block in ranked_by.items():
         where = '"ranked_by" of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s ranks a private twin, whose cascade is its router\'s "Private-Data" members in its router\'s '
+                            'order: rank "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append("%s is that of no router: the template has no cascade of that name" % where)
         elif not isinstance(block, dict) or set(block) - {"figure", "sources", "reason"}:
             problems.append('%s is not a mapping of a "figure", its "sources" and a "reason"' % where)
@@ -6471,7 +6528,10 @@ def placement_problems(placements, routers, lists, problems):
         return
     for router, items in placements.items():
         where = 'the placements of "%s"' % safe_text(router, 40)
-        if router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
+        if router in TWIN_BASES:
+            problems.append('%s place a member of a private twin, whose cascade is its router\'s "Private-Data" members in '
+                            'its router\'s order: place it in "%s" instead' % (where, TWIN_BASES[router]))
+        elif router not in ROUTER_PUBLIC_NAMES or (CONTRACT_FALLBACKS, router) not in lists:
             problems.append('%s are those of no router: the template has no cascade of that name' % where)
         elif not isinstance(items, list) or not items:
             problems.append("%s are not a list of placements" % where)
@@ -6856,6 +6916,10 @@ SCORE_TOP = tuple(read for read, _ in SCORE_SOURCES) + ("entries",)
 # template does not route and so having no entry of their own. A router that derives from another has none.
 SCORE_THRESHOLDS = "thresholds"
 SCORE_THRESHOLD_BOUNDS = (0, 200)
+# The other optional key: who made the model of each entry, as the record it is linked to names its creator, which the
+# ladder page shows. The sources that give one, in the order one is taken.
+SCORE_CREATORS = "creators"
+CREATOR_SOURCES = ("artificial_analysis_read", "lmarena_read")
 
 
 def score_figure(value, key):
@@ -6874,8 +6938,8 @@ def thresholds_problems(thresholds):
     problems = []
     for router, value in thresholds.items():
         number = figure(value)
-        if router not in ROUTER_PUBLIC_NAMES:
-            problems.append("%s: %s is no router" % (SCORE_THRESHOLDS, safe_text(router, 40)))
+        if router not in ROUTER_PUBLIC_NAMES or router in TWIN_BASES:
+            problems.append("%s: %s is no router with a threshold" % (SCORE_THRESHOLDS, safe_text(router, 40)))
         elif number is None or not SCORE_THRESHOLD_BOUNDS[0] <= number <= SCORE_THRESHOLD_BOUNDS[1]:
             problems.append("%s: the threshold of %s is not a number within %s and %s" % ((SCORE_THRESHOLDS, router) + SCORE_THRESHOLD_BOUNDS))
         elif round(number, 2) != value:
@@ -6887,9 +6951,9 @@ def scores_problems(document, names):
     """Why "document" is not a file of figures for the entries "names", as a list: a list of nothing means the shape
     is the one the generator reads. Every figure is a number, every key one of the four, every entry one of the
     template's, every date a real day or none, and a figure of a source that was never read is refused."""
-    if not isinstance(document, dict) or set(document) - {SCORE_THRESHOLDS} != set(SCORE_TOP):
-        return ["the file is not an object with exactly the keys %s, and %s besides if it holds thresholds"
-                % (", ".join(SCORE_TOP), SCORE_THRESHOLDS)]
+    if not isinstance(document, dict) or set(document) - {SCORE_THRESHOLDS, SCORE_CREATORS} != set(SCORE_TOP):
+        return ["the file is not an object with exactly the keys %s, and %s or %s besides if it holds them"
+                % (", ".join(SCORE_TOP), SCORE_THRESHOLDS, SCORE_CREATORS)]
     problems = thresholds_problems(document.get(SCORE_THRESHOLDS)) if SCORE_THRESHOLDS in document else []
     dates = {}
     for read, _ in SCORE_SOURCES:
@@ -6921,7 +6985,19 @@ def scores_problems(document, names):
                     problems.append("%s: %s is not written to two decimals at most" % (name, key))
                 elif dates[next(read for read, keys in SCORE_SOURCES if key in keys)] is None:
                     problems.append("%s: %s comes from a source the file says was never read" % (name, key))
-    return problems
+    return problems + creators_problems(document.get(SCORE_CREATORS, {}), names, dates)
+
+
+def creators_problems(creators, names, dates):
+    """Why "creators" is not the creators of entries of the template, each a name of plain characters from a source the
+    file says was read, as a list."""
+    if not isinstance(creators, dict):
+        return ["%s is not an object" % SCORE_CREATORS]
+    if creators and all(dates.get(read) is None for read in CREATOR_SOURCES):
+        return ["%s comes from sources the file says were never read" % SCORE_CREATORS]
+    return ["%s: %s is %s" % (SCORE_CREATORS, safe_text(name, 60), "no entry of the template" if name not in names
+                              else "not a name of plain characters")
+            for name, value in creators.items() if name not in names or creator_text(value) != value]
 
 
 def render_scores(document):
@@ -6933,6 +7009,8 @@ def render_scores(document):
         ordered[SCORE_THRESHOLDS] = {router: document[SCORE_THRESHOLDS][router] for router in sorted(document[SCORE_THRESHOLDS])}
     ordered["entries"] = {name: {key: document["entries"][name][key] for key in SCORE_KEYS
                                  if key in document["entries"][name]} for name in sorted(document["entries"])}
+    if SCORE_CREATORS in document:
+        ordered[SCORE_CREATORS] = {name: document[SCORE_CREATORS][name] for name in sorted(document[SCORE_CREATORS])}
     text = json.dumps(ordered, indent=1) + "\n"
     if SCORE_REFERENCE in document:
         text = text[:-len("\n}\n")] + ",\n" + reference_text(ordered_reference(document[SCORE_REFERENCE])) + "\n}\n"
@@ -7003,12 +7081,15 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
     mappings = contracts.get("models") if isinstance(contracts, dict) and isinstance(contracts.get("models"), dict) else {}
     fresh = {name: {} for name in names}
     read = {}
+    # The creators each source read this run gives, by entry; None for a source not read.
+    given = {source: None for source in CREATOR_SOURCES}
     for source, keys in SCORE_SOURCES:
         before = previous.get(source) if isinstance(previous, dict) else None
         read[source] = before if isinstance(before, str) else None
         try:
             if source == "artificial_analysis_read" and (ranking or {}).get("status") == "read":
                 by_slug, families = ranking_families(ranking["models"])
+                given[source] = {}
                 for name in names:
                     mapping = mappings.get(name)
                     found = describe_entry(mapping, by_slug, families) if isinstance(mapping, dict) else None
@@ -7018,14 +7099,19 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
                                            ("aa_first_answer_seconds", record["first_answer"])):
                             if score_figure(value, key) is not None:
                                 fresh[name][key] = score_figure(value, key)
+                        if creator_text(record.get("creator")):
+                            given[source][name] = creator_text(record["creator"])
                 read[source] = today
                 continue
             if source == "lmarena_read" and (arena or {}).get("status") == "read":
+                given[source] = {}
                 for name in names:
                     mapping = mappings.get(name)
-                    rating = arena_rating(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
-                    if score_figure(rating, "lmarena_rating") is not None:
-                        fresh[name]["lmarena_rating"] = score_figure(rating, "lmarena_rating")
+                    model = arena_model(arena, mapping.get("lmarena")) if isinstance(mapping, dict) else None
+                    if score_figure((model or {}).get("rating"), "lmarena_rating") is not None:
+                        fresh[name]["lmarena_rating"] = score_figure(model["rating"], "lmarena_rating")
+                    if creator_text((model or {}).get("organization")):
+                        given[source][name] = creator_text(model["organization"])
                 # An image entry has no row of "models": its rating is the one of the text-to-image leaderboard that its link names.
                 table = contracts.get("speech") if isinstance(contracts, dict) and isinstance(contracts.get("speech"), dict) else {}
                 for name in names:
@@ -7063,6 +7149,8 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
         except Exception:
             fresh = {name: {key: value for key, value in figures.items() if key not in keys}
                      for name, figures in fresh.items()}
+            if source in given:
+                given[source] = None
         if read[source] is None:
             continue
         for name in names:
@@ -7075,10 +7163,29 @@ def catalog_scores(text, contracts, ranking, epoch, previous, today, arena=None,
     if thresholds:
         document[SCORE_THRESHOLDS] = thresholds
     document["entries"] = {name: figures for name, figures in fresh.items() if figures}
+    creators = score_creators(names, given, previous)
+    if creators:
+        document[SCORE_CREATORS] = creators
     reference = score_reference(ranking, epoch, previous)
     if reference:
         document[SCORE_REFERENCE] = reference
     return document
+
+
+def score_creators(names, given, previous):
+    """{entry: its creator}, from the first source of CREATOR_SOURCES that this run read and that gives one, and for an
+    entry none of them gives, what the file held when one of those sources was not read this run, so that a day with a
+    source down does not lose the names it gave."""
+    held = previous.get(SCORE_CREATORS) if isinstance(previous, dict) and isinstance(previous.get(SCORE_CREATORS), dict) else {}
+    carried = any(given[source] is None for source in CREATOR_SOURCES)
+    found = {}
+    for name in names:
+        taken = next((given[source][name] for source in CREATOR_SOURCES if name in (given[source] or {})), None)
+        if taken is None and carried and creator_text(held.get(name)) == held.get(name):
+            taken = held.get(name)
+        if taken is not None:
+            found[name] = taken
+    return found
 
 
 def score_thresholds(contracts, ranking, epoch, previous):
@@ -9983,8 +10090,8 @@ NAME_SUFFIXES = {"openrouter": "", "gemini": "", "groq": "-groq", "mistral": "",
                  "ovhcloud": "-ovh", "requesty": "-requesty", "centai": "-cent-ai",
                  "aionlabs": "-aion-labs", "vercel": "-vercel", "anthropic": "-anthropic", "voyageai": "-voyage", "axforge": "-axforge", "synap": "-synap",
                  "bazaarlink": "-bazaarlink", "meganova": "-meganova", "typhoon": "-typhoon", "moondream": "-moondream", "sealion": "-sea-lion", "inpherio": "-inpherio"}
-DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "https://ai-gateway.kilo.ai/api/v1",
-                 "ovhcloud": "http://ovhcloud_relay:8080/v1",
+DEFAULT_BASES = {"sambanova": "https://api.sambanova.ai/v1", "kilo": "http://egress_relay:8080/kilo/api/v1",
+                 "ovhcloud": "http://egress_relay:8080/ovhcloud/v1",
                  "requesty": "https://router.eu.requesty.ai/v1", "centai": "https://api.cent-ai.dev/v1",
                  "aionlabs": "https://api.aionlabs.ai/v1", "axforge": "https://api.axforge.ai/v1",
                  "synap": "https://synap402.com/v1", "bazaarlink": "https://api.bazaarlink.ai/v1",
@@ -10808,10 +10915,10 @@ ADDITION_ID = re.compile(r"(?!.*(?:::|//))(?:@cf/|~)?[A-Za-z0-9][A-Za-z0-9._:/+~
 ADDITION_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ADDITION_NAME_LIMIT = 80
 ADDITION_CREDENTIAL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
-# An address a new entry may copy: a plain https one, or the relay of the compose file in front of OVHcloud, which is
-# reached over the stack's own network and so over plain http.
+# An address a new entry may copy: a plain https one, or the relay of the compose file in front of Kilo and OVHcloud,
+# which is reached over the stack's own network and so over plain http.
 ADDITION_BASE = re.compile(r"https://[a-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._-]+)*/?"
-                           r"|http://ovhcloud_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
+                           r"|http://egress_relay:8080(?:/[A-Za-z0-9._-]+)*/?")
 ADDITION_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # The reason written in the comment above the entry of a paid model: one line of printable ASCII, with no brace, since
 # the template is Jinja and a comment of it is read as such.
@@ -11040,7 +11147,10 @@ PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
 
 def priced_reason(provider, finding, date):
     """Why a NEW model of "provider" is written as paid on its own account, or None: the page of a provider of PRICE_PAGES
-    states a price for it, in the page's own table, which is read the day of the run."""
+    states a price for it, in the page's own table, which is read the day of the run. A Vercel AI Gateway video model is
+    priced whatever its page flags (VERCEL_VIDEO_PAID)."""
+    if provider == "vercel" and finding.get("usage") == "video" and finding.get("priced"):
+        return VERCEL_VIDEO_PAID
     if provider not in PRICE_PAGES or not finding.get("priced") or finding.get("free"):
         return None
     return "%s prices it on its pricing page (%s, %s)" % (PROVIDER_LABELS[provider], PRICE_PAGES[provider], date)
@@ -11197,6 +11307,16 @@ def slot_condition(provider, router):
                              and router not in ROUTER_MEMBER_PROVIDERS):
         return None
     return condition
+
+
+def twin_slot(provider, router, lines):
+    """The private twin a slot of this provider in "router" is written in as well, or None: the twin holds its router's
+    "Private-Data" members alone, so an entry of that group is given a slot there too, under the same condition, where the
+    template has the twin's cascade."""
+    twin = PRIVATE_TWINS.get(router)
+    if twin is None or DATA_GROUPS.get(provider, DEFAULT_DATA_GROUP) != PRIVATE_DATA_GROUP or cascade_tail(lines, twin) is None:
+        return None
+    return twin
 
 
 def slot_lines(provider, router, name):
@@ -11464,6 +11584,11 @@ def build_additions(text, date, kind, items):
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
             if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
                 terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+            twin = twin_slot(provider, router, lines)
+            if twin:
+                slots.setdefault(twin, []).extend(slot_lines(provider, router, name))
+                if SLOT_CONDITIONS[provider]:
+                    terms.setdefault(twin, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
     text, problem = head_extension(text, terms)
     if problem:
         return None, problem
@@ -11495,7 +11620,7 @@ def build_additions(text, date, kind, items):
 ROUTING = ROOT / "docs" / "ROUTING.md"
 COMPOSE_CHECK = ROOT / ".github" / "scripts" / "check_compose_template.py"
 # The routers a slot goes to whose table docs/ROUTING.md keeps: the text ones.
-ROUTING_TABLE_ROUTERS = ("flash-lite", "fiction", "paid")
+ROUTING_TABLE_ROUTERS = ("flash-lite", "flash-lite-private", "fiction", "paid")
 ROUTING_NOT_KNOWN = "à compléter"
 ROUTING_LEVEL = "non fixé : à compléter"
 ROUTING_REASON = ("proposé par la veille en queue de cascade : chiffres, facturation, niveau et place à compléter par "
@@ -11547,6 +11672,10 @@ def addition_slots(text, items):
         windowless = router in ROUTING_TABLE_ROUTERS and "max_input_tokens" not in item.get("sheet", {})
         slotted.append((item["provider"], router, item["name"], windowless, item.get("unmeasured", False),
                         "verified" in item))
+        # Its slot in the router's private twin has a row of the twin's table too, and no window of its own to declare.
+        twin = twin_slot(item["provider"], router, lines)
+        if twin:
+            slotted.append((item["provider"], twin, item["name"], False, item.get("unmeasured", False), "verified" in item))
     return slotted
 
 
@@ -11811,6 +11940,13 @@ def addition_problem(text, new_text, items):
                 return "the cascade of %s is not one the file reads" % ROUTER_NAMES[router]
             expected[key].append(item["name"])
             slotted.append((item["provider"], router, item["name"]))
+            twin = twin_slot(item["provider"], router, lines_before)
+            if twin:
+                key = next((key for key in expected if key[1] == twin and key[0].endswith(".fallbacks")), None)
+                if key is None:
+                    return "the cascade of %s is not one the file reads" % ROUTER_NAMES[twin]
+                expected[key].append(item["name"])
+                slotted.append((item["provider"], twin, item["name"]))
     if fallback_lists(after["document"]) != expected:
         return "a cascade is not what it was plus the slots of the entries written"
     problem = slot_keysets_problem(text, new_text, slotted, {item["name"] for item in items})
@@ -12109,11 +12245,12 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 # entry, commented out and paid, which a person has nothing to decide on.
                 # A kind LiteLLM's dispatch refuses under the provider's prefix is written the same way, commented out and
                 # not routed, and for the same reason nothing is left to a person: it would answer an error to every call.
-                finding["uncallable"] = (absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup,
-                                                                              result["date"])) if refusal else None
+                # Paid wins over uncallable: a model that costs money stays paid the day LiteLLM learns to call it.
+                finding["paid"] = (paid_reason(report["name"], anchor)
+                                   or priced_reason(report["name"], finding, result["date"]))
+                finding["uncallable"] = None if finding["paid"] or not refusal else (
+                    absent or litellm_uncallable(report["name"], finding["usage"], entries, lookup, result["date"]))
                 finding["set_aside"] = bool(finding["uncallable"])
-                finding["paid"] = None if finding["uncallable"] else (
-                    paid_reason(report["name"], anchor) or priced_reason(report["name"], finding, result["date"]))
                 finding["missing"] = [] if finding["paid"] or finding["uncallable"] else missing_facts(
                     result, report["name"], finding, entries, lookup)
                 if (not finding["missing"] and not finding["paid"] and not finding["uncallable"]

@@ -1163,8 +1163,8 @@ def order_scenarios():
     case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
     text = real
     row = next(line for line in lines if line.startswith("  'pro':"))
-    assert "'muse-ember-1-1-free'" in row and "'kimi-k3-1-pro-nvidia'" in row, "the row of Auto-Pro no longer names the two entries this case swaps"
-    case("a head row written again with the same models", text.replace(row, row.replace("'muse-ember-1-1-free'", "'kimi-k3-1-pro-nvidia'"), 1),
+    assert "'inkling-2-small-vercel'" in row and "'deepseek-v4-1-flash-ovh'" in row, "the row of Auto-Pro no longer names the two entries this case swaps"
+    case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
          None, rebuilt=real)
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
     case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
@@ -1549,6 +1549,10 @@ def links_scenarios():
     case("two links under the same row", written(lm, {"entry": row, "key": "eci", "value": "Some Model"}), None)
     case("a new row at the end of the models", written({"entry": fresh, "key": "lmarena", "value": "Some Model"}), None)
     case("a link of speech at the end of its section", written({"entry": row, "key": "speech", "kind": "stt", "value": "whisper-large-v3"}), None)
+    # Every kind the writer links in that section, so that a kind added to the writer and not to the guard fails here and not on
+    # the day the daily run first writes one.
+    for kind in drift.SPEECH_KINDS:
+        case("a link of the %s kind in the speech section" % kind, written({"entry": row, "key": "speech", "kind": kind, "value": "Some Model"}), None)
     case("several links of every kind together", written(lm, {"entry": fresh, "key": "eci", "value": "Other"},
                                                        {"entry": other, "key": "speech", "kind": "tts", "value": "x"}), None)
     record = {"entry": dated, "key": "slug", "value": "some-model-high", "level": "high", "level_source": drift.slug_level_source("high")}
@@ -2713,10 +2717,10 @@ def builder_scenarios(real, drift):
         base=miniature)
     kilo_commented = miniature.replace(
         "  - model_name: gw-one\n    litellm_params:\n      model: openai/vendor/gw-one:free\n"
-        '      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "gw-no-key"\n'
+        '      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "gw-no-key"\n'
         '      extra_headers:\n        Authorization: ""\n',
         "  # Served, but not routed to: a test.\n  # - model_name: gw-one\n  #   litellm_params:\n"
-        '  #     model: openai/vendor/gw-one:free\n  #     api_base: "https://ai-gateway.kilo.ai/api/v1"\n'
+        '  #     model: openai/vendor/gw-one:free\n  #     api_base: "http://egress_relay:8080/kilo/api/v1"\n'
         '  #     api_key: "gw-no-key"\n  #     extra_headers:\n  #       Authorization: ""\n')
     assert kilo_commented != miniature
     add("miniature: a keyless gateway with a commented-out entry only is followed commented out, header and all",
@@ -4157,8 +4161,18 @@ ADDITION_MUTATIONS = [
     ("write the row of a slot in its router's table", "if (members.length === 0) continue;", "continue;"),
     ("number a row after the last of its table", "Number(last) + 1", "Number(last)"),
     ("say a row's level is not set", "const ADDITION_LEVEL = 'non fixé : à compléter';", "const ADDITION_LEVEL = 'à compléter';"),
-    ("write the rows of the routers kept apart", "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];",
-     "const ADDITION_TABLE_ROUTERS = ['flash-lite'];"),
+    ("write the rows of the routers kept apart", "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'flash-lite-private', 'fiction', 'paid'];",
+     "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'flash-lite-private'];"),
+    ("write the rows of a private twin", "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'flash-lite-private', 'fiction', 'paid'];",
+     "const ADDITION_TABLE_ROUTERS = ['flash-lite', 'fiction', 'paid'];"),
+    ("give a \"Private-Data\" entry a slot in the private twin of its router",
+     "if (twin !== undefined && spec.data === 'Private-Data' && cascadeTail(lines, twin) !== null) {", "if (false) {"),
+    ("give an entry of another data group no slot in a private twin",
+     "if (twin !== undefined && spec.data === 'Private-Data' && cascadeTail(lines, twin) !== null) {",
+     "if (twin !== undefined && cascadeTail(lines, twin) !== null) {"),
+    ("write the slot of a private twin under the condition of the router's",
+     "slots.set(twin, (slots.get(twin) ?? []).concat(slotLines(provider, router, name)));",
+     "slots.set(twin, (slots.get(twin) ?? []).concat([`        - ${name}`]));"),
     ("declare a member of a text cascade whose catalogue states no window", "slotted.filter((each) => each.windowless)",
      "[].filter((each) => each.windowless)"),
     ("declare none whose catalogue states one",
@@ -4267,11 +4281,11 @@ ADDITION_MUTATIONS = [
     ("blank the Authorization header of a gateway that refuses a placeholder token", "if (spec.blanksAuthorization) block.push(",
      "if (false) block.push("),
     ("blank the Authorization header of Kilo's entries", "keyless: true, blanksAuthorization: true", "keyless: true"),
-    ("attribute the entries served through Kilo's gateway to it", "apiBase.includes('ai-gateway.kilo.ai')) return 'kilo';",
-     "apiBase.includes('ai-gateway.kilo.ai')) return null;"),
+    ("attribute the entries served through Kilo's gateway to it", "apiBase.includes('egress_relay:8080/kilo/')) return 'kilo';",
+     "apiBase.includes('egress_relay:8080/kilo/')) return null;"),
     ("attribute the entries served through OVHcloud to it",
-     "apiBase.includes('ovhcloud_relay')) return 'ovhcloud';",
-     "apiBase.includes('ovhcloud_relay')) return null;"),
+     "apiBase.includes('egress_relay:8080/ovhcloud/')) return 'ovhcloud';",
+     "apiBase.includes('egress_relay:8080/ovhcloud/')) return null;"),
     ("attribute the entries served through Requesty to it", "apiBase.includes('requesty.ai')) return 'requesty';",
      "apiBase.includes('requesty.ai')) return null;"),
     ("model OVHcloud's entries on a plain marker", "label: 'OVHcloud', keyless: true", "label: 'OVHcloud'"),

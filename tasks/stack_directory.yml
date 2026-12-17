@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+---
+# tasks file for the directory the stack's files are written in, which the full stack and a secondary egress node
+# both need before their first file.
+#
+# The built-in Compose deployer is the only one that needs the directory, since it owns where the compose file
+# lives: a caller that names its own deployment role has always been left to provide it.
+- name: "Create the directory the stack's files are written in"
+  ansible.builtin.file:
+    path: "{{ Artificial_Intelligence_Docker_compose_file_destination_directory }}"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  when: Artificial_Intelligence_Docker_stack_deployment_role_name is sameas false

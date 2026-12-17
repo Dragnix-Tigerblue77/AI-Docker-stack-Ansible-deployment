@@ -64,7 +64,7 @@ No domain, no reverse proxy and no vault: the playbook runs against `localhost`,
 | `litellm` | The LLM gateway: every model call goes through it | [Gateway](docs/GATEWAY.md), [Routing](docs/ROUTING.md) |
 | `postgres`, `redis` | The gateway's database, and the cooldown state its processes share | [Gateway](docs/GATEWAY.md) |
 | `omniroute` | The gateway's free, keyless fallback | [Gateway](docs/GATEWAY.md) |
-| `ovhcloud_relay` | The relay that removes the `Authorization` header before OVHcloud AI Endpoints (in French) | [`RELAIS_OVHCLOUD.md`](RELAIS_OVHCLOUD.md) |
+| `egress_relay` | The relay the keyless sources counted per public address go through (OVHcloud AI Endpoints, whose `Authorization` header it removes, Kilo Gateway and OmniRoute); with `Artificial_Intelligence_secondary_egresses` given, it sends a request one of them refused for quota again through the secondary egress nodes, each at most once and skipping one it cannot reach, each a machine with its own public address that the same role deploys with `Artificial_Intelligence_secondary_egress_node: true` (in French) | [`RELAIS_DE_SORTIE.md`](RELAIS_DE_SORTIE.md) |
 | `qdrant` | The vector engine | [Services](docs/SERVICES.md#qdrant----déployé-pas-encore-rempli) |
 | `librechat`, `librechat_mongodb` | The chat interface and its database; on by default, off with `Artificial_Intelligence_LibreChat_enabled: false` | [LibreChat](docs/LIBRECHAT.md) |
 | `claude_code` | The Claude Code agent, optional | [Claude Code](docs/CLAUDE_CODE.md) |
@@ -111,7 +111,7 @@ The documents are in French.
 | [Routing](docs/ROUTING.md) | The order of the cascades and the reasoning level of each model |
 | [Providers](docs/PROVIDERS.md) | The register of the providers examined, kept or set aside |
 | [Catalogue](docs/CATALOG.md) | Everything the gateway serves, generated from the template |
-| [Model ladder](https://dragnix-tigerblue77.github.io/AI-Docker-stack-Ansible-deployment/ladder.html) | Every model the gateway serves, free and paid, beside the paid models of Google, OpenAI and Anthropic it does not serve, on one intelligence scale, with filters: an interactive page drawn from `docs/ladder.json`, generated with the catalogue |
+| [Model ladder](https://dragnix-tigerblue77.github.io/AI-Docker-stack-Ansible-deployment/ladder.html) | Every model the gateway serves, free and paid, beside the paid models of Google, OpenAI and Anthropic it does not serve, on one intelligence scale, with the free tokens a day of each free entry, its creator and its rank in a router's cascade, a search and filters kept in the address: an interactive page drawn from `docs/ladder.json`, generated with the catalogue |
 | [Model watch](docs/DRIFT.md) | The daily workflow that proposes to add, remove or correct models |
 | [LibreChat](docs/LIBRECHAT.md) | The chat interface, its accounts and its secrets |
 | [Claude Code](docs/CLAUDE_CODE.md) | The agent, its virtual key and its model |

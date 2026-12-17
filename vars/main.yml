@@ -9,11 +9,26 @@
 Artificial_Intelligence_generated_secrets_base_directory: "{{ Artificial_Intelligence_generated_secrets_directory | expanduser }}"
 Artificial_Intelligence_generated_secrets_host_directory: "{{ Artificial_Intelligence_generated_secrets_base_directory }}/{{ inventory_hostname }}"
 
+# NOT a setting: the name the deployer is given, the secondary egress node's on such a node and the full stack's
+# everywhere else.
+Artificial_Intelligence_deployed_Docker_stack_name: >-
+  {{ Artificial_Intelligence_secondary_egress_node_Docker_stack_name if Artificial_Intelligence_secondary_egress_node
+  else Artificial_Intelligence_Docker_stack_name }}
+
 # NOT a setting: what opens the alias of every LiteLLM virtual key the role makes, the host that
 # "Artificial_Intelligence_LiteLLM_key_alias_host" names, else the node's name in the inventory.
 Artificial_Intelligence_LiteLLM_key_alias_prefix: >-
   {{ (Artificial_Intelligence_LiteLLM_key_alias_host if Artificial_Intelligence_LiteLLM_key_alias_host is string
   else inventory_hostname) ~ ' - ' }}
+
+# NOT a setting: the routers whose private twin "<router>-private" the LiteLLM template writes, the "Private-Data"
+# members of the router in its order, written by "generate_cascade_order.py". Open WebUI's second connection may offer
+# these and no other, and "check_compose_template.py" holds this list to the template's twins.
+Artificial_Intelligence_LiteLLM_private_twin_routers:
+  - "Auto-Pro"
+  - "Auto-Flash"
+  - "Auto-Flash-Lite"
+  - "Auto-Code"
 
 # The secrets the stack needs for itself, which "tasks/generate_secrets.yml" generates when the caller gives none.
 # One entry per variable: the variable, its length, its alphabet and, where a service reads a shape, a prefix.
@@ -40,6 +55,11 @@ Artificial_Intelligence_generated_secrets_table:
     length: 24
   - variable: Artificial_Intelligence_Qdrant_API_key
     length: 32
+
+# The one secret a secondary egress node needs, in place of all the others.
+Artificial_Intelligence_generated_secrets_egress_node_table:
+  - variable: Artificial_Intelligence_OmniRoute_dashboard_password
+    length: 24
 
 # The secrets the role asks for only with LibreChat on.
 Artificial_Intelligence_generated_secrets_librechat_table:

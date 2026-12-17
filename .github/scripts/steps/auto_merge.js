@@ -291,8 +291,9 @@ const additionsProblem = (baseText, newText) => {
   const conditions = new Set(before.map((line) => /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line)).filter(Boolean).map((m) => m[1]));
   const entries = [];
   const slots = [];
-  // The cascade of each slot, in the order of "slots".
+  // The cascade of each slot, and the condition it is written under (null for none), in the order of "slots".
   const cascades = [];
+  const slotConditions = [];
   // The commented-out entries the run wrote as uncallable that the head holds an active entry of the same name for:
   // the blocks it may take out, a blank line, a comment and the entry.
   const claimed = new Map();
@@ -379,7 +380,7 @@ const additionsProblem = (baseText, newText) => {
     if (!groupless && groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
     if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
     if (old !== null) reactivated.add(name);
-    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1] });
+    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1], data: groups[2] });
     return { next: cursor };
   };
 
@@ -436,6 +437,7 @@ const additionsProblem = (baseText, newText) => {
       if (tail) return fail(tail);
       slots.push(slot(index + 1));
       cascades.push(cascadeOf(at));
+      slotConditions.push(wrapped[1]);
       index += 3;
       continue;
     }
@@ -444,6 +446,7 @@ const additionsProblem = (baseText, newText) => {
       if (tail) return fail(tail);
       slots.push(slot(index));
       cascades.push(cascadeOf(at));
+      slotConditions.push(null);
       index += 1;
       continue;
     }
@@ -460,7 +463,28 @@ const additionsProblem = (baseText, newText) => {
   if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a block this run wrote as uncallable is taken out and not written again as an active entry');
   if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');
   const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
-  if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
+  // A slot in the private twin of a router ("Auto-<router>-private") is the one second slot an entry may have: the twin holds
+  // the router's "Private-Data" members alone, so an entry of that group given a slot in a router whose twin the base has is
+  // given one in the twin too, under the same condition, and an entry of another group is given none.
+  const twinBase = (cascade) => {
+    const found = /^- (Auto-[A-Za-z-]+)-private:$/.exec(cascade ?? '');
+    return found ? `- ${found[1]}:` : null;
+  };
+  const twinned = new Set(before.map((line) => /^ {4}- (Auto-[A-Za-z-]+)-private:\s*$/.exec(line)).filter(Boolean).map((m) => `- ${m[1]}:`));
+  const plain = slots.filter((name, position) => twinBase(cascades[position]) === null);
+  const twins = slots.filter((name, position) => twinBase(cascades[position]) !== null);
+  if (new Set(plain).size !== plain.length || new Set(twins).size !== twins.length || slots.some((name) => !active.has(name))) return fail('a slot names an entry that is not a new active one, or names one twice');
+  const dataOf = new Map(entries.map((each) => [each.name, each.data]));
+  for (const [position, name] of slots.entries()) {
+    const base = twinBase(cascades[position]);
+    if (base === null) {
+      if (twinned.has(cascades[position]) && dataOf.get(name) === 'Private-Data' && !twins.includes(name)) return fail(`the "Private-Data" entry ${name} has a slot in a router whose private twin is given none`);
+      continue;
+    }
+    const at = slots.findIndex((other, where) => other === name && cascades[where] === base);
+    if (dataOf.get(name) !== 'Private-Data') return fail(`a slot of a private twin names ${name}, which is not in "Private-Data"`);
+    if (at < 0 || slotConditions[at] !== slotConditions[position]) return fail(`a slot of a private twin names ${name}, which has no slot under the same condition in the twin's router`);
+  }
   // The group of the router that holds the models kept apart and the cascade of that router agree both ways: a slot of
   // "Auto-Fiction" names an entry of the group "Fiction", and a new active entry of that group has its slot there, so that no
   // model of the general group is routed in the router kept apart and no model kept apart is left reachable by no router.
@@ -468,7 +492,7 @@ const additionsProblem = (baseText, newText) => {
   const fictionSlots = new Set(slots.filter((name, position) => cascades[position] === ADD_FICTION_CASCADE));
   if ([...fictionSlots].some((name) => groupOf.get(name) !== ADD_FICTION_GROUP)) return fail('a slot of the cascade of Auto-Fiction names an entry that is not in the group Fiction');
   if (entries.some((each) => !each.commented && each.group === ADD_FICTION_GROUP && !fictionSlots.has(each.name))) return fail('an active entry of the group Fiction has no slot in the cascade of Auto-Fiction');
-  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, removed: gone.size, delta: after.length - before.length };
+  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, twinSlots: twins, removed: gone.size, delta: after.length - before.length };
 };
 
 // What an addition may write in the two files beside the template, read whole: only lines of the shape the builder
@@ -481,6 +505,7 @@ const additionsCompanionProblem = (path, baseText, newText, found) => {
   const before = baseText.split('\n');
   const after = newText.split('\n');
   const slotted = new Set(found.slots);
+  const twinSlotted = new Set(found.twinSlots ?? []);
   const windowless = new Set(found.entries.filter((each) => each.windowless && !each.commented).map((each) => each.name));
   // The specialised models a person kept: the only entries with no slot a row may name, with the day of their note.
   const kept = new Map(found.entries.filter((each) => !each.commented && each.chat && typeof each.kept === 'string' && !slotted.has(each.name)).map((each) => [each.name, each.kept]));
@@ -545,8 +570,12 @@ const additionsCompanionProblem = (path, baseText, newText, found) => {
     return cells.slice(2).every((cell) => ADD_PROVIDER_CELLS.includes(cell) || ADD_ROW_CELLS.includes(cell)) ? named[1] : null;
   };
   const declared = new Set();
+  // The heading of the section a line stands in: a row is written once to a table, and in the table of a private twin
+  // only for an entry given a slot in that twin.
+  let section = '';
   for (let index = 0; index < after.length; index += 1) {
     const line = after[index];
+    if (line.startsWith('#')) section = line.trimEnd();
     const called = namedRow(line);
     if (called !== null && !baseWords.has(called)) {
       if (declared.has(called)) return `${path} declares ${called} called by name twice`;
@@ -557,9 +586,11 @@ const additionsCompanionProblem = (path, baseText, newText, found) => {
     }
     const name = row(line);
     if (name !== null && !baseWords.has(name)) {
-      if (seen.has(name)) return `${path} writes a row for ${name} twice`;
+      const where = close >= 0 ? name : `${section}\u0000${name}`;
+      if (seen.has(where)) return `${path} writes a row for ${name} twice`;
       if (close >= 0 && at !== close) return `${path} writes a row of the table of unpublished windows somewhere else than at its end`;
-      seen.add(name);
+      if (close < 0 && /^### `Auto-[A-Za-z-]+-private`$/.test(section) && !twinSlotted.has(name)) return `${path} writes a row for ${name} in the table of a private twin, which gives it no slot`;
+      seen.add(where);
       inserted.add(index);
       continue;
     }

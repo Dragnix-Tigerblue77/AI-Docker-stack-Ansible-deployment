@@ -196,9 +196,13 @@ name: Dependabot auto-merge
 #     that LiteLLM cannot call, which routes nothing;
 #   * its cascade slots stand alone or under a condition the template already uses, and name one of those new
 #     active entries, once, at the rank the figures give, the head of a cascade included (the guard reads them
-#     at the tail, once the head is put back in main's order). A model called by name has none;
+#     at the tail, once the head is put back in main's order). A model called by name has none. The one second slot
+#     an entry may have is in the private twin of its router ("Auto-<router>-private", which main has), under the
+#     same condition, and an entry has it exactly when it is in "Private-Data": the twin holds its router's private
+#     members alone, so an entry of another data group in a twin, or a private one left out of it, is a person's;
 #   * the rows of the routing document and of the compose check's table of unpublished windows are one for a
-#     slot each, in a shape the builder writes, at the end of a table, in a table closing line;
+#     slot each, in a shape the builder writes, at the end of a table, in a table closing line, and a row of the
+#     table of a private twin only for an entry given a slot in that twin;
 #   * a new active chat entry with no slot, right under the note of a person's decision, is a specialised model that
 #     person kept, and may have one row at the end of the section of the entries called by name of the routing
 #     document and one at the end of LITELLM_CALLED_BY_NAME of the compose check, each naming it and saying only what

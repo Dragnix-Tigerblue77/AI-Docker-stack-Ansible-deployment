@@ -182,7 +182,7 @@ model_list:
   - model_name: kilo-one
     litellm_params:
       model: openai/vendor/kilo-one:free
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-selftest-marker"
       extra_headers:
         Authorization: ""
@@ -257,7 +257,7 @@ model_list:
   - model_name: local
     litellm_params:
       model: openai/auto/best-free
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "no-key-needed"
 
 router_settings:
@@ -405,7 +405,7 @@ model_list:
   - model_name: local
     litellm_params:
       model: openai/auto/best-free
-      api_base: "http://omniroute:20128/v1"
+      api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "no-key-needed"
 
 router_settings:
@@ -4630,7 +4630,7 @@ model_list:
   - model_name: gw-one
     litellm_params:
       model: openai/vendor/gw-one:free
-      api_base: "https://ai-gateway.kilo.ai/api/v1"
+      api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "gw-no-key"
       extra_headers:
         Authorization: ""
@@ -4783,7 +4783,7 @@ def run_proposal_cases():
                 'listed free by "ai-gateway.kilo.ai/api/v1/models" that day.\n  - model_name: gateway-fresh-kilo\n'
                 '    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n'
                 '    litellm_params:\n      model: openai/vendor/gateway-fresh:free\n'
-                '      max_retries: 0\n      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "kilo-selftest-marker"\n'
+                '      max_retries: 0\n      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "kilo-selftest-marker"\n'
                 '      extra_headers:\n        Authorization: ""\n' in ready["text"],
                 "the Kilo entry is not after kilo-one, with its marker and the header that blanks Authorization"),
                ("  - model_name: gateway-plain-kilo\n" in ready["text"]
@@ -5192,7 +5192,7 @@ def run_proposal_cases():
     kilo_items = [{"provider": "kilo", "id": "vendor/gw-two:free", "name": "gw-two-kilo"},
                   {"provider": "kilo", "id": "vendor/gw-three", "name": "gw-three-kilo"}]
     kilo_text, kilo_problem = build_additions(ADDITIONS_TEMPLATE, "2026-01-01", "ready", kilo_items)
-    kilo_entry = ('      api_base: "https://ai-gateway.kilo.ai/api/v1"\n      api_key: "gw-no-key"\n'
+    kilo_entry = ('      api_base: "http://egress_relay:8080/kilo/api/v1"\n      api_key: "gw-no-key"\n'
                   '      extra_headers:\n        Authorization: ""\n')
     judged("a keyless gateway's entries are written with the literal marker and the header that blanks Authorization",
            first_wrong(
@@ -6439,6 +6439,44 @@ def run_specialised_usage_cases():
                        (drift.routing_problem(real, real_built, routing, routing, drift.addition_named(real_items)) is not None,
                         "a document without the rows reads back")))
 
+    # A text entry of a "Private-Data" provider goes to the tail of "Auto-Flash-Lite" and of its private twin, under the same
+    # condition and with a row in both tables; one of another data group goes to the router alone, and a slot of it written
+    # into the twin is refused.
+    twin_items = [{"provider": "gemini", "id": "gemini-twin-16", "name": "gemini-twin-16"},
+                  {"provider": "openrouter", "id": "vendor/twin-16:free", "name": "twin-16-free"}]
+    twin_built, twin_problem = build_additions(real, "2026-01-01", "to_verify", twin_items)
+    twin_made, twin_why = drift.addition_companions(routing, compose, real, twin_items, "to_verify")
+
+    def cascade_of(text, public):
+        """The member lines of the cascade headed "public" in "text", its conditions included."""
+        lines = (text or "").split("\n")
+        start = lines.index("    - %s:" % public) + 1
+        return lines[start:lines.index("{% endfilter %}", start)]
+
+    def table_of(text, public):
+        """The names of the rows of the table under the heading of "public" in "text"."""
+        lines = (text or "").split("\n")
+        start = lines.index("### `%s`" % public) + 1
+        end = next((index for index in range(start, len(lines)) if lines[index].startswith("#")), len(lines))
+        return [line.split("`")[1] for line in lines[start:end] if line.startswith("| ") and line.count("`") >= 2]
+
+    twin_tail = cascade_of(twin_built, "Auto-Flash-Lite-private")[-3:]
+    smuggled = (twin_built or "").replace("    - Auto-Flash-Lite-private:\n", "    - Auto-Flash-Lite-private:\n        - twin-16-free\n", 1)
+    judged("on the repository's files, a \"Private-Data\" text entry gets a slot and a row in Auto-Flash-Lite and in its private "
+           "twin, an entry of another data group in the router alone, and a public slot in the twin does not read back",
+           first_wrong((twin_problem is None and twin_why is None, twin_problem or twin_why),
+                       (addition_problem(real, twin_built, twin_items) is None, addition_problem(real, twin_built, twin_items)),
+                       (twin_tail == ["{% if has.Gemini %}", "        - gemini-twin-16", "{% endif %}"], twin_tail),
+                       ("        - twin-16-free" not in cascade_of(twin_built, "Auto-Flash-Lite-private"), "the public entry is in the twin"),
+                       ("        - twin-16-free" in cascade_of(twin_built, "Auto-Flash-Lite"), "the public entry is not in its router"),
+                       (table_of((twin_made or {}).get("routing"), "Auto-Flash-Lite-private")[-1:] == ["gemini-twin-16"],
+                        "the row of the twin's table"),
+                       (table_of((twin_made or {}).get("routing"), "Auto-Flash-Lite")[-2:] == ["gemini-twin-16", "twin-16-free"],
+                        "the rows of the router's table"),
+                       (drift.routing_problem(real, twin_built, routing, twin_made["routing"]) is None if twin_made else False,
+                        drift.routing_problem(real, twin_built, routing, twin_made["routing"]) if twin_made else "no rows"),
+                       (addition_problem(real, smuggled, twin_items) is not None, "a public slot in the twin reads back")))
+
     # Kept by a person, the same models go to the ready pull request, and their declarations say a person confirmed them
     # on the day; only a decision the gate job read makes a specialised model ready.
     kept_items = [dict(each, verified={"by": "tigerblue77", "on": "2026-02-02"}) for each in real_items]
@@ -7403,6 +7441,46 @@ def run_reference_cases():
     judged("no section at all when neither site gives a record",
            None if drift.SCORE_REFERENCE not in catalog_scores(SELFTEST_TEMPLATE, SCORES_CONTRACTS, None, None, None, "2026-11-25")
            else "a section was written")
+
+    linked = {"models": {"flash": {"slug": "flash-high", "level": "high", "lmarena": "Flash Arena"},
+                         "large": {"slug": "large", "level": "unknown", "lmarena": "Large Arena"},
+                         "free-one": {"slug": "nowhere", "level": "unknown", "lmarena": "Free Arena"}}}
+    creators_ranking = {"status": "read", "models": read_ranking_models(ranking_page(
+        ranking_model("flash-high", "Flash (High)", 50.0, creator="Acme Labs"),
+        ranking_model("large", "Large", 20.0, creator="Bad <b>name</b>")))}
+
+    def arena_of(*rows):
+        return {"status": "read", "date": "2026-11-24", "models": read_arena_rows({"rows": [
+            {"row": {"model_name": name, "organization": organization, "rating": 1300.0}} for name, organization in rows],
+            "num_rows_total": len(rows)})[0]}
+
+    arena = arena_of(("Flash Arena", "Arena Corp"), ("Large Arena", "Large Org"), ("Free Arena", "Free Org"))
+    named = catalog_scores(SELFTEST_TEMPLATE, linked, creators_ranking, None, None, "2026-11-24", arena)
+    judged("an entry's creator is its Artificial Analysis record's, else its LMArena row's, a name with markup is never one, "
+           "and the file writes one line an entry and accepts it",
+           None if (named.get(drift.SCORE_CREATORS) == {"flash": "Acme Labs", "large": "Large Org", "free-one": "Free Org"}
+                    and '  "flash": "Acme Labs",' in render_scores(named).splitlines()
+                    and scores_file_problems(render_scores(named), names) == (named, []))
+           else "%r" % named.get(drift.SCORE_CREATORS))
+    kept_creators = catalog_scores(SELFTEST_TEMPLATE, linked, {"status": "error"}, None, named, "2026-11-25",
+                                   arena_of(("Flash Arena", "Arena Corp")))
+    dropped = catalog_scores(SELFTEST_TEMPLATE, linked, creators_ranking, None, named, "2026-11-25", arena_of(("Flash Arena", "x")))
+    judged("a source that was not read keeps the creators the file held, and when both are read a creator neither gives goes",
+           None if (kept_creators.get(drift.SCORE_CREATORS) == {"flash": "Arena Corp", "large": "Large Org", "free-one": "Free Org"}
+                    and dropped.get(drift.SCORE_CREATORS) == {"flash": "Acme Labs"}
+                    and drift.SCORE_CREATORS not in catalog_scores(SELFTEST_TEMPLATE, linked, None, None, None, "2026-11-25"))
+           else "%r %r" % (kept_creators.get(drift.SCORE_CREATORS), dropped.get(drift.SCORE_CREATORS)))
+    for purpose, change, needle in (
+            ("a creator with markup", lambda wrong: wrong[drift.SCORE_CREATORS].update(flash="<i>x</i>"), "not a name of plain"),
+            ("a creator of no entry", lambda wrong: wrong[drift.SCORE_CREATORS].update(gone="Acme"), "no entry of the template"),
+            ("creators that are no object", lambda wrong: wrong.update({drift.SCORE_CREATORS: ["Acme"]}), "is not an object"),
+            ("creators of sources never read", lambda wrong: wrong.update(artificial_analysis_read=None, lmarena_read=None,
+                                                                         entries={}), "were never read")):
+        wrong = copy.deepcopy(named)
+        change(wrong)
+        problems = drift.figures_problems(wrong, names)
+        judged("the shape check refuses %s" % purpose,
+               None if any(needle in problem for problem in problems) else "%r" % problems)
 
     def refused(change, needle):
         wrong = copy.deepcopy(document)
@@ -10635,7 +10713,7 @@ COVERAGE_BLOCK = """\
   - model_name: ovh-one
     litellm_params:
       model: openai/OvhOne
-      api_base: "http://ovhcloud_relay:8080/v1"
+      api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
   - model_name: req-one
@@ -10746,7 +10824,7 @@ def run_coverage_cases():
                (attribute("zai/glm-9", None) == ("zai", "glm-9"), "Z AI"),
                (attribute("vercel_ai_gateway/vendor/x-1", None) == ("vercel", "vendor/x-1"), "Vercel AI Gateway"),
                (attribute("vercel/vendor/x-1", None) is None, "a prefix that is nobody's was attributed (vercel)"),
-               (attribute("openai/X-1", "http://ovhcloud_relay:8080/v1") == ("ovhcloud", "X-1"), "OVHcloud, through its relay"),
+               (attribute("openai/X-1", "http://egress_relay:8080/ovhcloud/v1") == ("ovhcloud", "X-1"), "OVHcloud, through its relay"),
                (attribute("openai/X-1", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1") is None,
                 "OVHcloud's own address was attributed, which no entry may name"),
                (attribute("openai/a/b", "https://router.eu.requesty.ai/v1") == ("requesty", "a/b"), "Requesty, European"),
@@ -10754,7 +10832,7 @@ def run_coverage_cases():
                (attribute("openai/hy9:free", "https://api.cent-ai.dev/v1") == ("centai", "hy9:free"), "Cent AI"),
                (attribute("openai/@cf/baai/x-1", "os.environ/CLOUDFLARE_EMBEDDINGS_API_BASE")
                 == ("cloudflare", "@cf/baai/x-1"), "Cloudflare's embeddings, whose api_base is read from the environment"),
-               (attribute("openai/auto/best-free", "http://omniroute:20128/v1") is None, "OmniRoute was attributed"),
+               (attribute("openai/auto/best-free", "http://egress_relay:8080/omniroute/v1") is None, "OmniRoute was attributed"),
                (attribute("openai/x", None) is None and attribute("openai/x", "https://api.acme.invalid/v1") is None,
                 "an openai/ entry of a host nobody reads was attributed")))
     judged("each provider's entry is written back as the file writes it, and the names the report gives the five",
@@ -10968,7 +11046,7 @@ def run_coverage_cases():
                (sorted(item["id"] for item in part["items"]) == ["Ovh-New.2", "glm-9-new", "hy9-new", "vendor/nv-new.1"],
                 "items %r" % part["items"]),
                ('  - model_name: ovh-new-2-ovh\n    model_info:\n      access_groups: ["LLM", "Private-Data"]\n    litellm_params:\n'
-                '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://ovhcloud_relay:8080/v1"\n'
+                '      model: openai/Ovh-New.2\n      max_retries: 0\n      api_base: "http://egress_relay:8080/ovhcloud/v1"\n'
                 '      api_key: "ovh-no-key-needed"\n' in part["text"]
                 and 'api_key: "ovh-no-key-needed"\n      extra_headers' not in part["text"],
                 "the OVHcloud entry"),
@@ -11045,7 +11123,7 @@ def run_coverage_cases():
     # The providers whose entries are attributed by their address or an unusual prefix, on literal entries that copy
     # the shape of the real ones: which providers the real file holds at a given day is the drift run's to change.
     shapes = (("nvidia", "nvidia_nim/vendor/model", None), ("zai", "zai/model", None),
-              ("ovhcloud", "openai/model", "http://ovhcloud_relay:8080/v1"),
+              ("ovhcloud", "openai/model", "http://egress_relay:8080/ovhcloud/v1"),
               ("requesty", "openai/vendor/model", "https://router.eu.requesty.ai/v1"),
               ("centai", "openai/model", "https://api.cent-ai.dev/v1"))
     judged("the providers with an attribution of their own are attributed on the shape of their entries",
@@ -11188,6 +11266,23 @@ def run_vercel_page_cases():
                ("- `vercel_ai_gateway/vendor/vc-new-free` :" in free_section, free_section),
                ("`availableToFreeTier`" in free_section, free_section),
                (exit_status(result) == 1, "the status")))
+    # A video model flagged free is paid all the same: video generation needs purchased credits, which end the free credit.
+    clips = [("vendor/vc-clip", True, "video"), ("vendor/vc-still", True, "image")]
+    listed = {"object": "list", "data": coverage_answers()["vercel"]["data"] + [
+        vercel_model("vendor/vc-clip", "video"), vercel_model("vendor/vc-still", "image")]}
+    clip_result = run(vercel_page([one] + others + clips), vercel=listed)[0]
+    clip_found = {finding["id"]: finding for finding in report_of(clip_result)["findings"] if finding["kind"] == "new"}
+    judged("a Vercel video model the page flags free is priced and not free, with the documentation cited, and an image model stays free",
+           first_wrong(
+               (sorted(clip_found) == ["vendor/vc-clip", "vendor/vc-still"], "findings %r" % found(clip_result)),
+               (clip_found["vendor/vc-clip"]["usage"] == "video" and clip_found["vendor/vc-clip"]["priced"]
+                and not clip_found["vendor/vc-clip"]["free"], "the video model is %r" % clip_found["vendor/vc-clip"]),
+               (clip_found["vendor/vc-still"]["free"] and not clip_found["vendor/vc-still"]["priced"], "the image model is %r" % clip_found["vendor/vc-still"]),
+               (drift.priced_reason("vercel", clip_found["vendor/vc-clip"], "2026-01-01") == drift.VERCEL_VIDEO_PAID
+                and "vercel.com/docs/ai-gateway/modalities/video-generation" in drift.VERCEL_VIDEO_PAID
+                and "$10" in drift.VERCEL_VIDEO_PAID, "the reason is %r" % drift.priced_reason(
+                    "vercel", clip_found["vendor/vc-clip"], "2026-01-01")),
+               (drift.priced_reason("vercel", clip_found["vendor/vc-still"], "2026-01-01") is None, "the image model is priced")))
     finding = new["vendor/vc-new-free"]
     judged("a free Vercel AI Gateway model has its free tier read, so that only its ranking can be missing for it",
            first_wrong(

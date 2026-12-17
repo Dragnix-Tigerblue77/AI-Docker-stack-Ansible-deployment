@@ -35,7 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 | --- | --- | --- | --- | --- |
 | `open_webui` | `ghcr.io/open-webui/open-webui` | `Artificial_Intelligence_Open_WebUI_enabled` | interne, `Open_WebUI_PostgreSQL`, et `Web_search`, `Document_extraction` et `Knowledge_sync` quand leurs services sont là, réseau publié s'il y en a un | par le proxy inverse de l'appelant quand il donne un réseau publié, et aussi sur le port de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande ; sinon sur le port `3000` de l'hôte (`Artificial_Intelligence_Open_WebUI_port_to_expose`) |
 | `open_webui_postgres` | `postgres:18`, épinglé au majeur de son volume | le même qu'Open WebUI | `Open_WebUI_PostgreSQL` | jamais |
-| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | seulement si `Artificial_Intelligence_SearXNG_FQDN` est donné, et alors aussi sur le port `8888` de l'hôte si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande (`Artificial_Intelligence_SearXNG_port_to_expose`) |
+| `searxng` | `searxng/searxng` | `Artificial_Intelligence_SearXNG_enabled` | `Web_search`, `SearXNG_Valkey`, réseau publié s'il a un nom | sur le port `8888` de l'hôte (`Artificial_Intelligence_SearXNG_port_to_expose`) sans `Artificial_Intelligence_SearXNG_FQDN` ; avec, par le proxy inverse de l'appelant, et aussi sur ce port si `Artificial_Intelligence_host_ports_beside_reverse_proxy` le demande |
 | `searxng_valkey` | `valkey/valkey` | le même que SearXNG | `SearXNG_Valkey` | jamais |
 | `docling` | `ghcr.io/docling-project/docling-serve-cpu` | `Artificial_Intelligence_Docling_enabled` | `Document_extraction` | jamais |
 | `open_webui_folder_sync` | `ghcr.io/open-webui/oikb` | `Artificial_Intelligence_Open_WebUI_folder_sync_folders` non vide, Open WebUI activé | `Knowledge_sync` | jamais |
@@ -146,7 +146,7 @@ remet à sa liste et à son alias à chaque passage (`tasks/gateway_virtual_key.
 
 | Ce que la clé porte | Pourquoi |
 | --- | --- |
-| `Artificial_Intelligence_Open_WebUI_gateway_key_models`, par défaut la liste d'un compte LibreChat : `LLM`, `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Paid` | Open WebUI est une interface de discussion comme LibreChat, et la même liste lui donne le même menu : les modèles de texte, et les routeurs qu'un chat propose. `Auto-Code-Agent` reste à l'agent, `Fiction` et `Auto-Fiction` à qui les demande. |
+| `Artificial_Intelligence_Open_WebUI_gateway_key_models`, par défaut la liste d'un compte LibreChat : `LLM`, `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`, `Auto-Code`, `Auto-Paid`, `Auto-Fiction`, `Fiction` | Open WebUI est une interface de discussion comme LibreChat, et la même liste lui donne le même menu : les modèles de texte, et les routeurs qu'un chat propose. `Auto-Code-Agent` reste à l'agent. `Auto-Fiction`, le routeur des modèles de jeu de rôle, est nommé avec son groupe `Fiction` : LiteLLM vérifie la clé avant chaque repli, et le routeur seul ne laisserait que sa tête. Il n'est pas dans la liste de la connexion privée, qui n'offre que des routeurs dont la tête est dans `Private-Data`. |
 | Le modèle d'embedding, par son nom | Aucun groupe de la liste ne le contient, et un groupe entier (`Embeddings`) donnerait des modèles qu'Open WebUI n'appelle pas. |
 | Le modèle de reranking, par son nom, quand il y en a un | Même raison. |
 | Le modèle de transcription, par son nom, quand il y en a un | Même raison. |
@@ -390,17 +390,22 @@ Ajouter un dossier, c'est ajouter un élément à la liste et redéployer : le s
 ### La seconde connexion, `Private-Data`
 
 Allumée, elle ajoute à Open WebUI une connexion à la même passerelle, sous une clé que le rôle génère et enregistre sous
-l'alias `<hôte> - Open WebUI Private-Data`, et qui tient le groupe `Private-Data` et les routeurs de
-`Artificial_Intelligence_Open_WebUI_private_data_routers`. Elle n'affiche qu'un modèle par routeur, `<routeur>-private` :
-`Auto-Pro-private` est la cascade d'`Auto-Pro` réduite à ses membres `Private-Data`, puisque LiteLLM vérifie la clé avant
-chaque repli. Ce nom est un alias que seule cette clé connaît : une autre clé qui l'appelle est refusée, au lieu de
-recevoir la cascade entière.
+l'alias `<hôte> - Open WebUI Private-Data`. Elle n'affiche qu'un modèle par routeur de
+`Artificial_Intelligence_Open_WebUI_private_data_routers`, `<routeur>-private`, et sa clé ne tient que le groupe
+`Private-Data` et ces noms. `<routeur>-private` est un **jumeau privé** du routeur, un routeur à part entière : sa
+cascade est celle du routeur réduite à ses membres `Private-Data`, dans son ordre et sous les mêmes clés, de sorte que
+sa tête est `Private-Data` par construction, puis se replie sur le jumeau du routeur sur lequel son routeur se replie
+(`Auto-Pro-private` sur `Auto-Flash-private`, celui-ci sur `Auto-Flash-Lite-private`), jamais sur un routeur public.
+`generate_cascade_order.py` l'écrit à partir de la cascade du routeur
+(voir [ROUTING.md](ROUTING.md)), et la clé ne tient aucun routeur public : LiteLLM vérifie la clé avant chaque repli,
+mais pas sur la tête d'un routeur qu'elle nomme, si bien qu'un routeur public lui aurait ouvert sa tête quel que soit
+son groupe.
 
 > [!IMPORTANT]
-> **LiteLLM ne vérifie pas la clé sur la tête d'un routeur** : une clé qui tient le routeur l'atteint, quel que soit son
-> groupe. Le rôle lit donc, dans la configuration qu'il s'apprête à écrire, la tête de chaque routeur de la liste avec
-> les clés de fournisseurs données, et **refuse de déployer** si l'une n'est pas une entrée `Private-Data`, en la
-> nommant. Retirer ce routeur de la liste, ou donner une clé qui met une entrée `Private-Data` en tête, lève le refus.
+> Seuls `Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite` et `Auto-Code` ont un jumeau privé. Le rôle **refuse de déployer**
+> quand la liste nomme un autre routeur, en le disant, et aussi quand, avec les clés de fournisseurs données, un jumeau
+> n'est pas servi (aucun membre `Private-Data` ne l'est) ou que sa tête n'est pas une entrée `Private-Data`. Retirer ce
+> routeur de la liste, ou donner une clé d'un fournisseur `Private-Data` qui en a un membre, lève le refus.
 
 Avec la synchronisation, elle donne un modèle qui ne fait lire le dossier qu'à des fournisseurs `Private-Data` : dans
 **Espace de travail › Modèles**, un modèle dont le modèle de base est `Auto-Pro-private` et à qui la base est

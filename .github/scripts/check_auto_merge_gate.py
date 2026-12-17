@@ -463,7 +463,7 @@ def additions_base():
     out += a_entry("g0", "gemini/g0", credential="gemini") + [""]
     out += a_entry("o0", "openrouter/vendor/o0:free", credential="openrouter", api_base="https://openrouter.ai/api/v1",
                    groups='"LLM", "Public-Data-Only"') + [""]
-    out += a_entry("k0", "openai/k0", key="kilo", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+    out += a_entry("k0", "openai/k0", key="kilo", header="", retries=True, api_base="http://egress_relay:8080/kilo/api/v1",
                    groups='"LLM", "Public-Data-Only"') + [""]
     out += a_entry("p0", "mistral/p0", commented=True, credential="mistral") + ["  #", ""]
     out += ["router_settings:", "  routing_strategy: simple-shuffle", "  fallbacks:",
@@ -590,7 +590,7 @@ def file_between(name, old, new, **changes):
 
 
 def addition(template, routing=None, compose=None, base=None, branch=None, author="github-actions[bot]", generated=True,
-             files=None, texts=None, lying=False, lie_about=(), **overrides):
+             files=None, texts=None, lying=False, lie_about=(), routing_base=None, **overrides):
     """A scenario for the pull request of the ready additions that turns the template "base" into "template", and
     the routing document and the compose check into "routing" and "compose" when they are given, with the catalogue
     and the figures file rewritten beside them as the workflow opens it."""
@@ -603,7 +603,7 @@ def addition(template, routing=None, compose=None, base=None, branch=None, autho
     by_path = {DRIFT_FILE: {"base": "\n".join(base), "head": "\n".join(template)}}
     if generated:
         listed = [catalog_file(add=["| 4 | `g1` | Gemini |"]), scores_file(add=['  "g1": {', '   "aa_index": 1', "  }"])] + listed
-    for name, old, new in ((ROUTING, ROUTING_BASE, routing), (COMPOSE, COMPOSE_BASE, compose)):
+    for name, old, new in ((ROUTING, routing_base or ROUTING_BASE, routing), (COMPOSE, COMPOSE_BASE, compose)):
         if new is not None:
             # A companion that "lie_about" names holds a change the file as GitHub lists it does not show.
             listed.append(file_between(name, old, new, **({"additions": 1, "deletions": 0, "changes": 1} if name in lie_about else {})))
@@ -1995,7 +1995,7 @@ def scenarios():
         addition(written(with_entries(f_base, ("m0", a_block(FREE_NOTE, chat_entry))), "Auto-Fiction",
                          [("m0", "has.MegaNova"), ("m2", "has.MegaNova")]), base=f_base),
         needle="names an entry that is not in the group Fiction")
-    kilo = a_entry("k1", "openai/k1", key="kilo", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+    kilo = a_entry("k1", "openai/k1", key="kilo", header="", retries=True, api_base="http://egress_relay:8080/kilo/api/v1",
                    groups='"LLM", "Public-Data-Only"')
     router = a_entry("o1", "openrouter/vendor/o1:free", credential="openrouter", api_base="https://openrouter.ai/api/v1",
                      groups='"LLM", "Public-Data-Only"', sheet=["max_input_tokens: 131072", "max_output_tokens: 8192",
@@ -2216,13 +2216,13 @@ def scenarios():
     refused("a literal key where the entry it follows reads a credential", one(a_entry("m1", "gemini/m1", key="kilo")),
             "api_key of m1 differs")
     refused("a keyless gateway's key of another marker", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
-        "k2", "openai/k2", key="other", header="", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        "k2", "openai/k2", key="other", header="", retries=True, api_base="http://egress_relay:8080/kilo/api/v1",
         groups='"LLM", "Public-Data-Only"')))), "api_key of k2 differs")
     refused("a keyless gateway's header that is no blank one", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
-        "k2", "openai/k2", key="kilo", header="Bearer x", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        "k2", "openai/k2", key="kilo", header="Bearer x", retries=True, api_base="http://egress_relay:8080/kilo/api/v1",
         groups='"LLM", "Public-Data-Only"')))), "header of k2 is not the blank Authorization")
     refused("a keyless gateway's header missing", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
-        "k2", "openai/k2", key="kilo", retries=True, api_base="https://ai-gateway.kilo.ai/api/v1",
+        "k2", "openai/k2", key="kilo", retries=True, api_base="http://egress_relay:8080/kilo/api/v1",
         groups='"LLM", "Public-Data-Only"')))), "headers of k2 differ")
     refused("a header where the entry it follows has none", one(a_entry("m1", "gemini/m1", key=None, header=None) + [
         "      extra_headers:", '        Authorization: ""']), "neither a line of the base")
@@ -2278,7 +2278,7 @@ def scenarios():
     refused("an id of another spelling than the file's", one(a_entry("m1", "gemini/a//b")), "not an id under the prefix of the entry it follows")
     refused("a retry setting the prefix does not call for", one(a_entry("m1", "gemini/m1", retries=True)), "a retry setting the builder does not write")
     refused("a retry setting missing where the prefix calls for it", with_entries(a_base, ("k0", a_block(FREE_NOTE, a_entry(
-        "k2", "openai/k2", key="kilo", header="", api_base="https://ai-gateway.kilo.ai/api/v1", groups='"LLM", "Public-Data-Only"')))),
+        "k2", "openai/k2", key="kilo", header="", api_base="http://egress_relay:8080/kilo/api/v1", groups='"LLM", "Public-Data-Only"')))),
             "a retry setting the builder does not write")
     refused("a line the builder does not write in an entry", one(ok_entry + ["      drop_params: true"]), "neither a line of the base")
     refused("a line of the template after an entry that is no part of the base", with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry) + ["  extra: 1"])),
@@ -2314,6 +2314,35 @@ def scenarios():
             "        - p1"), "names an entry that is not a new active one")
     refused("a slot written twice", with_slots(with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))), "Auto-Flash-Lite",
             "        - g1", "        - g1"), "twice")
+    # A router with a private twin, which holds its "Private-Data" members alone: an entry of that group is given a slot in
+    # both, under the same condition, and a row in both tables; an entry of another group is given neither in the twin.
+    tw_at = a_base.index("{% endfilter %}", a_base.index("    - Auto-Flash-Lite:")) + 1
+    tw_base = a_base[:tw_at] + ["    - Auto-Flash-Lite-private:", "{% if has.Gemini %}", "        - g0", "{% endif %}", "{% endfilter %}"] + a_base[tw_at:]
+    tw_entry = with_entries(tw_base, ("g0", a_block(FREE_NOTE, ok_entry)))
+    # The generator writes a member under the condition its predecessor already opened: the twin's new slot joins g0's.
+    tw_twin = "    - Auto-Flash-Lite-private:\n{% if has.Gemini %}\n        - g0\n"
+    tw_new = "\n".join(with_slots(tw_entry, "Auto-Flash-Lite", *wrapped_slot("g1"))).replace(tw_twin, tw_twin + "        - g1\n").split("\n")
+    tw_routing = ROUTING_BASE[:11] + ["### `Auto-Flash-Lite-private`", "", "Les membres privés.", "", ROUTING_BASE[4], ROUTING_BASE[5],
+                                      "| 1 (tête) | `g0` | Gemini | payant | haut | 1 | 1 | x | y |", ""] + ROUTING_BASE[11:]
+    tw_rows = with_rows(with_rows(tw_routing, [routing_row(2, "g1")], 17), [routing_row(3, "g1")], 7)
+    add("additions: a \"Private-Data\" entry with its slot and its row in a router and in its private twin", "merged",
+        addition(tw_new, tw_rows, a_window, base=tw_base, routing_base=tw_routing))
+    refused("a \"Private-Data\" entry with a slot in a router whose private twin is given none",
+            with_slots(tw_entry, "Auto-Flash-Lite", *wrapped_slot("g1")), "whose private twin is given none", base=tw_base)
+    tw_public = with_entries(tw_base, ("o0", a_block(FREE_NOTE, a_entry("o1", "openrouter/vendor/o1:free", credential="openrouter",
+                                                                       api_base="https://openrouter.ai/api/v1", groups='"LLM", "Public-Data-Only"'))))
+    refused("a public entry in a private twin", with_slots(with_slots(tw_public, "Auto-Flash-Lite", *wrapped_slot("o1", "has.OpenRouter")),
+            "Auto-Flash-Lite-private", *wrapped_slot("o1", "has.OpenRouter")), 'which is not in \"Private-Data\"', base=tw_base)
+    refused("a slot of a private twin under another condition than its router's",
+            with_slots(with_slots(tw_entry, "Auto-Flash-Lite", *wrapped_slot("g1")), "Auto-Flash-Lite-private", "        - g1"),
+            "no slot under the same condition", base=tw_base)
+    refused("a slot of a private twin with none in its router", "\n".join(tw_entry).replace(tw_twin, tw_twin + "        - g1\n").split("\n"),
+            "no slot under the same condition", base=tw_base)
+    refused("a row in the table of a private twin for an entry it gives no slot",
+            with_slots(tw_public, "Auto-Flash-Lite", *wrapped_slot("o1", "has.OpenRouter")),
+            "in the table of a private twin", routing=with_rows(with_rows(tw_routing, [routing_row(2, "o1", "![OpenRouter][badge-OpenRouter] (:free)")], 17),
+                                                                   [routing_row(3, "o1", "![OpenRouter][badge-OpenRouter] (:free)")], 7),
+            base=tw_base, routing_base=tw_routing)
     refused("a slot under a cascade heading the template does not have", with_entries(a_base, ("g0", a_block(FREE_NOTE, ok_entry))) + [
         "    - Auto-Evil:", "        - g1"], "is not closed")
 
@@ -3491,9 +3520,17 @@ MUTATIONS = [
     ("a slot may stand under a condition the template does not use", [
         ("if (!conditions.has(wrapped[1])) return", "if (false) return")]),
     ("a slot may name what is not a new active entry, or twice", [
-        ("if (new Set(slots).size !== slots.length || slots.some((name) => !active.has(name))) return", "if (false) return")]),
+        ("if (new Set(plain).size !== plain.length || new Set(twins).size !== twins.length || slots.some((name) => !active.has(name))) return",
+         "if (false) return")]),
+    ("a \"Private-Data\" entry may leave the private twin of its router without its slot", [
+        ("if (twinned.has(cascades[position]) && dataOf.get(name) === 'Private-Data' && !twins.includes(name)) return", "if (false) return")]),
+    ("a private twin may hold an entry of another data group", [
+        ("if (dataOf.get(name) !== 'Private-Data') return fail(`a slot of a private twin", "if (false) return fail(`a slot of a private twin")]),
+    ("a private twin may hold a slot under another condition than its router's, or one its router does not hold", [
+        ("if (at < 0 || slotConditions[at] !== slotConditions[position]) return", "if (false) return")]),
+    ("the table of a private twin may hold a row of an entry it gives no slot", [("&& !twinSlotted.has(name)) return", "&& false) return")]),
     # Where the order guard says it first, the pair is broken: neither alone is noticed by a step that has both.
-    ("a slot may name an entry once only", [("new Set(slots).size !== slots.length ||", ""),
+    ("a slot may name an entry once only", [("new Set(plain).size !== plain.length ||", ""),
                                             ("if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds \"${member.name}\" twice` };", ""),
                                             ("if (poolSeen.has(member.name)) return", "if (false) return")]),
     ("a row may be written for what is no slot", [("if (!named || !slotted.has(named[1])) return null;", "if (!named) return null;"),
@@ -3507,7 +3544,7 @@ MUTATIONS = [
     ("a window row may be for what is no slot", [("windowless.has(found[1]) && slotted.has(found[1])", "windowless.has(found[1])")]),
     ("a window row may be written outside its table", [
         ("if (close >= 0 && at !== close) return", "if (false) return")]),
-    ("a row may be written twice", [("if (seen.has(name)) return", "if (false) return"),
+    ("a row may be written twice", [("if (seen.has(where)) return", "if (false) return"),
                                     ("if (seen.has(row[3])) return { problem: `the table of ${head.router} holds \"${row[3]}\" twice` };", ""),
                                     ("if (poolSeen.has(row[3])) return", "if (false) return")]),
     ("a companion may lose a line of its base at its end", [("if (at !== before.length) return `${path} loses or moves a line of its base`;", "")]),

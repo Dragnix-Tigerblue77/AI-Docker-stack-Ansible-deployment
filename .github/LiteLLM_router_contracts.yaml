@@ -532,6 +532,7 @@ speech:
   gemini-3-8-flash-tts: {id: "gemini-3-8-flash-tts", kind: tts}
   gemini-transcribe-1-gemini: {id: "Gemini Transcribe 1", kind: stt}
   faster-whisper-large-v3-meganova: {id: "Whisper Large v3", kind: stt}
+  kling-image-4-0-vercel: {id: "kling-image-4-0", kind: image}
 
 placements:
   pro:
@@ -653,6 +654,7 @@ placements:
 # the highest level the model could be called at by default.
 models:
   gemini-4-hydrogen:
+    lmarena: "Gemini 4 Hydrogen (xHigh)"
     slug: gemini-4-hydrogen
     level: xhigh
     level_source: "static reasoning_effort xhigh in the template, the highest level ai.google.dev/gemini-api/docs/thinking (read 2026-11-24) gives the model, which LiteLLM sends to Google as the thinking level (its source, read 2026-11-24)"
@@ -1104,16 +1106,6 @@ models:
     tools: {support: "yes", source: "the model card of Kimi K3.1 Pro on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
     epoch:
       ale_bench_external: [kimi-k3.1-pro_max]
-  mistral-large-4-nvidia:
-    lmarena: "Mistral Large 4"
-    slug: mistral-large-4
-    level: high
-    level_source: "the model card of Mistral Large 4 on the NVIDIA API Catalog, read 2026-11-22, gives high as the vendor's default reasoning effort and says the options of the hosted endpoint depend on its serving configuration: the default of the endpoint itself is not confirmed"
-    eci: "Mistral Large 4"
-    tools: {support: "yes", source: "the model card of Mistral Large 4 on the NVIDIA API Catalog, read 2026-11-22: function calling among its capabilities"}
-    epoch:
-      ale_bench_external: [mistral-large-4-0_unknown]
-    epoch_note: "the effort of that run is not stated, and nothing says it is the build the endpoint serves"
   nemotron-ultra-nvidia:
     slug: nvidia-nemotron-3-ultra-550b-a55b
     level: unknown
@@ -1640,10 +1632,6 @@ models:
     epoch: unknown
   nemotron-safety-guard-8b-v3-nvidia:
     no_record: "No Artificial Analysis record was matched to Llama 3.1 Nemotron Safety Guard 8B v3 on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "no", source: "a guard model that answers a verdict on a text"}
-    epoch: unknown
-  nemotron-3-5-content-safety-nvidia:
-    no_record: "No Artificial Analysis record was matched to Nemotron 3.5 Content Safety on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "no", source: "a guard model that answers a verdict on a text"}
     epoch: unknown
   gemini-flash-latest:
@@ -2444,11 +2432,6 @@ models:
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     lmarena: "Inkling 2 Mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  deepseek-v4-1-flash-axforge:
-    not_lmarena_deepseekv41flash20260910max: "DeepSeek-V4.1-Flash-20260910 (Max)"
-    no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
-    eci: "DeepSeek V4.1 Flash"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   gemma-4-26b-a4b-axforge:
     lmarena: "Gemma 4 26B A4B"
     no_record: "Linked by the daily relinking on 2026-12-08: no Artificial Analysis record is matched yet"
@@ -2484,14 +2467,6 @@ models:
     level: n/a
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  muse-ember-1-1-free:
-    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
-    eci: "Muse Ember 1.1"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  muse-ember-1-1-kilo:
-    no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
-    eci: "Muse Ember 1.1"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   qwen4-35b-a3b-axforge:
     no_record: "Linked by the daily relinking on 2026-12-12: no Artificial Analysis record is matched yet"
     eci: "Qwen4-35B-A3B"
@@ -2507,4 +2482,9 @@ models:
   glm-5-3-kilo:
     no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
     eci: "GLM-5.3"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  solar-mini-4-5-kilo:
+    slug: "solar-mini-4-5"
+    level: n/a
+    level_source: "the family has a single record with no level; the record was linked by the daily relinking"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}

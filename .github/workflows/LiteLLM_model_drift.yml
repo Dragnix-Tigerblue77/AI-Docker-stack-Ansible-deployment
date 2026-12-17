@@ -362,7 +362,8 @@ name: LiteLLM model drift
 # it and on which day, and still with no slot.
 # A model that is no chat one has no ranking: it is ready when its API or page states its free tier and the file
 # already serves the usage through that provider. An active entry whose mode has a router is written with a slot at
-# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade), and,
+# the tail of that router's cascade, under its provider's key condition (an entry that has a router is in a cascade), and
+# one at the tail of the router's private twin as well when its provider is in "Private-Data", with its row there, and,
 # where the router exists through a row of its "head" table that ends in "false", the first member of each provider the row
 # has no term for adds the term "'name' if has.Key else" before that "false", so that the router exists on that provider's
 # key alone; the places the body gives are suggestions, computed on a ranking that is under revision. The gate merges the ready one, under the conditions of its header (an
