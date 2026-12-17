@@ -351,6 +351,8 @@ jobs:
             '^\.github/scripts/check_LiteLLM_model_drift_selftest\.py$'
             # Loaded by a case, to hold the canaries and the call types the script asks to the probe's.
             '^\.github/scripts/LiteLLM_dispatch_probe\.py$'
+            # Read by the probe's own cases, which hold the variables it is given to those the gateway's service has.
+            '^templates/Artificial_Intelligence\.docker-compose\.yml\.j2$'
             # Loaded by a case, to hold the script's tables to the ones the template is checked against.
             '^\.github/scripts/check_compose_template\.py$'
             # Loaded by a case, to hold what the run writes of the order of the cascades to what the generator writes.

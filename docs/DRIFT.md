@@ -872,8 +872,12 @@ fournisseur : elle le lui demande, **sans IA**. Un travail à part du workflow, 
 version de LiteLLM publiée sur PyPI (celle que la passerelle tire, son image n'ayant pas d'étiquette), dans un
 environnement virtuel, et lance `.github/scripts/LiteLLM_dispatch_probe.py` : la sonde appelle la fonction
 publique de LiteLLM de chaque type de modèle avec un modèle du préfixe du fournisseur, toutes les connexions
-refusées, et lit comment son aiguillage répond. Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ;
-il remet ses réponses dans un petit fichier JSON, un artefact.
+refusées, et lit comment son aiguillage répond. La sonde reçoit, avec une valeur inventée, les variables sans secret
+que la passerelle reçoit et qu'un gestionnaire de LiteLLM lit avant d'envoyer quoi que ce soit : l'identifiant de
+compte Cloudflare, sans lequel la génération d'images de Cloudflare s'arrête avant la connexion et la réponse reste
+« inconnue ». Ses propres cas vérifient que chacune est bien donnée au service de la passerelle dans le modèle Compose.
+Ce travail **ne tient aucun secret** et n'a qu'un jeton en lecture ; il remet ses réponses dans un petit fichier JSON,
+un artefact.
 
 Le travail de lecture, qui tient les clés, **n'installe ni n'exécute jamais LiteLLM** : il télécharge ce fichier et le
 prend pour une donnée venue d'un travail qui a exécuté un paquet que personne n'a relu (une version piégée de LiteLLM
