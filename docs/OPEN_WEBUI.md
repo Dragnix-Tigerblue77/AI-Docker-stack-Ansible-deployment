@@ -394,7 +394,9 @@ l'alias `<hôte> - Open WebUI Private-Data`. Elle n'affiche qu'un modèle par ro
 `Artificial_Intelligence_Open_WebUI_private_data_routers`, `<routeur>-private`, et sa clé ne tient que le groupe
 `Private-Data` et ces noms. `<routeur>-private` est un **jumeau privé** du routeur, un routeur à part entière : sa
 cascade est celle du routeur réduite à ses membres `Private-Data`, dans son ordre et sous les mêmes clés, de sorte que
-sa tête est `Private-Data` par construction. `generate_cascade_order.py` l'écrit à partir de la cascade du routeur
+sa tête est `Private-Data` par construction, puis se replie sur le jumeau du routeur sur lequel son routeur se replie
+(`Auto-Pro-private` sur `Auto-Flash-private`, celui-ci sur `Auto-Flash-Lite-private`), jamais sur un routeur public.
+`generate_cascade_order.py` l'écrit à partir de la cascade du routeur
 (voir [ROUTING.md](ROUTING.md)), et la clé ne tient aucun routeur public : LiteLLM vérifie la clé avant chaque repli,
 mais pas sur la tête d'un routeur qu'elle nomme, si bien qu'un routeur public lui aurait ouvert sa tête quel que soit
 son groupe.

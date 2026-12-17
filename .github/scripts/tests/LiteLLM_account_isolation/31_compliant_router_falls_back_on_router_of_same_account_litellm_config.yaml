@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Tigerblue77 and the AI Docker stack Ansible deployment contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# EXPECTED: 0
+---
+# A router whose cascade names another router of the same account, as "Auto-Pro" names "Auto-Flash".
+model_list:
+  - model_name: gen-chat
+    litellm_params:
+      model: provider/identifier
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gen-chat-fast
+    litellm_params:
+      model: provider/other
+      api_key: os.environ/GEMINI_API_KEY
+
+router_settings:
+  fallbacks:
+    - Auto-Pro:
+        - Auto-Flash
+    - Auto-Flash: []
+  model_group_alias:
+    "Auto-Pro": "gen-chat"
+    "Auto-Flash": "gen-chat-fast"

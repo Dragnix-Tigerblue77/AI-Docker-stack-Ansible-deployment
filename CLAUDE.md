@@ -567,18 +567,28 @@ the one it replaces, or says why it keeps it. Different lines of one provider st
 back to the next member when one model fails for a reason of its own, which `docs/ROUTING.md` says. The maintainer
 set it on 2026-11-25, and the comparison with every newer version on 2026-11-26.
 
-The routers' contracts live in `.github/LiteLLM_router_contracts.yaml`: per router a floor (on the
-intelligence index, or on a code scale for `code` and `code-agent`, or none), the gain in index points an
-extra reasoning level must buy, how its members are ordered and the members exempt from the floor on
-purpose, plus the explicit mapping from each entry to the Artificial Analysis record, and the reasoning
-level, that describes it. **No router has a time budget**: a slow free model is never ineligible, time only
-orders. Their `status` says whether the maintainer has validated them, and they are **enforced**, since the
-maintainer decided on 2026-12-01 that the order of a cascade must never drift from the rules, with the placements
-he makes by hand kept: `.github/scripts/generate_cascade_order.py` COMPUTES the order of every cascade and the
+The routers' contracts live in `.github/LiteLLM_router_contracts.yaml`: per router a threshold (on the
+intelligence index, or on a code scale for `code` and `code-agent`, or none), a time limit for `flash` and
+`flash-lite`, how its members are ordered and the members exempt from the threshold on purpose, plus the explicit
+mapping from each entry to the Artificial Analysis record, and the reasoning level, that describes it. **A time limit
+says where a model goes, never that it goes**: `flash-lite` takes a member whose mean time to the first answer token
+is within 15 s and `flash` within 30, a slower one belongs higher up, and `pro` has no limit, so a slow free model is
+never left out. `pro`, `flash` and `flash-lite` are a ladder: each names the router under it in its cascade, after
+its own members and before its last resort, instead of copying its list, and a model (one model id at one base
+address) is written in one of the three only, the highest whose threshold and limit it meets, at one level; the
+generator names an entry that another level of its model displaced, for a person to delete or to call by name.
+The level the drift summary reports for a model ("Niveau selon le quota") is only reported: among the levels that
+belong in its home it climbs from the lowest while each index point a level adds costs at most `level_step_seconds` of
+mean time to the first answer token, a price the maintainer chose on 2026-12-17, and stops at the first step that costs more.
+LiteLLM walks a router a cascade names only below `max_fallbacks`, which the template sets to the largest value it
+holds and `check_compose_template.py` holds above the longest chain. The maintainer set it on 2026-12-14. Their
+`status` says whether the maintainer has validated them, and they are **enforced**, since the maintainer decided on
+2026-12-01 that the order of a cascade must never drift from the rules, with the placements he makes by hand kept:
+`.github/scripts/generate_cascade_order.py` COMPUTES the order of every cascade and the
 rows of the `head` table from the contracts, from `docs/catalog_scores.json` (its figures, and the figure of each
-floor) and from the contracts' `placements`, and rewrites the rows of `docs/ROUTING.md` to follow; its `--check`,
+threshold) and from the contracts' `placements`, and rewrites the rows of `docs/ROUTING.md` to follow; its `--check`,
 a step of the compose job that the gate requires green, refuses a template or a routing document in any other
-order, and says to run it. A member under a floor goes to the router's last resort tier rather than out of it, a
+order, and says to run it. A member under a threshold goes to the router's last resort tier rather than out of it, a
 member no figure places goes to the tail of the free members and moves by itself the day it has one, and the
 members of a router's `last_resort` (the virtual routes, which have no record) close it. A **placement** is the
 maintainer's own word: an entry, one place (`rank`, `after` or `last`), a reason and a source, always respected
@@ -688,12 +698,14 @@ was filled once from the repository's own past, the last commit of each day on `
 and no second name stands beside it: two names for one router are two cascades to keep level, and a client choosing
 between them chooses by luck. The one exception is `<router>-private`, the private twin of `Auto-Pro`, `Auto-Flash`,
 `Auto-Flash-Lite` and `Auto-Code`: a router of its own, not a second name, whose cascade is its router's `Private-Data`
-members, in its router's order and under the same keys, so that its head is private by construction. It exists for a
-key that may reach private data alone, Open WebUI's second connection, which holds `Private-Data` and the twins and no
-public router, since LiteLLM checks a key before each fallback but lets any key that holds a router reach its head.
-Nobody keeps a twin level by hand: `generate_cascade_order.py` writes its cascade, its row of the `head` table, its
-alias and its table of `docs/ROUTING.md` from its router's on every run, `PRIVATE_TWINS` of the drift script says
-which routers have one, and the checks refuse a twin that holds a public member or leaves its router's order. The
+members, in its router's order and under the same keys, so that its head is private by construction, and which then
+falls back on the twin of the router its router falls back on, never on a public router: the twins nest as their
+routers do. It exists for a key that may reach private data alone, Open WebUI's second connection, which holds
+`Private-Data` and the twins and no public router, since LiteLLM checks a key before each fallback but lets any key
+that holds a router reach its head. Nobody keeps a twin level by hand: `generate_cascade_order.py` writes its cascade,
+its row of the `head` table, its alias and its table of `docs/ROUTING.md` from its router's on every run,
+`PRIVATE_TWINS` of the drift script says which routers have one, and the checks refuse a twin that holds a public
+member, leaves its router's order or falls back elsewhere than on the twins of its router's fallbacks. The
 short ids (`pro`, `flash`...) stay the vocabulary of the `head` table, of the contracts and of the checks, which
 translate at the one place each reads a cascade's key; `check_compose_template.py` refuses a router published under
 a short id or under a retired `auto*` name. A new router is added to the public-name table of each of those scripts
@@ -1225,7 +1237,9 @@ the role.
    beyond what it reads in the template, and it is opened on purpose: a compromised `read` job could publish wrong
    figures in a pull request that merges unseen, and since `generate_cascade_order.py` computes the order of the
    cascades from them, they can reorder the members of a cascade, heads included; nothing in those two files adds,
-   removes or changes an entry. The maintainer accepted that risk on 2026-12-02 rather than read every reordering. The
+   removes or changes an entry. The maintainer accepted that risk on 2026-12-02 rather than read every reordering. The same figures also move a
+   member from one router of the time ladder to another, since the rules write each of its members in one of them
+   only, which the maintainer accepted with the time limits on 2026-12-14. The
    counts and the lines below are the template's alone. For a deletion: no line added to the template, five
    entries and two hundred lines at most, every deleted line a
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head

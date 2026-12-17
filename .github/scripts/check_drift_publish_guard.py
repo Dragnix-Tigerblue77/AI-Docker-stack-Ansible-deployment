@@ -725,7 +725,7 @@ def companion_scenarios():
             ("an entry with a row of the windows", ("inkling-2-mini-axforge",), (COMPOSE_PATH,)),
             ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
-            ("an entry that is a candidate of a floor", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry that is a candidate of a threshold", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
             ("an entry of a last resort", ("kilo-auto-free",), (ROUTING_PATH, CONTRACTS_PATH))):
         new_template = without(*names)
         made[label] = drift.deletion_companions(real, new_template, files[ROUTING_PATH], files[CONTRACTS_PATH],
@@ -1086,8 +1086,23 @@ def order_scenarios():
         out.append((name, {"base": base, "new": new, "deletions": deletions, "kind": kind, "rebuilt": rebuilt, "additions": additions,
                            "fresh": fresh}, expected))
 
-    def with_members(changed):
-        return "\n".join(lines[:first] + generator.cascade_lines(changed) + lines[last:])
+    # The line that names the router a cascade falls back on is no member of the generator's blocks: written after them.
+    references = [line for line in lines[first:last] if line.strip()[2:] in generator.drift.ROUTER_OF_PUBLIC_NAME]
+    assert references, "the cascade of Auto-Flash names no router it falls back on"
+
+    def with_members(changed, block=router):
+        start, stop, _ = blocks[block]
+        named = [line for line in lines[start:stop] if line.strip()[2:] in generator.drift.ROUTER_OF_PUBLIC_NAME]
+        return "\n".join(lines[:start] + generator.cascade_lines(changed) + named + lines[stop:])
+
+    def with_ladder(changes):
+        """The real template with the members of several cascades rewritten at once, {router: members}."""
+        changed = list(lines)
+        for block in sorted(changes, key=lambda name: blocks[name][0], reverse=True):
+            start, stop, _ = blocks[block]
+            named = [line for line in lines[start:stop] if line.strip()[2:] in generator.drift.ROUTER_OF_PUBLIC_NAME]
+            changed[start:stop] = generator.cascade_lines(changes[block]) + named
+        return "\n".join(changed)
 
     turned = list(reversed(members))
     case("a cascade written in another order", with_members(turned), None, rebuilt=real)
@@ -1102,6 +1117,40 @@ def order_scenarios():
     case("a member under other conditions than the base's", with_members([(members[0][0], ("Zzz",))] + members[1:]),
          "does not hold under those conditions")
     case("a member written twice", with_members(members + [members[3]]), "twice")
+    # Outside the ladder a cascade is held to its own members, one cascade at a time.
+    code = blocks["code"][2]
+    case("outside the ladder, a member deleted where nothing may be", with_members(code[:2] + code[3:], "code"), "loses a member")
+    case("outside the ladder, a member under other conditions than the base's", with_members([(code[0][0], ("Zzz",))] + code[1:], "code"),
+         "does not hold under those conditions")
+    case("outside the ladder, a member written twice", with_members(code + [code[1]], "code"), "twice")
+    # The ladder: the base gives each member of its three cascades one home, and the rules may move one to another, under the same
+    # conditions, the line that names the router a cascade falls back on staying in its own.
+    lite = blocks["flash-lite"][2]
+    pro = blocks["pro"][2]
+    mover = next(member for member in members if member[1])
+    case("a member of the ladder moved from one cascade to another, under the same conditions",
+         with_ladder({"flash": [member for member in members if member != mover], "flash-lite": [mover] + lite}), None, rebuilt=real)
+    case("a member of the ladder moved under other conditions",
+         with_ladder({"flash": [member for member in members if member != mover], "flash-lite": [(mover[0], ())] + lite}),
+         "does not hold under those conditions")
+    case("a member of the ladder held in two of its cascades", with_ladder({"flash-lite": [mover] + lite}), "twice")
+    case("a member of the ladder lost from all three where nothing may be deleted",
+         with_ladder({"flash": [member for member in members if member != mover]}), "loses a member")
+    case("a member of the ladder lost from all three, where deletions are allowed",
+         with_ladder({"flash": [member for member in members if member != mover]}), None, deletions=True,
+         rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % mover[0]] + lines[last:]))
+    outsider = next(member for member in blocks["code"][2] if member[0] not in {name for name, _ in pro + members + lite})
+    case("a member of another router's cascade moved into the ladder", with_members(members + [outsider]),
+         "does not hold under those conditions")
+    pro_first = blocks["pro"][0]
+    case("a line that names a router, written into another cascade of the ladder",
+         "\n".join(lines[:pro_first] + references + lines[pro_first:]), "does not hold under those conditions")
+    case("the line that names the router a cascade falls back on, dropped", "\n".join(
+        [line for line in lines[:last] if line not in references] + lines[last:]), "loses a member")
+    pro_last = blocks["pro"][1]
+    case("an addition: a new slot the rules moved into another cascade of the ladder, put back at the tail of that one",
+         with_ladder({"pro": [("new-slot", ())] + pro}), None, additions=True,
+         rebuilt="\n".join(lines[:pro_last] + ["        - new-slot"] + lines[pro_last:]))
     # An addition: the new slot is where the rules put it, the head put back has the base's cascade and the slot at its tail.
     tail = lambda written: "\n".join(lines[:last] + written + lines[last:])
     case("an addition: a new slot written first, put back at the tail", with_members([("new-slot", ())] + members), None,
@@ -1134,6 +1183,7 @@ def order_scenarios():
     case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
     text = real
     row = next(line for line in lines if line.startswith("  'pro':"))
+    assert "'inkling-2-small-vercel'" in row and "'deepseek-v4-1-flash-ovh'" in row, "the row of Auto-Pro no longer names the two entries this case swaps"
     case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
          None, rebuilt=real)
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
@@ -1239,6 +1289,38 @@ def order_scenarios():
         table[:2] + [cell_changed(cell_changed(cell_changed(table[2], 6, "0 "), 7, "1 "), 8, "autre raison ")] + table[3:])),
          None, base=routing, rebuilt=routing, kind="routing")
     case("a row written twice", with_table(renumbered(table + [table[0]])), "twice", base=routing, kind="routing")
+    # Outside the ladder a table is held to its own rows, one table at a time.
+    code_heading = rows.index("### `Auto-Code`")
+    code_start = next(index for index in range(code_heading, len(rows)) if rows[index].startswith("| ---")) + 1
+    code_end = code_start
+    while rows[code_end].startswith("|"):
+        code_end += 1
+    code_table = rows[code_start:code_end]
+    with_code = lambda new_rows: "\n".join(rows[:code_start] + new_rows + rows[code_end:])
+    case("outside the ladder, a row taken out where nothing may be deleted", with_code(renumbered(code_table[:3] + code_table[4:])),
+         "loses a row", base=routing, kind="routing")
+    case("outside the ladder, a row changed beside its rank",
+         with_code(renumbered(code_table[:2] + [cell_changed(code_table[2], 3, "modifié ")] + code_table[3:])),
+         "is not the base's but for its rank", base=routing, kind="routing")
+    case("outside the ladder, a row written twice", with_code(renumbered(code_table + [code_table[0]])), "twice", base=routing, kind="routing")
+    # The ladder's tables: a row moves with its member from one to another, whole, and is held once among the three.
+    lite_heading = rows.index("### `Auto-Flash-Lite`")
+    lite_start = next(index for index in range(lite_heading, len(rows)) if rows[index].startswith("| ---")) + 1
+    lite_end = lite_start
+    while rows[lite_end].startswith("|"):
+        lite_end += 1
+    lite_table = rows[lite_start:lite_end]
+
+    def with_tables(flash_rows, lite_rows):
+        return "\n".join(rows[:start] + flash_rows + rows[end:lite_start] + lite_rows + rows[lite_end:])
+
+    case("a row of the ladder moved from one table to another, ranked again",
+         with_tables(renumbered(table[:3] + table[4:]), renumbered([table[3]] + lite_table)), None, base=routing, rebuilt=routing, kind="routing")
+    case("a row of the ladder moved and changed",
+         with_tables(renumbered(table[:3] + table[4:]), renumbered([cell_changed(table[3], 3, "modifié ")] + lite_table)),
+         "is not the base's but for its rank", base=routing, kind="routing")
+    case("a row of the ladder held in two of its tables",
+         with_tables(renumbered(table), renumbered([table[3]] + lite_table)), "twice", base=routing, kind="routing")
     # An addition's rows: a new row for a slot may stand anywhere in its table, where the rules number it, and is put back at the end
     # of the table with the cells the rules write blanked.
     width = len(rows[start - 2].split("|"))
@@ -1298,9 +1380,14 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a member under other conditions", "if (under.get(member.name) !== member.conditions.join(',')) {",
      "if (!under.has(member.name)) {"),
     ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
-    ("refuse a member lost where nothing may be deleted", "if (!deletions && head.members.length - fresh.length !== base.members.length) return",
+    ("refuse a member lost where nothing may be deleted", "if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return",
      "if (false) return"),
-    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && ORDER_SLOT.test", "if (!under.has(member.name) && ORDER_SLOT.test"),
+    ("read the ladder as one pool", "const pool = orderPool(was);", "const pool = null;"),
+    ("refuse a member the ladder holds twice", "if (poolSeen.has(member.name)) return", "if (false) return"),
+    ("refuse a member of the ladder under other conditions", "if (pool.get(member.name) !== member.conditions.join(',')) {", "if (false) {"),
+    ("refuse the ladder losing a member where nothing may be deleted", "return { problem: 'the ladder loses a member of its cascades' };",
+     "void 0;"),
+    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && !(pooled", "if (!under.has(member.name) && !(pooled"),
     ("refuse a new slot spelt like no entry's name", "&& ORDER_SLOT.test(member.name) && member.name.length <= 80", ""),
     ("refuse a new slot under two conditions", "&& member.conditions.length <= 1) {", ") {"),
     ("write the new slots at the tail of their cascade", "for (const member of fresh) rebuilt.push(...orderLines([member]));", ""),
@@ -1328,7 +1415,8 @@ ORDER_GUARD_MUTATIONS = [
      "if (false) return"),
     ("refuse a row that changes or moves a term the base had", "|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", ""),
     ("refuse a row whose last alternative is no longer false", "if (was.last !== 'false' || now.last !== 'false' ||", "if ("),
-    ("put the cascades back as the base writes them", "if (!member || seen.has(member[1])) rebuilt.push(line);", "rebuilt.push(line);"),
+    ("put the cascades back as the base writes them",
+     "if (!member || (pooled(head.router, member[1]) ? poolHeld.has(member[1]) : seen.has(member[1]))) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
      "if (false) return { problem: 'a template"),
     ("refuse a row changed beside its rank", "orderFixed(original, base.header) !== orderFixed(line, head.header)", "false"),
@@ -1336,12 +1424,18 @@ ORDER_GUARD_MUTATIONS = [
      "const orderFixed = (line, header) => { return '';"),
     ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
     ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
-    ("refuse a table that loses a row where nothing may be deleted", "if (!deletions && seen.size - added.length !== rest.size) return",
-     "if (false) return"),
+    ("refuse a table that loses a row where nothing may be deleted",
+     "if (!pooled(head.router) && !deletions && seen.size - added.length !== rest.size) return", "if (false) return"),
+    ("read the ladder's tables as one pool", "let pool = new Map();", "let pool = null;"),
+    ("refuse a row the ladder's tables hold twice", "if (poolSeen.has(row[3])) return", "if (false) return"),
+    ("refuse a row of the ladder changed beside its rank",
+     "if (head.header !== kept.header || orderFixed(kept.line, kept.header) !== orderFixed(line, head.header)) {", "if (false) {"),
+    ("refuse the ladder losing a row where nothing may be deleted", "return { problem: 'the ladder loses a row of its tables' };", "void 0;"),
     ("refuse a line in a table that is no row", "if (!row) return { problem: `a line of the table", "if (!row) continue; if (false) return { problem: `a line of the table"),
     ("refuse a router that gains or loses its table",
      "if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {"),
-    ("put the rows back as the base has them", "if (!row || seen.has(row[3])) rebuilt.push(line);", "rebuilt.push(line);"),
+    ("put the rows back as the base has them", "if (!row || (pooled(head.router) ? poolHeld.has(row[3]) : seen.has(row[3]))) rebuilt.push(line);",
+     "rebuilt.push(line);"),
 ]
 
 

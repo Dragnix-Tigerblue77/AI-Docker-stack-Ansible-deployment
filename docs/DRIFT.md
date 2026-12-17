@@ -235,10 +235,10 @@ liste toujours sous « À relire », pour qu'une personne la reprenne.
 
 ## L'ordre des cascades : calculé, écrit par la veille, vérifié par la CI
 
-Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque plancher (`floors`). La CI en refuse tout autre ordre, avec la commande à lancer.
+Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque seuil (`thresholds`). La CI en refuse tout autre ordre, avec la commande à lancer.
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
-- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, des entrées entières, sans plafond) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Les trois routeurs de l'échelle des délais (`Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`) sont lus comme un seul ensemble : un membre, et sa ligne de `docs/ROUTING.md`, peut passer de l'un à l'autre sous les mêmes conditions quand ses chiffres changent, une seule fois parmi les trois, et la ligne qui nomme le routeur sur lequel une cascade se replie reste dans la sienne. Le mainteneur l'a accepté avec les limites de délai le 2026-12-14. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, des entrées entières, sans plafond) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
 - **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive. Il en va de même sur un routeur qu'aucune source ne classe (décision, extraction, reranking) : un membre que la veille y ajoute n'a pas de placement et se range à la queue, dans l'ordre où elle l'a écrit, sans geste d'une personne.
 
 ## Les sources de chaque routeur, et le rapprochement quotidien
@@ -431,11 +431,14 @@ qui lit la base dans l'environnement), sous un commentaire qui dit d'où elle vi
 commentée, avec une raison provisoire, chez un fournisseur qui n'a aucune entrée active. Une entrée
 active d'un usage qui a un routeur est mise en **queue** de la cascade de ce routeur, sous la condition
 de la clé de son fournisseur, puisqu'une telle entrée est toujours dans une cascade : `Auto-Flash-Lite`,
-le routeur sans plancher, pour le texte (`Auto-Fiction` pour Aion Labs, `Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
+le routeur sans seuil, pour le texte, d'où les règles qui écrivent les cascades la déplacent, dans la même pull request,
+dans celui de `Auto-Pro`, `Auto-Flash` et `Auto-Flash-Lite` que ses chiffres lui donnent (`Auto-Fiction` pour Aion Labs,
+`Auto-Paid` pour Anthropic), `Auto-TTS`, `Auto-STT`,
 `Auto-Decision`, `Auto-Extraction` ou `Auto-Rerank` pour la voix, la transcription, les décisions, l'extraction et le reclassement.
 Une entrée d'un fournisseur `Private-Data` mise dans `Auto-Flash-Lite` l'est aussi, sous la même condition, en queue de
-son jumeau privé `Auto-Flash-Lite-private`, avec sa ligne dans le tableau de celui-ci : le jumeau tient les membres
-`Private-Data` de son routeur, et le contrôle de la fusion n'accepte ce second emplacement que pour eux. Une entrée
+son jumeau privé `Auto-Flash-Lite-private`, avec sa ligne dans le tableau de celui-ci, et passe dans le jumeau du routeur
+où les règles la déplacent : le jumeau tient les membres `Private-Data` de son routeur, et le contrôle de la fusion
+n'accepte ce second emplacement que pour eux. Une entrée
 de texte porte la fiche que le catalogue de son fournisseur donne (`model_info.max_input_tokens`,
 `max_output_tokens`, `supports_vision`, et seulement ce qu'il en donne). Pour que chaque contrôle de la pull request
 passe, le commit écrit aussi, à côté du modèle de configuration, la ligne de chaque membre de `Auto-Flash-Lite`,
@@ -576,38 +579,38 @@ une lecture qui échoue est signalée et ne change ni le statut du run, ni ce qu
 suivent la forme que documente l'API (aucune clé n'était disponible pour en enregistrer une vraie).
 
 **Où chaque modèle est placé, à quel niveau de réflexion et pourquoi** : [`docs/ROUTING.md`](ROUTING.md), écrit à la main sauf l'ordre de ses tableaux, que `generate_cascade_order.py` calcule. Il dit les
-règles en mots simples (le niveau de réflexion de chaque entrée, le classement de `Auto-Flash-Lite` par indice moins délai pondéré, la
-règle du quota partagé, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
+règles en mots simples (le niveau de réflexion de chaque entrée, les limites de délai de `Auto-Flash` et de `Auto-Flash-Lite`,
+le routeur unique de chaque modèle parmi les trois et le repli de chacun sur celui du dessous, les limites gratuites de Google), puis, par routeur, l'ordre de la cascade avec le niveau fixé de
 chaque entrée, et les points ouverts. Seuls l'ordre des membres et les niveaux fixés y sont tenus au gabarit, par
 `check_routing_document.py`, qui échoue sinon ; les tableaux ne sont pas recopiés ici. Pour une vue d'ensemble de tout ce que sert la passerelle (groupes d'accès, routeurs et leurs membres, fournisseurs avec la couleur de leur logo, modèles avec leurs quotas `rpm`, `tpm` et `rpd`, et leurs scores d'Artificial Analysis et d'Epoch AI), voir `docs/CATALOG.md`, généré à partir du gabarit, des contrats et de `docs/catalog_scores.json`. Les limites gratuites de chaque fournisseur ne sont pas recopiées : le catalogue renvoie au tableau ci-dessous. Les scores sont lus en ligne, ce que la CI ne peut pas faire : le job de lecture du workflow de dérive les réécrit dans `docs/catalog_scores.json` (des nombres, pour des entrées du gabarit, avec le jour de lecture de chaque source, qu'il garde du fichier précédent quand une source n'a pas pu être lue) à chaque pull request qu'il ouvre. Le catalogue n'est jamais en retard : toute modification du gabarit embarque le catalogue régénéré dans le même commit, celles du workflow de dérive comprises (son job `read` le génère à partir du gabarit qu'il édite ou qu'il propose, son job `publish` commite le gabarit, le catalogue et les scores ensemble), et `generate_catalog.py --check`, contrôle requis, prouve que les scores ont la forme attendue et que le catalogue est bien ce que produisent le gabarit, les contrats et les scores. C'est ce contrôle qui permet à la porte d'auto-fusion de laisser la pull request de suppression réécrire ces deux fichiers sans en lire les lignes. Sous chaque tableau du catalogue, des courbes montrent comment ses mesures ont bougé depuis le premier jour de l'historique ; elles se lisent dans `docs/catalog_history.json`, un point par jour où une mesure a changé, que la même commande écrit (le point du jour réécrit, ou un jour ajouté) et que le dépôt garde pour toujours, puisque aucune source ne peut redire un jour passé. Il a été rempli une fois à partir du passé du dépôt, le dernier commit de chaque jour sur `main`, et commence là.
 
 ## Les contrats par routeur
 
 <details>
-<summary>Le détail des contrats par routeur : planchers, échelles, estimations</summary>
+<summary>Le détail des contrats par routeur : seuils, échelles, estimations</summary>
 
-**Les contrats par routeur.** `.github/LiteLLM_router_contracts.yaml` dit ce que chaque routeur exige : un plancher,
+**Les contrats par routeur.** `.github/LiteLLM_router_contracts.yaml` dit ce que chaque routeur exige : un seuil,
 écrit comme une ancre (« au moins aussi bon que tel modèle », dont le chiffre est lu à chaque exécution et jamais copié
-dans le fichier), sur l'une de deux échelles, ou aucun plancher. Sur l'indice d'intelligence (plus il est grand,
+dans le fichier), sur l'une de deux échelles, ou aucun seuil. Sur l'indice d'intelligence (plus il est grand,
 meilleur c'est), l'ancre nomme soit une entrée du modèle de configuration, lue dans le classement d'Artificial Analysis,
 soit un modèle de l'indice de capacités d'Epoch AI. Sur l'échelle de code (plus la position est petite, meilleur c'est),
 qui est celle de `Auto-Code` et de `Auto-Code-Agent`, l'ancre nomme les versions de modèle des benchmarks d'Epoch AI qui
-représentent un modèle (`code_epoch`). Un plancher sur l'indice peut porter une `margin`, en points d'indice (0 si elle
-est omise) : un membre est conforme tant que son chiffre n'est pas plus de la marge sous le plancher, et le rapport dit
-la marge partout où il dit le plancher. Le fichier dit aussi le gain d'indice qu'un niveau de raisonnement de plus doit
-apporter pour valoir qu'on y monte (`min_points_per_second`, rapporté seulement : le niveau fixé suit la règle des niveaux fixés de
-[`ROUTING.md`](ROUTING.md)), la façon d'ordonner les membres, les membres exemptés du
-plancher à dessein (le « dernier recours »), et, pour chaque entrée du modèle de configuration, l'enregistrement
+représentent un modèle (`code_epoch`). Un seuil sur l'indice peut porter une `margin`, en points d'indice (0 si elle
+est omise) : un membre est conforme tant que son chiffre n'est pas plus de la marge sous le seuil, et le rapport dit
+la marge partout où il dit le seuil. Le fichier dit aussi la limite de délai de `Auto-Flash` (30 s) et de
+`Auto-Flash-Lite` (15 s) (`time_limit`, avec le routeur du dessus où va un membre plus lent), la façon d'ordonner les
+membres, les membres exemptés du
+seuil à dessein (le « dernier recours »), et, pour chaque entrée du modèle de configuration, l'enregistrement
 d'Artificial Analysis qui la décrit au niveau de raisonnement où elle est appelée, avec la page du fournisseur qui donne
-ce niveau, ou « unknown ». **Il n'y a aucun budget de temps** : le but est d'utiliser au maximum les modèles gratuits,
-un modèle lent n'est donc jamais écarté parce qu'il est lent. L'éligibilité tient au plancher (et aux appels d'outils
-pour `Auto-Code-Agent`) ; le délai moyen avant le premier jeton de la réponse ne sert qu'à ordonner : `Auto-Flash-Lite` classe ses
-membres par leur indice moins `min_points_per_second` fois ce délai (les membres sans indice après ceux qui ont les deux,
-le plus rapide d'abord, et ceux qui partagent leur quota avec un membre de `Auto-Pro` ou de `Auto-Flash` après tous les autres), les
-autres routeurs la meilleure qualité, et le délai départage deux membres dont la qualité diffère de moins de la marge du
-routeur (`tie_margin_points`). L'unité de routage est « modèle + niveau » : on monte les niveaux
-d'un modèle depuis le plus bas, et on passe au suivant tant qu'il apporte au moins `min_points_per_second` points
-d'indice par seconde de plus (un routeur qui tient au temps en demande plus). `Auto-Code-Agent` dérive de `Auto-Code` (même
+ce niveau, ou « unknown ». **Le délai n'écarte aucun modèle** : le but est d'utiliser au maximum les modèles gratuits,
+et une limite de délai dit seulement où un modèle a sa place. `Auto-Flash-Lite`, `Auto-Flash` et `Auto-Pro` forment une
+échelle : chacun nomme dans sa cascade celui du dessous, après ses membres et avant son dernier recours, et un modèle
+(même identifiant et même adresse chez un fournisseur) n'est écrit que dans un des trois, le plus haut dont il respecte
+le seuil et la limite, à un seul niveau ; celui qui n'en respecte aucun va dans le premier en montant dont il respecte la
+limite. Dans un routeur, la meilleure qualité vient d'abord, le délai départage deux membres dont la qualité diffère de
+moins de la marge du routeur (`tie_margin_points`), et un membre sans délai mesuré passe après ceux qui en ont un.
+L'unité de routage est « modèle + niveau » : le niveau rapporté d'un modèle est le plus haut de ceux qui ont leur place
+dans son routeur. `Auto-Code-Agent` dérive de `Auto-Code` (même
 classement, sa cascade est celle de `Auto-Code` sans les membres qui ne prennent pas d'outils). `Auto-Code` se classe sur la
 **position de code**, lue par l'exécution en ligne dans les données d'Epoch AI (`benchmark_data.zip`,
 <https://epoch.ai/benchmarks>, CC BY 4.0, citées dans le résumé avec le jour de la lecture), sans WebDev Arena : la
@@ -619,38 +622,38 @@ est celle du meilleur score parmi les versions que son entrée y liste, et sa po
 positions, sur deux benchmarks au moins, sinon il n'en a pas ; elle ne dépend d'aucune cascade. Un membre qui n'a pas de
 position de code mais a un indice d'intelligence (celui du classement, ou l'estimation tirée de l'indice de capacités)
 reçoit une position **estimée**, par la conversion que déclare le fichier (`code_fallback` : des points indice-position
-reliés par des segments, bornés aux deux bouts sans extrapolation), marquée « estimé » partout, jugée contre le plancher
+reliés par des segments, bornés aux deux bouts sans extrapolation), marquée « estimé » partout, jugée contre le seuil
 comme les autres et sans délai propre ; un membre qui n'a ni l'un ni l'autre reste où il est, signalé inclassable. Les
 membres qui ont une position viennent en premier, la plus petite en tête, le délai départageant deux membres dont les
 positions diffèrent de moins de `tie_margin_points` (un membre estimé n'a pas de délai et passe après), et le dernier
-recours et les membres sous le plancher restent en queue. Une lecture qui échoue est signalée « non lue » dans la
-section : le plancher de `Auto-Code` est alors introuvable et ne juge personne, et l'indice d'intelligence ordonne toute la
+recours et les membres sous le seuil restent en queue. Une lecture qui échoue est signalée « non lue » dans la
+section : le seuil de `Auto-Code` est alors introuvable et ne juge personne, et l'indice d'intelligence ordonne toute la
 cascade ; l'exécution hors ligne ne lit rien. L'**indice de capacités** d'Epoch AI (ECI) est lu dans la même archive (le
 membre `epoch_capabilities_index/eci_scores.csv`, mêmes plafonds, même liste de noms permis, même citation) : il couvre
 presque tous les modèles qu'Artificial Analysis n'a pas notés, et le fichier dit comment le ramener à l'échelle de
 l'indice d'intelligence (des points de calibration reliés par une droite, prolongée au-delà de ses extrémités par la
 pente du dernier segment et jamais sous 0). Tout chiffre ainsi obtenu est une **estimation**, marquée « estimé »
-partout. Les planchers de `Auto-Pro` et de `Auto-Flash` y sont ancrés : `Auto-Pro` doit être au moins aussi bon que Gemini 3 Pro et
+partout. Les seuils de `Auto-Pro` et de `Auto-Flash` y sont ancrés : `Auto-Pro` doit être au moins aussi bon que Gemini 3 Pro et
 `Auto-Flash` que Gemini 2.5 Flash, avec une marge de 2 points, parce que l'indice ne donne qu'un chiffre par modèle, avec un
-intervalle d'environ deux points, si bien qu'un modèle à moins de cette marge du plancher ne s'en distingue pas. `Auto-Code`
-et `Auto-Code-Agent` ont pour plancher la position de code de Gemini 2.5 Flash, sans marge, et `Auto-Flash-Lite` n'a aucun
-plancher (tout membre qui répond est admis, et l'indice moins le délai pondéré ordonne). Un membre pour lequel
+intervalle d'environ deux points, si bien qu'un modèle à moins de cette marge du seuil ne s'en distingue pas. `Auto-Code`
+et `Auto-Code-Agent` ont pour seuil la position de code de Gemini 2.5 Flash, sans marge, et `Auto-Flash-Lite` n'a aucun
+seuil (tout membre qui répond en 15 s est admis, la meilleure qualité d'abord). Un membre pour lequel
 le classement n'a pas d'indice au niveau où il est appelé est placé sur l'estimation du modèle que nomme son entrée
-(`eci`) ; l'indice du classement l'emporte partout où il existe, et un routeur qui tient au temps n'utilise aucune
-estimation. Si l'archive ou l'indice n'est pas lu, une ancre sur l'indice est introuvable, ne juge personne, et le résumé
-le dit ; un nom que l'indice ne contient plus est listé comme périmé, sans jamais être un échec. Le mainteneur a
+(`eci`) ; l'indice du classement l'emporte partout où il existe. Si l'archive ou l'indice n'est pas lu, une ancre
+sur l'indice est introuvable, ne juge personne, et le résumé le dit ; un nom que l'indice ne contient plus est listé
+comme périmé, sans jamais être un échec. Le mainteneur a
 **validé** le fichier le 2026-11-22 (son champ `status`) ; le quota et la disponibilité des fournisseurs y restent
 déclarés sans rien imposer. Le résumé de chaque run porte une section « Contrats par routeur » : par routeur, un tableau
 des membres (chiffres, niveau appelé, niveau retenu, verdict), l'ordre que le contrat donnerait comparé à l'ordre
 actuel, pour `Auto-Code` et `Auto-Code-Agent` la position de chaque membre dans chaque benchmark et sa position de code (« 18 %
-», ou « 56 % (estimé) »), l'effet de chaque plancher proposé (un membre sous le plancher passe au dernier recours, il
+», ou « 56 % (estimé) »), l'effet de chaque seuil proposé (un membre sous le seuil passe au dernier recours, il
 n'est pas retiré), puis les entrées sans correspondance, celles sans enregistrement, les correspondances dont
 l'enregistrement a disparu et celles appelées à un niveau que le classement ne couvre pas. C'est un rapport : il ne
 change aucune cascade, aucune entrée, aucune ligne `head`, ne retire aucun membre (un membre sans indice ni position
 reste où il est, signalé inclassable, tant qu'aucune estimation ne le couvre), ne change pas le statut du run et ne
 bloque pas la pull request de suppression. Seule l'exécution hors ligne, celle de la CI, échoue, et seulement sur la
 forme du fichier (un routeur qui n'existe pas, un nombre qui n'en est pas un, une valeur sans raison, une ancre mal
-formée ou un plancher sur deux échelles, une conversion de l'indice en position qui ne va pas dans le bon sens, une
+formée ou un seuil sur deux échelles, une conversion de l'indice en position qui ne va pas dans le bon sens, une
 ligne ou un fichier mal formé, une clé écrite deux fois). Un nom que le fichier garde et qui n'est plus une entrée du
 modèle n'est **pas** un échec : la suppression se fusionne seule quand la CI est verte, et supprimer une
 entrée met presque toujours une ligne dans ce cas. L'exécution hors ligne affiche alors une ligne d'avis et sort en 0,

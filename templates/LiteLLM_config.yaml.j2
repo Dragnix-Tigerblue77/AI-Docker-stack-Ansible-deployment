@@ -56,10 +56,10 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'flash': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
-  'flash-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'flash-lite': 'gemini-3-5-flash-lite' if has.Gemini else 'lfm-3-1-7b-free' if has.OpenRouter else 'nemotron-lightning-requesty' if has.Requesty else 'nemotron-lightning-nvidia' if has.NVIDIA else 'nemotron-lightning-vercel' if has.Vercel_AI_Gateway else 'nemotron-lightning-kilo',
-  'flash-lite-private': 'gemini-3-5-flash-lite' if has.Gemini else 'nemotron-3-5-lightning-axforge' if has.AxForge else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'gpt-oss-20b-ovh',
+  'flash': 'kimi-k2-7-code-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-nvidia' if has.NVIDIA else 'nemotron-super-vl-kilo',
+  'flash-private': 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-ovh',
+  'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'gemma-3-4b-nvidia' if has.NVIDIA else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
+  'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'gpt-oss-20b-ovh',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-5-3-flash-axforge' if has.AxForge else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
@@ -234,8 +234,9 @@ credential_list:
 # LiteLLM looks for fallbacks under the name that was ASKED for, so a name that is an alias and has no cascade
 # of its own would not fall back at all. "Auto-Pro", "Auto-Flash", "Auto-Flash-Lite" and "Auto-Code" each also have
 # a private twin, "<router>-private", a router of its own whose cascade is theirs restricted to its "Private-Data"
-# members, for the key that may reach private data alone (below). The name of this file's own variable ("head") is the
-# short one the checks and the routing document use, and the checks translate between the two. There is no
+# members, for the key that may reach private data alone (below), and which falls back on the twin of the router its
+# router falls back on. The name of this file's own variable ("head") is the short one the checks and the routing
+# document use, and the checks translate between the two. There is no
 # alias for the names the Claude Code CLI sends by default: a CLI that should use one of these routers is told
 # its name through its own model variables.
 # "Auto" is the one name that is not a router of that kind: it is a model_list entry that picks one of "Auto-Pro",
@@ -324,8 +325,9 @@ model_list:
   # (read 2026-11-21) gives it 47 s on average to the first answer token and 76 s in the median, so the entry
   # waits 180 s for that token, more than twice the median, and 240 s for a whole answer that is not streamed,
   # where a minute more writes thousands of tokens at its 164 a second. LiteLLM reads an entry's own timeouts
-  # before the router's (its source, read 2026-11-24). Kept out of "Auto-Flash-Lite", the router of short asks:
-  # its 20 requests a day are what "Auto-Pro" and "Auto-Flash" need (the maintainer's choice of 2026-12-13).
+  # before the router's (its source, read 2026-11-24). A model has one home among "Auto-Pro", "Auto-Flash" and
+  # "Auto-Flash-Lite", the highest whose threshold and time limit it meets, so its 20 requests a day are spent in one
+  # router only (the maintainer's choice of 2026-12-14).
   - model_name: gemini-4-hydrogen
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -349,9 +351,9 @@ model_list:
   # pricing" -- verified directly against both pages, not assumed from the naming pattern alone.
   # High is the highest level it takes ("ai.google.dev/gemini-api/docs/thinking", read 2026-11-24): 28.1 s to the
   # first answer token (Artificial Analysis, read 2026-11-21), under a third of the router's wait, so it keeps the
-  # router's timeouts; the same source gives it 30.8 tokens per second. Kept out of "Auto-Flash-Lite", the router
-  # of short asks: its 20 requests a day are what "Auto-Pro" and "Auto-Flash" need (the maintainer's choice of
-  # 2026-12-13).
+  # router's timeouts; the same source gives it 30.8 tokens per second. A model has one home among "Auto-Pro",
+  # "Auto-Flash" and "Auto-Flash-Lite", so its 20 requests a day are spent in one router only (the maintainer's choice
+  # of 2026-12-14).
   - model_name: gemini-3-8-flash
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -1507,10 +1509,8 @@ model_list:
   # Added 2026-11-02 (#305). "openrouter.ai/api/v1/models", read that day, lists it free (a price of 0),
   # with a 1,000,000-token context, text, image and video in and text out, and "tools" and
   # "tool_choice" among its supported parameters. Artificial Analysis's intelligence index gives it 13.6
-  # (read 2026-11-02, matched by its id, to be checked), under every ranked member of "Auto-Pro" and
-  # "Auto-Flash", and it is in no other cascade. "Auto-Code" ranks by
-  # coding benchmarks and the index has none for it (null); "Auto-Code-Agent" holds no OpenRouter entry; and
-  # nothing shows it meets the sub-300 ms profile of "Auto-Flash-Lite".
+  # (read 2026-11-02, matched by its id, to be checked). It is in no coding router: "Auto-Code" ranks by
+  # coding benchmarks and the index has none for it (null), and "Auto-Code-Agent" holds no OpenRouter entry.
   - model_name: nemotron-super-vl-free
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -1576,8 +1576,7 @@ model_list:
   # outputs may be retained and used to train Liquid models. Artificial Analysis measures it at 6.0 on
   # its intelligence index, with 230 tokens/s but 13.8 s to the first answer token for a model that
   # always reasons ("artificialanalysis.ai/models/lfm3-1-7b", read that day), and Liquid's own model card
-  # says it is not for agentic coding or complex multi-step reasoning. It is therefore in "Auto-Flash-Lite"
-  # only: a hair under the Gemini 3.1 Flash-Lite (6.2), and the slowest to answer in that cascade.
+  # says it is not for agentic coding or complex multi-step reasoning, so it is in no coding router.
   - model_name: lfm-3-1-7b-free
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -1876,7 +1875,7 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 32768
 
-  # Another source of Gemma 4 26B in "Auto-Flash-Lite", beside those of the Gemini API and of OpenRouter. 256,000
+  # Another source of Gemma 4 26B, beside those of the Gemini API and of OpenRouter. 256,000
   # tokens and function calling in LiteLLM's model map and on its page (read 2026-11-22). Free status unconfirmed.
   - model_name: gemma-4-26b-cloudflare
     model_info:
@@ -2118,9 +2117,8 @@ model_list:
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method. It is absent from LiteLLM's model map, and its default reasoning level is Xhigh, which nothing
   # here lowers: Artificial Analysis times that level at 135 s to the first answer token (read 2026-11-22),
-  # over the routers' patience, and its output costs more neurons than any other Cloudflare entry. So it
-  # is in "Auto-Flash" and "Auto-Code", one more fallback for when its twins fail, and in "Auto-Code-Agent", and out of "Auto-Flash-Lite", whose Groq twin is there for answering
-  # without a thinking phase.
+  # over the routers' patience, and its output costs more neurons than any other Cloudflare entry. It is one more
+  # fallback for when its twins fail, in "Auto-Code" and "Auto-Code-Agent" too.
   - model_name: qwen3-8-27b-cloudflare
     model_info:
       access_groups: ["LLM", "Private-Data", "Code-Agent"]
@@ -2661,7 +2659,7 @@ model_list:
   # At "max", which LiteLLM sends unchanged to this gateway where it turns it into "xhigh" for OpenRouter: no
   # figure times either level, so it keeps the router's timeouts.
 
-  # Added 2026-11-22, in the cascade of "Auto-Flash". The catalogue describes it as "an anonymous
+  # Added 2026-11-22. The catalogue describes it as "an anonymous
   # reasoning model in early access" whose "prompts and outputs will be retained by the provider", with a
   # 256,000-token context and "tools" and "tool_choice" among its supported parameters. Nothing says who
   # makes it or for how long it stays, so it can leave the free list without notice.
@@ -2994,8 +2992,7 @@ model_list:
 
   # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10:
   # served until then (the endpoint listed it on 2026-11-24 and a call that day was refused with its rate limit),
-  # so routed until the endpoint stops listing it, when the drift check deletes it. In
-  # "Auto-Flash" only, after the other large OVHcloud models.
+  # so routed until the endpoint stops listing it, when the drift check deletes it.
   - model_name: llama-3-3-70b-ovh
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -3008,7 +3005,7 @@ model_list:
       api_key: "ovh-no-key-needed"
 
   # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10, and
-  # replaced by "qwen3-8-27b-ovh"; it answered a chat call on 2026-11-24, and is in "Auto-Flash" until then. It reads
+  # replaced by "qwen3-8-27b-ovh"; it answered a chat call on 2026-11-24, and is routed until then. It reads
   # images (the "Vision" tag of the catalogue page, www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read
   # 2026-11-29).
   - model_name: qwen3-6-27b-ovh
@@ -3518,8 +3515,8 @@ model_list:
       litellm_credential_name: "nvidia-nim"
 
   # Served by the endpoint, but no model card was found at the address the catalogue's pattern gives: its tool
-  # support and its context are unknown. In "Auto-Flash-Lite" only, where Artificial Analysis's timing (3.1 s to the
-  # first answer token) places it; that router has no floor. NVIDIA has no card for it to say whether it takes images;
+  # support and its context are unknown. Artificial Analysis times it at 3.1 s to the first answer token. NVIDIA has no
+  # card for it to say whether it takes images;
   # Google's card says Gemma 3 at this size and at 4B does (ai.google.dev/gemma/docs/core/model_card_3, read 2026-11-29).
   - model_name: gemma-3-12b-nvidia
     model_info:
@@ -4273,7 +4270,7 @@ model_list:
 
   # Alibaba's Qwen3.8 Flash Next, with 500,000 tokens of context. Artificial Analysis gives it an index of 28.6
   # in 89.6 s (read 2026-11-21), level not stated; neither the capabilities index nor a code benchmark of Epoch AI
-  # holds it, so it is in "Auto-Pro" and "Auto-Flash" and in no coding router. It is a preview of an architecture
+  # holds it, so it is in no coding router. It is a preview of an architecture
   # that is not yet a release.
   - model_name: qwen3-8-flash-next-axforge
     model_info:
@@ -4311,7 +4308,7 @@ model_list:
 
   # Xiaomi's MiMo-V2.6-Flash, with 262,144 tokens of context and the fastest of AxForge's chat models by its own account:
   # index 26.7 in 48.6 s (Artificial Analysis, read 2026-11-21). Epoch AI's capabilities index does not hold it and
-  # one coding benchmark only does, so it has no code position and is in "Auto-Pro" and "Auto-Flash" alone.
+  # one coding benchmark only does, so it has no code position and is in no coding router.
   - model_name: mimo-v2-6-flash-axforge
     model_info:
       access_groups: ["LLM", "Private-Data"]
@@ -4808,7 +4805,7 @@ model_list:
   # Free by "api.bazaarlink.ai/v1/models" (a ":free" id, prices of 0) and by "bazaarlink.ai/free", read 2026-12-12, with a
   # 1,000,000-token context, text in and text out. Its id and name are NVIDIA's Nemotron 3.5 Lightning with "Free" added,
   # and the catalogue says only "Rate-limited free tier" of it; that it is the model of the same name elsewhere in this
-  # file rests on the name alone. It is in "Auto-Flash-Lite" and no other cascade.
+  # file rests on the name alone. It is in no coding router.
   - model_name: nemotron-lightning-bazaarlink
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -5033,7 +5030,7 @@ model_list:
   # Free by "api.meganova.ai/v1/models" (tag "free", prices of 0) and by "docs.meganova.ai/free-model-quota", which gives it 50
   # requests a day on the second tier (read 2026-12-12) and none on the first. The catalogue describes it as a 30B mixture-of-experts
   # model "optimized for efficient inference, strong coding performance, and long-context reasoning tasks", with a 131,072-token
-  # context, text in and text out, and tool calls ("function_calling" true). It is in "Auto-Flash-Lite" and no other cascade.
+  # context, text in and text out, and tool calls ("function_calling" true). It is in no coding router.
   - model_name: glm-4-7-flash-meganova
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6175,7 +6172,7 @@ model_list:
       litellm_credential_name: "vercel-ai-gateway"
 
   # No Artificial Analysis index at any level of it: Epoch AI's capabilities index, converted, gives 24.6, flagged
-  # estimated, past the floor of "Auto-Pro". Its record is at Xhigh, 54.5 s, and the level called is unknown.
+  # estimated, past the threshold of "Auto-Pro". Its record is at Xhigh, 54.5 s, and the level called is unknown.
   - model_name: gpt-5-2-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6298,7 +6295,7 @@ model_list:
       model: vercel_ai_gateway/deepseek/deepseek-v3.1
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Epoch AI's capabilities index, converted: 19.5, estimated, just under the floor of "Auto-Pro", so "Auto-Flash"
+  # Epoch AI's capabilities index, converted: 19.5, estimated, just under the threshold of "Auto-Pro", so "Auto-Flash"
   # only.
   - model_name: kimi-k2-7-code-vercel
     model_info:
@@ -6345,7 +6342,7 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-medium-3.5
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Gemini 2.5 Flash: capabilities index 4.9, estimated, the figure the floor of "Auto-Flash" is drawn from.
+  # Gemini 2.5 Flash: capabilities index 4.9, estimated, the figure the threshold of "Auto-Flash" is drawn from.
   - model_name: gemini-2-5-flash-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6389,7 +6386,7 @@ model_list:
       model: vercel_ai_gateway/google/gemini-2.5-flash-lite
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Gemma 4 26B, which other providers serve too, in "Auto-Flash-Lite".
+  # Gemma 4 26B, which other providers serve too.
   - model_name: gemma-4-26b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6400,7 +6397,7 @@ model_list:
       model: vercel_ai_gateway/google/gemma-4-26b-a4b-it
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Nemotron 3 Ultra, which other providers serve too, in "Auto-Pro".
+  # Nemotron 3 Ultra, which other providers serve too.
   - model_name: nemotron-ultra-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6411,7 +6408,7 @@ model_list:
       model: vercel_ai_gateway/nvidia/nemotron-3-ultra-550b-a55b
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Nemotron 3.5 Super VL, which other providers serve too, in "Auto-Pro" and "Auto-Flash".
+  # Nemotron 3.5 Super VL, which other providers serve too.
   - model_name: nemotron-super-vl-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -6422,7 +6419,7 @@ model_list:
       model: vercel_ai_gateway/nvidia/nemotron-3.5-super-vl
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Nemotron 3.5 Lightning, which other providers serve too, in "Auto-Flash-Lite" only. The catalogue prices this id at
+  # Nemotron 3.5 Lightning, which other providers serve too. The catalogue prices this id at
   # 0, "Lightning Free".
   - model_name: nemotron-lightning-vercel
     model_info:
@@ -9487,8 +9484,8 @@ model_list:
       api_base: "http://egress_relay:8080/omniroute/v1"
       api_key: "omniroute-no-key-needed"
 
-  # Gemma 4 26B, 256,000 tokens of context, function calling and vision (its model page, read 2026-11-24). In
-  # "Auto-Flash-Lite", a twin of its Cloudflare model.
+  # Gemma 4 26B, 256,000 tokens of context, function calling and vision (its model page, read 2026-11-24), a twin of
+  # its Cloudflare model.
   - model_name: omniroute-cfp-gemma-4-26b
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -10946,6 +10943,12 @@ router_settings:
   # member the request does not fit is skipped without a call, where it would have answered an error after a round
   # trip, and the cascade moves on. A member that declares no window is called as before.
   enable_pre_call_checks: true
+  # "Auto-Pro" falls back on "Auto-Flash" and "Auto-Flash" on "Auto-Flash-Lite", by naming it in its cascade, and
+  # LiteLLM walks the cascade of a router a cascade names only while fewer members than this cap have been tried: at
+  # its default of 5, "Auto-Pro" stopped at the head of "Auto-Flash" (its source, and a run of its proxy on
+  # 2026-12-14). It has no value for no cap, so this is the largest it holds, which no chain reaches;
+  # "check_compose_template.py" holds the longest chain under it.
+  max_fallbacks: 4294967295
 
   # Shares cooldown state between the "--num_workers" processes below: without it, each worker tracks
   # its own 429s independently, and a deployment can be considered healthy by one worker while another
@@ -10971,19 +10974,26 @@ router_settings:
     # Ordering rule inside every cascade below: COMPUTED by "generate_cascade_order.py", from the contracts of the router
     # (".github/LiteLLM_router_contracts.yaml"), their placements and the figures of "docs/catalog_scores.json", and refused
     # by the CI where it is not what that script writes. Capability first, most capable to least -- the intelligence
-    # index for "Auto-Pro" and "Auto-Flash", what a member is worth for its time for "Auto-Flash-Lite", the code position
-    # for "Auto-Code" and "Auto-Code-Agent" -- with speed only a secondary tie-breaker and cost barely entering the
-    # comparison at all, since almost every entry here is free; the members under the router's floor, then those no figure
+    # index for "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite", the code position for "Auto-Code" and
+    # "Auto-Code-Agent" -- with speed only a secondary tie-breaker and cost barely entering the
+    # comparison at all, since almost every entry here is free; the members under the router's threshold, then those no figure
     # places, then the virtual routes close it. A model's ELIGIBILITY for a cascade is a separate question from its rank
     # inside it: it must first fit that cascade's own purpose profile (Auto-Flash-Lite is for simple, short asks,
     # Auto-Code-Agent additionally requires confirmed structured tool/function-calling support) before its capability
     # earns it a slot there. A member a person wants somewhere no figure puts it is a placement of the contracts, which
     # the script never overrides.
     #
+    # "Auto-Pro", "Auto-Flash" and "Auto-Flash-Lite" are a ladder: each model is written in ONE of them, the highest whose
+    # threshold and time limit it meets, and each router falls back on the one under it by naming it after its own
+    # members, before its last resort, so that "Auto-Pro" tries its members, then those of "Auto-Flash", then those of
+    # "Auto-Flash-Lite", and every model before any virtual route. LiteLLM tries a name once per request and checks the
+    # calling key before each fallback: a key that may not call a member skips it, and one that may call neither a router
+    # named nor its head skips that router's whole cascade.
+    #
     # No paid entry is in these routers: Mistral and DeepSeek direct, which have no free access, are commented out
     # above, and Anthropic's models, paid from a credit, are in "Auto-Paid" alone.
 
-    # 1. PRO -- pure reasoning, multi-step logic, architecture.
+    # 1. PRO -- pure reasoning, multi-step logic, architecture; then the cascade of "Auto-Flash".
     # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
     # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
     # change a figure, a contract or a placement and run the generator.
@@ -11004,95 +11014,8 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
-        - deepseek-v4-1-flash-ovh
-{% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
-{% endif %}
 {% if has.NVIDIA %}
-        - minimax-m3-1-flash-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - mimo-v2-6-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - mimo-v2-6-flash-axforge
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - muse-spark-open-vercel
-        - gpt-5-2-vercel
-        - gpt-5-2-fast-vercel
-{% endif %}
-{% if has.OpenRouter %}
-        - nemotron-super-vl-free
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-super-vl-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-super-vl-vercel
-{% endif %}
-        - nemotron-super-vl-kilo
-        - qwen3-5-397b-ovh
-{% if has.OpenRouter %}
-        - nemotron-ultra-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-ultra-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-ultra-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-ultra-vercel
-{% endif %}
-        - nemotron-ultra-kilo
-        - gpt-oss-120b-ovh
-{% if has.OpenRouter %}
-        - nemotron-reasoning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-reasoning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-reasoning-nvidia
-{% endif %}
-        - nemotron-reasoning-kilo
-        - omniroute-free-reasoning
-{% endfilter %}
-{% endif %}
-
-    # 2. FLASH -- balanced daily driver.
-    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
-    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
-    # change a figure, a contract or a placement and run the generator.
-{% if head['flash'] %}
-{% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
-    - Auto-Flash:
-{% if has.Gemini %}
-        - gemini-4-hydrogen
-{% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
-        - step-5-preview-nvidia
-{% endif %}
-{% if has.Gemini %}
-        - gemini-3-8-flash
-        - gemini-3-7-flash
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - inkling-2-small-vercel
+        - inkling-2-small-nvidia
 {% endif %}
         - deepseek-v4-1-flash-ovh
 {% if has.Vercel_AI_Gateway %}
@@ -11114,6 +11037,10 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
+{% if has.OpenRouter %}
+        - glm-5-3-free
+{% endif %}
+        - glm-5-3-kilo
 {% if has.Vercel_AI_Gateway %}
         - mimo-v2-6-flash-vercel
 {% endif %}
@@ -11124,46 +11051,136 @@ router_settings:
         - gemini-3-6-flash
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - mistral-large-3-vercel
         - muse-spark-open-vercel
 {% endif %}
-{% if has.Gemini %}
+        - solar-mini-4-5-kilo
 {% if has.Vercel_AI_Gateway %}
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
-{% endif %}
-{% endif %}
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
+        - qwen3-next-80b-a3b-instruct-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
-        - qwen3-8-27b-ovh
+{% if has.Vercel_AI_Gateway %}
+        - minimax-m2-7-vercel
+        - inkling-2-mini-vercel
+{% endif %}
+{% if has.AxForge %}
+        - inkling-2-mini-axforge
+{% endif %}
+{% if has.NVIDIA %}
+        - inkling-2-mini-nvidia
+{% endif %}
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - qwen3-6-plus-vercel
+        - kimi-k2-vercel
+        - hy3-vercel
+{% endif %}
+        - Auto-Flash
+        - omniroute-free-reasoning
+{% endfilter %}
+{% endif %}
+
+    # 2. FLASH -- balanced daily driver, answering its first token within 30 s; then the cascade of "Auto-Flash-Lite".
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
+{% if head['flash'] %}
+{% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
+    - Auto-Flash:
 {% if has.Vercel_AI_Gateway %}
         - kimi-k2-7-code-vercel
-        - gpt-5-1-thinking-vercel
-        - gpt-5-1-thinking-fast-vercel
+        - glm-4-5-air-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - nemotron-super-vl-free
 {% endif %}
 {% if has.NVIDIA %}
         - nemotron-super-vl-nvidia
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - nemotron-super-vl-vercel
 {% endif %}
-{% endif %}
         - nemotron-super-vl-kilo
+{% if has.Vercel_AI_Gateway %}
+        - minimax-m2-5-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-3-5-flash-lite
+{% endif %}
+{% if has.OpenRouter %}
+        - nemotron-ultra-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-ultra-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-ultra-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-ultra-vercel
+{% endif %}
+        - nemotron-ultra-kilo
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - command-a-vercel
+{% endif %}
+{% if has.Gemini %}
+        - gemini-3-1-flash-lite
+{% endif %}
+{% if has.OpenRouter %}
+        - lfm-3-1-7b-free
+        - nemotron-lightning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-lightning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-lightning-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-lightning-vercel
+{% endif %}
+        - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - mistral-medium-3-5-vercel
+{% endif %}
+{% if has.Requesty %}
+        - gemma-4-31b-requesty
+{% endif %}
+        - qwen3-8-27b-ovh
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-1-thinking-vercel
+        - gpt-5-1-thinking-fast-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen4-35b-a3b-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - qwen4-35b-a3b-vercel
+{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
-        - qwen3-6-plus-vercel
         - inkling-vercel
-        - glm-4-7-flash-vercel
-        - qwen3-5-plus-vercel
-        - qwen3-6-27b-vercel
-        - gpt-5-4-nano-vercel
-        - deepseek-v3-2-thinking-vercel
-        - gpt-5-mini-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemma-4-31b-gemini
@@ -11171,13 +11188,18 @@ router_settings:
 {% if has.OpenRouter %}
         - gemma-4-31b-free
 {% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
 {% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
+{% if has.MegaNova %}
+        - glm-4-7-flash-meganova
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - qwen3-5-plus-vercel
+        - qwen3-6-27b-vercel
+        - gpt-5-4-nano-vercel
+        - deepseek-v3-2-thinking-vercel
+        - gpt-5-mini-vercel
         - glm-4-5v-vercel
         - o4-mini-vercel
         - qwen3-6-35b-vercel
@@ -11187,11 +11209,22 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - glm-4-7-vercel
 {% endif %}
-{% if has.Requesty %}
-        - gemma-4-31b-requesty
+{% if has.Gemini %}
+        - gemma-4-26b-gemini
+{% endif %}
+{% if has.OpenRouter %}
+        - gemma-4-26b-free
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - mistral-medium-3-5-vercel
+        - gemma-4-26b-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - gemma-4-26b-cloudflare
+{% endif %}
+        - omniroute-cfp-gemma-4-26b
+        - gemma-4-26b-ovh
+{% if has.AxForge %}
+        - gemma-4-26b-a4b-axforge
 {% endif %}
 {% if has.Groq %}
         - gpt-oss-120b-groq
@@ -11204,18 +11237,158 @@ router_settings:
 {% endif %}
         - omniroute-cfp-gpt-oss-120b
 {% if has.Vercel_AI_Gateway %}
-        - kimi-k2-vercel
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
 {% endif %}
         - gpt-oss-120b-ovh
 {% if has.Vercel_AI_Gateway %}
         - gpt-5-nano-vercel
+{% endif %}
+        - qwen3-5-9b-ovh
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-1-codex-vercel
+        - step-3-7-flash-vercel
+{% endif %}
+        - Auto-Flash-Lite
+{% if has.OpenRouter %}
+        - openrouter-auto-free
+{% endif %}
+        - kilo-auto-free
+        - kilo-openrouter-free
+        - omniroute-free-auto
+{% endfilter %}
+{% endif %}
+
+    # 3. FLASH-LITE -- simple, short asks: a member answers its first token within 15 s, the best index first.
+    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
+    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
+    # change a figure, a contract or a placement and run the generator.
+{% if head['flash-lite'] %}
+{% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
+    - Auto-Flash-Lite:
+{% if has.Vercel_AI_Gateway %}
+        - deepseek-r1-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4-1-nano-vercel
+        - llama-4-maverick-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - llama-4-scout-17b-16e-instruct-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - llama-4-scout-vercel
+{% endif %}
+        - omniroute-cfp-llama-4-scout
+{% if has.Cloudflare %}
+        - llama-3-3-70b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - llama-3-3-70b-vercel
+{% endif %}
+        - omniroute-cfp-llama-3-3-70b
+{% if has.Vercel_AI_Gateway %}
+        - gpt-4o-mini-fast-vercel
+        - gpt-4o-mini-vercel
+        - gpt-4-1-mini-fast-vercel
+        - gpt-4-1-mini-vercel
+        - gpt-4-1-fast-vercel
+        - gpt-4-1-vercel
+        - gemini-2-5-flash-lite-vercel
+{% endif %}
+{% if has.Groq %}
+        - gpt-oss-20b-groq
+{% endif %}
+{% if has.Cloudflare %}
+        - gpt-oss-20b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-oss-20b-vercel
+{% endif %}
+        - omniroute-cfp-gpt-oss-20b
+        - gpt-oss-20b-ovh
+{% if has.AxForge %}
+        - phi-4-axforge
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - qwen-3-14b-vercel
         - qwen-3-30b-vercel
         - qwen-3-32b-vercel
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
+        - nova-micro-vercel
+        - qwen3-coder-next-vercel
+        - nova-lite-vercel
+        - gpt-4o-fast-vercel
+        - gpt-4o-vercel
+        - nova-pro-vercel
+        - ling-3-0-flash-vercel
+        - gpt-5-1-codex-mini-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - qwen2-5-coder-32b-instruct-cloudflare
+{% endif %}
+        - omniroute-cfp-qwen2-5-coder-32b
+{% if has.Cloudflare %}
+        - mistral-small-3-1-24b-instruct-cloudflare
+{% endif %}
+        - omniroute-cfp-mistral-small-3-1-24b
+{% if has.Cloudflare %}
+        - llama-3-2-11b-vision-instruct-cloudflare
+        - mistral-7b-instruct-v0-2-lora-cloudflare
+        - granite-4-0-h-micro-cloudflare
+{% endif %}
+        - omniroute-cfp-granite-4-0-h-micro
+{% if has.NVIDIA %}
+        - nemotron-bolt-e4b-nvidia
+{% endif %}
+        - nemotron3-nano-30b-ovh
+        - olala-mini-ovh
+{% if has.OpenRouter %}
+        - flint-v1-1-free
+{% endif %}
+        - flint-v1-1-kilo
+{% if has.Vercel_AI_Gateway %}
+        - ergo-1-0-vercel
+        - flint-v1-1-vercel
+        - beam-contributor-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - flint-latest-free
+{% endif %}
+{% if has.BazaarLink %}
+        - deepseek-flash-bazaarlink
+        - deepseek-v4-flash-0731-bazaarlink
+        - qwen3-7-flash-bazaarlink
+        - glyph-cluster-bazaarlink
+        - beam-contributor-bazaarlink
+{% endif %}
+{% if has.MegaNova %}
+        - mistral-small-3-2-meganova
+{% endif %}
+{% if has.Inpherio %}
+        - falcon3-1b-inpherio
+        - llama3-2-1b-inpherio
+        - qwen2-5-0-5b-inpherio
+        - qwen3-5-0-8b-inpherio
+        - qwen3-0-6b-inpherio
+        - smollm2-360m-inpherio
+{% endif %}
+{% if has.OpenRouter %}
+        - glm-latest-free
+        - nemotron-reasoning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-reasoning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-reasoning-nvidia
+{% endif %}
+        - nemotron-reasoning-kilo
+{% if has.Vercel_AI_Gateway %}
         - o1-vercel
 {% endif %}
         - glyph-cluster-kilo
@@ -11251,209 +11424,6 @@ router_settings:
 {% if has.Synap %}
         - qwen3-coder-30b-synap
 {% endif %}
-{% if has.OpenRouter %}
-        - openrouter-auto-free
-{% endif %}
-        - kilo-auto-free
-        - kilo-openrouter-free
-        - omniroute-free-auto
-{% endfilter %}
-{% endif %}
-
-    # 3. FLASH-LITE -- simple, short asks: the time to the first answer token is its measure, and between two models that answer about as fast the smarter one goes first.
-    # The order of this cascade is COMPUTED, not written: "generate_cascade_order.py" writes it from the router's contract, its
-    # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
-    # change a figure, a contract or a placement and run the generator.
-{% if head['flash-lite'] %}
-{% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
-    - Auto-Flash-Lite:
-{% if has.Gemini %}
-        - gemini-3-5-flash-lite
-        - gemini-3-1-flash-lite
-{% endif %}
-{% if has.OpenRouter %}
-        - lfm-3-1-7b-free
-        - nemotron-lightning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-lightning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-lightning-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-lightning-vercel
-{% endif %}
-        - nemotron-lightning-kilo
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
-{% if has.BazaarLink %}
-        - nemotron-lightning-bazaarlink
-{% endif %}
-        - solar-mini-4-5-kilo
-{% if has.NVIDIA %}
-        - inkling-2-small-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - inkling-2-mini-vercel
-{% endif %}
-{% if has.AxForge %}
-        - inkling-2-mini-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - inkling-2-mini-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4-1-nano-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
-        - llama-4-maverick-vercel
-{% endif %}
-{% if has.Cloudflare %}
-        - llama-4-scout-17b-16e-instruct-cloudflare
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - llama-4-scout-vercel
-{% endif %}
-        - omniroute-cfp-llama-4-scout
-{% if has.Vercel_AI_Gateway %}
-        - nova-micro-vercel
-        - qwen3-coder-next-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nova-lite-vercel
-{% endif %}
-{% if has.Cloudflare %}
-        - llama-3-3-70b-cloudflare
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - llama-3-3-70b-vercel
-{% endif %}
-        - omniroute-cfp-llama-3-3-70b
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-4o-mini-fast-vercel
-        - gpt-4o-mini-vercel
-        - gpt-4-1-mini-fast-vercel
-        - gpt-4-1-mini-vercel
-        - gpt-4-1-fast-vercel
-        - gpt-4-1-vercel
-        - gpt-4o-fast-vercel
-        - gpt-4o-vercel
-        - nova-pro-vercel
-        - mistral-large-3-vercel
-        - command-a-vercel
-        - ling-3-0-flash-vercel
-        - deepseek-r1-vercel
-        - gpt-5-1-codex-mini-vercel
-        - glm-4-5-air-vercel
-        - step-3-7-flash-vercel
-        - minimax-m2-5-vercel
-        - gpt-5-1-codex-vercel
-        - hy3-vercel
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - minimax-m2-7-vercel
-        - gemini-2-5-flash-lite-vercel
-{% endif %}
-{% if has.Groq %}
-        - gpt-oss-20b-groq
-{% endif %}
-{% if has.Cloudflare %}
-        - gpt-oss-20b-cloudflare
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-oss-20b-vercel
-{% endif %}
-        - omniroute-cfp-gpt-oss-20b
-{% if has.Gemini %}
-        - gemma-4-26b-gemini
-{% endif %}
-{% if has.OpenRouter %}
-        - gemma-4-26b-free
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gemma-4-26b-vercel
-{% endif %}
-{% if has.Cloudflare %}
-        - gemma-4-26b-cloudflare
-{% endif %}
-        - omniroute-cfp-gemma-4-26b
-{% if has.Cloudflare %}
-        - qwen2-5-coder-32b-instruct-cloudflare
-{% endif %}
-        - omniroute-cfp-qwen2-5-coder-32b
-{% if has.Cloudflare %}
-        - mistral-small-3-1-24b-instruct-cloudflare
-{% endif %}
-        - omniroute-cfp-mistral-small-3-1-24b
-{% if has.Cloudflare %}
-        - llama-3-2-11b-vision-instruct-cloudflare
-        - mistral-7b-instruct-v0-2-lora-cloudflare
-        - granite-4-0-h-micro-cloudflare
-{% endif %}
-        - omniroute-cfp-granite-4-0-h-micro
-{% if has.NVIDIA %}
-        - nemotron-bolt-e4b-nvidia
-{% endif %}
-        - gpt-oss-20b-ovh
-        - gemma-4-26b-ovh
-        - nemotron3-nano-30b-ovh
-        - qwen3-5-9b-ovh
-        - olala-mini-ovh
-{% if has.Gemini %}
-        - gemini-3-7-flash
-{% endif %}
-{% if has.OpenRouter %}
-        - flint-v1-1-free
-{% endif %}
-        - flint-v1-1-kilo
-{% if has.AxForge %}
-        - gemma-4-26b-a4b-axforge
-        - phi-4-axforge
-        - qwen4-35b-a3b-axforge
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - qwen4-35b-a3b-vercel
-        - ergo-1-0-vercel
-        - flint-v1-1-vercel
-        - beam-contributor-vercel
-{% endif %}
-{% if has.OpenRouter %}
-        - flint-latest-free
-{% endif %}
-{% if has.BazaarLink %}
-        - deepseek-flash-bazaarlink
-        - deepseek-v4-flash-0731-bazaarlink
-        - qwen3-7-flash-bazaarlink
-        - glyph-cluster-bazaarlink
-        - beam-contributor-bazaarlink
-{% endif %}
-{% if has.MegaNova %}
-        - mistral-small-3-2-meganova
-        - glm-4-7-flash-meganova
-{% endif %}
-{% if has.Inpherio %}
-        - falcon3-1b-inpherio
-        - llama3-2-1b-inpherio
-        - qwen2-5-0-5b-inpherio
-        - qwen3-5-0-8b-inpherio
-        - qwen3-0-6b-inpherio
-        - smollm2-360m-inpherio
-{% endif %}
-{% if has.OpenRouter %}
-        - glm-5-3-free
-        - glm-latest-free
-{% endif %}
-        - glm-5-3-kilo
 {% if has.NVIDIA %}
         - qwen4-35b-a3b-nvidia
 {% endif %}
@@ -11985,6 +11955,7 @@ router_settings:
     # 15. PRO-PRIVATE -- the "Private-Data" members of "Auto-Pro", in its order, under the same keys.
     # For a key that may reach private data alone: its head is private by construction, which a key naming
     # "Auto-Pro" would not get, since LiteLLM checks a key before each fallback and not the head of the router it names.
+    # Where "Auto-Pro" falls back on a router, it falls back on that router's twin, "Auto-Flash-private".
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['pro-private'] %}
@@ -12001,56 +11972,66 @@ router_settings:
         - glm-5-3-flash-axforge
         - mimo-v2-6-flash-axforge
 {% endif %}
-        - qwen3-5-397b-ovh
-        - gpt-oss-120b-ovh
+{% if has.Gemini %}
+        - gemini-3-6-flash
+        - gemini-3-flash-preview
+{% endif %}
+{% if has.AxForge %}
+        - inkling-2-mini-axforge
+{% endif %}
+{% if has.Cloudflare %}
+        - qwen3-8-27b-cloudflare
+{% endif %}
+        - Auto-Flash-private
 {% endfilter %}
 {% endif %}
 
     # 16. FLASH-PRIVATE -- the "Private-Data" members of "Auto-Flash", in its order, under the same keys.
     # For a key that may reach private data alone: its head is private by construction, which a key naming
     # "Auto-Flash" would not get, since LiteLLM checks a key before each fallback and not the head of the router it names.
+    # Where "Auto-Flash" falls back on a router, it falls back on that router's twin, "Auto-Flash-Lite-private".
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['flash-private'] %}
 {% filter replace('    - Auto-Flash-private:\n        - ' ~ head['flash-private'] ~ '\n', '    - Auto-Flash-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-private:
 {% if has.Gemini %}
-        - gemini-4-hydrogen
-        - gemini-3-8-flash
-        - gemini-3-7-flash
-{% endif %}
-        - deepseek-v4-1-flash-ovh
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-        - glm-5-3-flash-axforge
-        - mimo-v2-6-flash-axforge
-{% endif %}
-{% if has.Gemini %}
-        - gemini-3-6-flash
-{% endif %}
-{% if has.Cloudflare %}
-        - qwen3-8-27b-cloudflare
-{% endif %}
-{% if has.Gemini %}
-        - gemini-3-flash-preview
-{% endif %}
-        - qwen3-8-27b-ovh
-        - qwen3-5-397b-ovh
-{% if has.Gemini %}
-        - gemma-4-31b-gemini
+        - gemini-3-5-flash-lite
 {% endif %}
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
+{% if has.Gemini %}
+        - gemini-3-1-flash-lite
+{% endif %}
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+        - qwen3-8-27b-ovh
+{% if has.AxForge %}
+        - qwen4-35b-a3b-axforge
+{% endif %}
+        - qwen3-5-397b-ovh
+{% if has.Gemini %}
+        - gemma-4-31b-gemini
+{% endif %}
         - qwen3-6-35b-ovh
+{% if has.Gemini %}
+        - gemma-4-26b-gemini
+{% endif %}
+{% if has.Cloudflare %}
+        - gemma-4-26b-cloudflare
+{% endif %}
+        - gemma-4-26b-ovh
+{% if has.AxForge %}
+        - gemma-4-26b-a4b-axforge
+{% endif %}
 {% if has.Cloudflare %}
         - gpt-oss-120b-cloudflare
 {% endif %}
         - gpt-oss-120b-ovh
-        - llama-3-3-70b-ovh
-        - qwen3-6-27b-ovh
-        - nemotron3-omni-30b-ovh
-        - mistral-small-3-2-ovh
+        - qwen3-5-9b-ovh
+        - Auto-Flash-Lite-private
 {% endfilter %}
 {% endif %}
 
@@ -12062,42 +12043,29 @@ router_settings:
 {% if head['flash-lite-private'] %}
 {% filter replace('    - Auto-Flash-Lite-private:\n        - ' ~ head['flash-lite-private'] ~ '\n', '    - Auto-Flash-Lite-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite-private:
-{% if has.Gemini %}
-        - gemini-3-5-flash-lite
-        - gemini-3-1-flash-lite
-{% endif %}
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-        - inkling-2-mini-axforge
-{% endif %}
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
         - llama-3-3-70b-cloudflare
         - gpt-oss-20b-cloudflare
 {% endif %}
-{% if has.Gemini %}
-        - gemma-4-26b-gemini
+        - gpt-oss-20b-ovh
+{% if has.AxForge %}
+        - phi-4-axforge
 {% endif %}
 {% if has.Cloudflare %}
-        - gemma-4-26b-cloudflare
         - qwen2-5-coder-32b-instruct-cloudflare
         - mistral-small-3-1-24b-instruct-cloudflare
         - llama-3-2-11b-vision-instruct-cloudflare
         - mistral-7b-instruct-v0-2-lora-cloudflare
         - granite-4-0-h-micro-cloudflare
 {% endif %}
-        - gpt-oss-20b-ovh
-        - gemma-4-26b-ovh
         - nemotron3-nano-30b-ovh
-        - qwen3-5-9b-ovh
         - olala-mini-ovh
-{% if has.Gemini %}
-        - gemini-3-7-flash
-{% endif %}
+        - llama-3-3-70b-ovh
+        - qwen3-6-27b-ovh
+        - nemotron3-omni-30b-ovh
+        - mistral-small-3-2-ovh
 {% if has.AxForge %}
-        - gemma-4-26b-a4b-axforge
-        - phi-4-axforge
-        - qwen4-35b-a3b-axforge
         - deepseek-v4-1-flash-axforge
 {% endif %}
 {% endfilter %}

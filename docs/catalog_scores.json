@@ -3,7 +3,7 @@
  "epoch_read": "2026-12-17",
  "lmarena_read": "2026-12-17",
  "artificial_analysis_speech_read": "2026-12-17",
- "floors": {
+ "thresholds": {
   "code": 83.04,
   "flash": 4.98,
   "pro": 22.4

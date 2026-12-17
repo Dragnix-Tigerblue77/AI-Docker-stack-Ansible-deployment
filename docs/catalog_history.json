@@ -1676,24 +1676,24 @@
      "members": 11
     },
     "Auto-Flash": {
-     "best": 54.0,
-     "median": 13.6,
-     "members": 99
+     "best": 20.08,
+     "median": 8.83,
+     "members": 72
     },
     "Auto-Flash-Lite": {
-     "best": 31.0,
-     "median": 6.0,
-     "members": 106
+     "best": 2.43,
+     "median": 0.0,
+     "members": 105
     },
     "Auto-Flash-Lite-private": {
-     "best": 20.0,
-     "median": 9.0,
-     "members": 24
+     "best": 0.0,
+     "median": 0.0,
+     "members": 17
     },
     "Auto-Flash-private": {
-     "best": 54.0,
-     "median": 21.41,
-     "members": 21
+     "best": 20.08,
+     "median": 6.02,
+     "members": 16
     },
     "Auto-Image": {
      "best": 1206.0,
@@ -1712,13 +1712,13 @@
     },
     "Auto-Pro": {
      "best": 54.0,
-     "median": 27.0,
-     "members": 34
+     "median": 27.5,
+     "members": 36
     },
     "Auto-Pro-private": {
      "best": 54.0,
      "median": 28.0,
-     "members": 9
+     "members": 11
     },
     "Auto-Rerank": {
      "members": 10

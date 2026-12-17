@@ -4335,7 +4335,8 @@ def render_litellm_config(keys, disable_env_credential_login=False, as_written=F
 
 def litellm_written_cascades(keys):
     """{router short id: [members]} of each router's cascade as the template writes it, head first, for the providers
-    in `keys`: an empty list for a router none of whose members is written for them. None when the head table of the
+    in `keys`: an empty list for a router none of whose members is written for them. A router a cascade names is no
+    member, and is left out (see litellm_logical_document). None when the head table of the
     template cannot be read. Only "router_settings" is parsed, which is all this needs of a rendering."""
     if litellm_template(as_written=True) is None:
         return None
@@ -4345,7 +4346,8 @@ def litellm_written_cascades(keys):
                 if lines[number][:1] not in ("", " ", "#")), len(lines))
     settings = mapping(yaml.safe_load("\n".join(lines[start:end])), "router_settings")
     short_of = {public: short for short, public in LITELLM_ROUTER_PUBLIC_NAMES.items()}
-    return {short_of[name]: list(members or []) for item in settings.get("fallbacks") or [] if isinstance(item, dict)
+    return {short_of[name]: [member for member in members or [] if member not in short_of]
+            for item in settings.get("fallbacks") or [] if isinstance(item, dict)
             for name, members in item.items() if name in short_of}
 
 
@@ -4399,8 +4401,11 @@ def litellm_logical_document(document, state, failures):
 
     A model_list entry, a cascade or an alias carrying a name a router no longer goes by is a failure and is
     left as it is, so that it is not taken for the router it was: the file publishes a router under its
-    public name only. The rest is not touched, and a name that is no router's is none of this function's
-    business."""
+    public name only. A router's public name written in a cascade is a REFERENCE, the router that cascade falls
+    back on, whose own cascade LiteLLM then walks: it is taken out of the members and kept, by short id, under
+    LITELLM_REFERENCES (a key LiteLLM does not have), so that every rule on members reads members, and
+    check_litellm_references judges it. The rest is not touched, and a name that is no router's is none of this
+    function's business."""
     short_of = {public: short for short, public in LITELLM_ROUTER_PUBLIC_NAMES.items()}
 
     def translated(name, where):
@@ -4424,12 +4429,77 @@ def litellm_logical_document(document, state, failures):
             if isinstance(item, dict) else item
             for item in router_settings.get("fallbacks") or []
         ]
+        references = {}
+        for item in router_settings["fallbacks"]:
+            for name, members in (item.items() if isinstance(item, dict) else ()):
+                if isinstance(members, list) and any(member in short_of for member in members):
+                    references[name] = [short_of[member] for member in members if member in short_of]
+                    item[name] = [member for member in members if member not in short_of]
+        if references:
+            router_settings[LITELLM_REFERENCES] = references
         aliases = router_settings.get("model_group_alias")
         if isinstance(aliases, dict):
             router_settings["model_group_alias"] = {
                 translated(name, "an alias is named"): target for name, target in aliases.items()
             }
     return logical
+
+
+# Where litellm_logical_document keeps the routers each cascade falls back on, by short id: no key of LiteLLM's.
+LITELLM_REFERENCES = "fallback references"
+
+
+def check_litellm_references(router_settings, state, failures):
+    """Hold the routers a cascade falls back on (LITELLM_REFERENCES, see litellm_logical_document) to what LiteLLM
+    does with them: each is another router served in this rendering, named once, with no cycle, since LiteLLM tries a
+    name once per request and would refuse a name nobody serves; and, wherever a cascade names one, "max_fallbacks" is
+    a number above the longest chain of members a request can try, counting each router named as one more member (its
+    head) and its own cascade after it, since LiteLLM walks a router a cascade names only while fewer members than that
+    cap have been tried, and stops at its default of 5."""
+    references = router_settings.get(LITELLM_REFERENCES) or {}
+    if not references:
+        return
+    aliases = mapping(router_settings, "model_group_alias")
+    cascades = {name: members if isinstance(members, list) else [] for item in router_settings.get("fallbacks") or []
+                if isinstance(item, dict) for name, members in item.items()}
+    for router, named in references.items():
+        for target in sorted(set(named)):
+            if target == router or target not in aliases or target not in cascades:
+                failures.append(
+                    f"[{state}] the cascade of {router!r} falls back on {target!r}, which is {'itself' if target == router else 'no router this rendering serves'}: "
+                    "LiteLLM would refuse the request that reached it"
+                )
+            if named.count(target) > 1:
+                failures.append(f"[{state}] the cascade of {router!r} names {target!r} {named.count(target)} times: LiteLLM tries a "
+                                "name once per request")
+
+    def chain(router, seen):
+        if router in seen:
+            return None
+        total = len(cascades.get(router, []))
+        for target in references.get(router, ()):
+            below = chain(target, seen | {router}) if target in cascades and target != router else 0
+            if below is None:
+                return None
+            total += 1 + below
+        return total
+
+    longest = {}
+    for router in references:
+        length = chain(router, frozenset())
+        if length is None:
+            failures.append(f"[{state}] the routers the cascade of {router!r} falls back on lead back to it: LiteLLM tries a name "
+                            "once per request, so the loop is dead weight at best")
+        else:
+            longest[router] = length
+    cap = router_settings.get("max_fallbacks")
+    if longest and (not isinstance(cap, int) or isinstance(cap, bool) or cap <= max(longest.values())):
+        router = max(longest, key=longest.get)
+        failures.append(
+            f"[{state}] router_settings.max_fallbacks is {cap!r}, and the cascade of {router!r} reaches {longest[router]} members "
+            "through the routers it falls back on: LiteLLM walks a router a cascade names only while fewer members than that "
+            "cap have been tried (5 when it is not set), so the members past it would never be tried"
+        )
 
 
 def litellm_credential_for(variable):
@@ -4549,6 +4619,7 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
     state = litellm_state(keys)
     free_tier = LITELLM_FREE_API_TIER if free_tier is None else free_tier
     router_settings = mapping(document, "router_settings")
+    check_litellm_references(router_settings, state, failures)
     entries = [entry for entry in document.get("model_list") or [] if isinstance(entry, dict)]
     declared = {entry.get("model_name") for entry in entries}
     aliases = mapping(router_settings, "model_group_alias")
@@ -4964,16 +5035,20 @@ def check_litellm_config(document, keys, failures, free_tier=None, member_provid
                 f"'code' without {sorted(left_out)} is {wanted!r}: the two lists are written by hand "
                 "side by side and have drifted apart"
             )
-    check_litellm_private_twins(entries, orders, state, failures)
+    check_litellm_private_twins(entries, orders, state, failures, router_settings.get(LITELLM_REFERENCES) or {})
     check_litellm_reasoning_efforts(entries, state, failures)
 
 
-def check_litellm_private_twins(entries, orders, state, failures):
+def check_litellm_private_twins(entries, orders, state, failures, references=None):
     """Hold each private twin to its router: its order, head first, is the router's members that are in "Private-Data"
     (every entry of the name, where a name is declared twice), in the router's order, and it holds no other entry. The one
     key that may reach private data alone holds the twin and never the router, so a twin's head is what keeps that key
     on private entries: LiteLLM checks a key before each fallback, but not the head of a router the key names. A twin with
-    no such member is not served, and one whose router is not served is not either."""
+    no such member is not served, and one whose router is not served is not either. A served twin falls back, after its
+    members, on the twins of the routers its router falls back on, in the same order, and on nothing else: `references`
+    is LITELLM_REFERENCES, by short id, so that the key holding the twins walks the ladder its router walks, and never a
+    public router, whose head LiteLLM would call whatever its group."""
+    references = references or {}
     private = {}
     for entry in entries:
         groups = mapping(entry, "model_info").get("access_groups") or []
@@ -4994,6 +5069,17 @@ def check_litellm_private_twins(entries, orders, state, failures):
                 f"[{state}] the order of {twin!r}, head first, is {found!r}, where the {LITELLM_DATA_PRIVATE!r} members of "
                 f"{router!r}, in its order, are {wanted!r}: \"generate_cascade_order.py\" writes a twin from its router, so "
                 "run it and commit what it writes"
+            )
+        if twin not in orders:
+            continue
+        wanted_references = [LITELLM_PRIVATE_TWINS[target] for target in references.get(router, [])
+                             if target in LITELLM_PRIVATE_TWINS]
+        if list(references.get(twin, [])) != wanted_references:
+            failures.append(
+                f"[{state}] the cascade of {twin!r} falls back on {list(references.get(twin, []))!r}, where {router!r} falls "
+                f"back on {list(references.get(router, []))!r}, whose twins are {wanted_references!r}: a twin falls back on the "
+                "twins of the routers its router falls back on, and on no public router, so run \"generate_cascade_order.py\" "
+                "and commit what it writes"
             )
 
 
@@ -5676,8 +5762,9 @@ def _with_served_image_router(document, case_name):
 
 def _with_private_twins(document, case_name):
     """A synthetic rendering with the private twin of each of its routers that has a "Private-Data" member, as the
-    generator writes them, so that a case written about something else is not refused for lacking one. A case about
-    the twins themselves, one whose name says "twin", is left as written."""
+    generator writes them, falling back on the twins of the routers its router falls back on, so that a case written
+    about something else is not refused for lacking one. A case about the twins themselves, one whose name says
+    "twin", is left as written."""
     if "twin" in case_name or not isinstance(document, dict):
         return document
     import copy
@@ -5695,6 +5782,11 @@ def _with_private_twins(document, case_name):
             if twin:
                 settings["fallbacks"].append({LITELLM_PRIVATE_TWINS[router]: twin[1:]})
                 aliases[LITELLM_PRIVATE_TWINS[router]] = twin[0]
+                references = settings.get(LITELLM_REFERENCES) or {}
+                if references.get(router):
+                    references[LITELLM_PRIVATE_TWINS[router]] = [LITELLM_PRIVATE_TWINS[target]
+                                                                 for target in references[router]
+                                                                 if target in LITELLM_PRIVATE_TWINS]
     return document
 
 
@@ -5849,6 +5941,21 @@ def _twin_document(twin, pro=("gemini-3-8-flash", "g", "h")):
     return _with_tts(_with_stt(_litellm_document(
         [("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"), ("g", "os.environ/GROQ_API_KEY"), ("h", "os.environ/GEMINI_API_KEY")],
         cascades, aliases), "GEMINI_API_KEY"))
+
+
+def _twin_ladder_document(references):
+    """_twin_document's "pro" and its twin, with a "flash" router over one more Gemini entry and its twin, and the routers
+    each cascade falls back on as litellm_logical_document leaves them: `references`, by short id."""
+    document = _litellm_document(
+        [("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"), ("g", "os.environ/GROQ_API_KEY"), ("h", "os.environ/GEMINI_API_KEY"),
+         ("f", "os.environ/GEMINI_API_KEY")],
+        [("pro", ["gemini-3-8-flash", "g", "h"]), ("flash", ["f"]), ("code-agent", ["gemini-3-8-flash"]),
+         ("pro-private", ["gemini-3-8-flash", "h"]), ("flash-private", ["f"])],
+        {"pro": "gemini-3-8-flash", "flash": "f", "code-agent": "gemini-3-8-flash", "pro-private": "gemini-3-8-flash",
+         "flash-private": "f"})
+    document["router_settings"]["max_fallbacks"] = 4294967295
+    document["router_settings"][LITELLM_REFERENCES] = references
+    return _with_tts(_with_stt(document, "GEMINI_API_KEY"))
 
 
 def _cloudflare_document(decision=True, extraction=True, **faults):
@@ -6430,6 +6537,16 @@ LITELLM_CONFIG_CASES = [
      {"Gemini", "Groq"}, "where the 'Private-Data' members of 'pro', in its order, are ['gemini-3-8-flash', 'h']"),
     ("a private twin missing, its router holding Private-Data members", _twin_document(None),
      {"Gemini", "Groq"}, "the order of 'pro-private', head first, is []"),
+    ("a private twin falling back on the twin of the router its router falls back on",
+     _twin_ladder_document({"pro": ["flash"], "pro-private": ["flash-private"]}), {"Gemini", "Groq"}, None),
+    ("a private twin falling back on nothing where its router falls back on a router",
+     _twin_ladder_document({"pro": ["flash"]}), {"Gemini", "Groq"},
+     "the cascade of 'pro-private' falls back on [], where 'pro' falls back on ['flash'], whose twins are ['flash-private']"),
+    ("a private twin falling back on a public router", _twin_ladder_document({"pro": ["flash"], "pro-private": ["flash"]}),
+     {"Gemini", "Groq"}, "the cascade of 'pro-private' falls back on ['flash']"),
+    ("a private twin falling back on a router where its router falls back on none",
+     _twin_ladder_document({"pro-private": ["flash-private"]}), {"Gemini", "Groq"},
+     "where 'pro' falls back on [], whose twins are []"),
     ("a router served as an alias by its cascade's head, Gemini having a key",
      _with_tts(_with_stt(_litellm_document([("gemini-3-8-flash", "os.environ/GEMINI_API_KEY")],
                                            [("pro", ["gemini-3-8-flash"]), ("code-agent", ["gemini-3-8-flash"])],
@@ -6812,6 +6929,34 @@ def _named_document(entries=("m",), cascades=("Auto-Pro",), aliases=("Auto-Pro",
 # cascade keys and alias keys the translation leaves, in this order)
 def _kind_entry(name, mode, key="os.environ/GEMINI_API_KEY", model="x/m"):
     return {"model_name": name, "litellm_params": {"model": model, "api_key": key}, "model_info": {"mode": mode}}
+
+
+def _ladder_document(pro=("p1", "Auto-Flash", "p2"), flash=("f1", "Auto-Flash-Lite"), lite=("l1",), cap=4294967295,
+                     aliases=("Auto-Pro", "Auto-Flash", "Auto-Flash-Lite")):
+    """A rendering reduced to three cascades that fall back on one another, as the template writes them without their
+    heads, and the cap on the members a request may try; a cap of None leaves it out."""
+    settings = {"fallbacks": [{"Auto-Pro": list(pro)}, {"Auto-Flash": list(flash)}, {"Auto-Flash-Lite": list(lite)}],
+                "model_group_alias": {name: name.lower() + "-head" for name in aliases}}
+    if cap is not None:
+        settings["max_fallbacks"] = cap
+    return {"model_list": [], "router_settings": settings}
+
+
+# (what it is, the document, a fragment every run must report -- None when it must pass, and the members the cascade of
+# "pro" keeps once its references are taken out)
+LITELLM_REFERENCE_CASES = [
+    ("a ladder under the largest cap", _ladder_document(), None, ["p1", "p2"]),
+    ("no cap: LiteLLM stops at 5", _ladder_document(cap=None), "max_fallbacks is None, and the cascade of 'pro' reaches 6",
+     ["p1", "p2"]),
+    ("a cap the chain reaches", _ladder_document(cap=6), "max_fallbacks is 6, and the cascade of 'pro' reaches 6", ["p1", "p2"]),
+    ("a cap above the chain", _ladder_document(cap=7), None, ["p1", "p2"]),
+    ("a cap that is no number", _ladder_document(cap=True), "max_fallbacks is True", ["p1", "p2"]),
+    ("a router this rendering does not serve", _ladder_document(aliases=("Auto-Pro", "Auto-Flash")),
+     "falls back on 'flash-lite', which is no router this rendering serves", ["p1", "p2"]),
+    ("a cascade that names itself", _ladder_document(pro=("p1", "Auto-Pro")), "falls back on 'pro', which is itself", ["p1"]),
+    ("a router named twice", _ladder_document(pro=("p1", "Auto-Flash", "Auto-Flash")), "names 'flash' 2 times", ["p1"]),
+    ("a loop", _ladder_document(lite=("l1", "Auto-Pro")), "lead back to it", ["p1", "p2"]),
+]
 
 
 # (what it is, the entries, how many notices, a fragment the first must carry -- None when there is none)
@@ -7215,6 +7360,15 @@ def selftest():
         if found != names:
             problems.append(f"{name!r}: the translation leaves {found!r}, expected {names!r}")
 
+    for name, document, expected, members in LITELLM_REFERENCE_CASES:
+        failures = []
+        logical = litellm_logical_document(document, "selftest", failures)
+        check_litellm_references(logical["router_settings"], "selftest", failures)
+        problems.extend(_verdict(name, failures, expected))
+        kept = next(item["pro"] for item in logical["router_settings"]["fallbacks"] if "pro" in item)
+        if kept != members:
+            problems.append(f"{name!r}: the cascade of 'pro' keeps {kept!r}, expected {members!r}")
+
     for name, document, keys, expected in LITELLM_CREDENTIAL_CASES:
         failures = []
         litellm_resolved_document(document, "selftest", frozenset(keys), failures)
@@ -7563,7 +7717,8 @@ def selftest():
         f"{len(LITELLM_CREDENTIAL_CASES)} LiteLLM credential case(s), "
         f"{len(LITELLM_PUBLIC_NAME_CASES)} LiteLLM public-name case(s), "
         f"{len(PRIVATE_KEY_REGISTRATION_CASES)} private key registration case(s), "
-        f"{len(PRIVATE_TWIN_ROUTERS_CASES)} private twin routers case(s) and "
+        f"{len(PRIVATE_TWIN_ROUTERS_CASES)} private twin routers case(s), "
+        f"{len(LITELLM_REFERENCE_CASES)} router reference case(s) and "
         f"{len(LITELLM_LOGIN_SWITCH_CASES)} login switch case(s) all judged as expected."
     )
     return 0
