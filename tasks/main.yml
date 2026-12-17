@@ -1186,34 +1186,6 @@
     label: "{{ item.item.item.username }}"
   when: item is not skipped
 
-# LiteLLM stores who made an invitation ("created_by" and "updated_by") as foreign keys to its user table, and
-# fills both with the identity of the caller. The master key's identity is "default_user_id", a row LiteLLM
-# creates only when somebody signs in to "/ui" with the environment credentials. A gateway whose environment
-# login is switched off from its first deployment never gets that sign-in, so the invitation is refused with a 400
-# that blames "User id does not exist", whichever of the foreign keys it is. The row is the one that sign-in
-# would write (a proxy admin with no key), created here only when an invitation is about to be made and
-# accepted as it is when it already exists (409). It is a workaround for that behaviour of LiteLLM, which
-# the repository's issue tracker keeps under "waiting-on-third-party".
-- name: "Create the gateway's own administrator identity the invitations are made under"
-  ansible.builtin.uri:
-    url: "{{ Artificial_Intelligence_LiteLLM_admin_API_URL }}/user/new"
-    method: POST
-    headers:
-      Authorization: "Bearer {{ Artificial_Intelligence_LiteLLM_master_key }}"
-    body_format: json
-    body:
-      user_id: "default_user_id"
-      user_role: "proxy_admin"
-      auto_create_key: false
-    status_code: [200, 201, 409]
-  register: Artificial_Intelligence_LiteLLM_admin_identity
-  changed_when: Artificial_Intelligence_LiteLLM_admin_identity.status in [200, 201]
-  when:
-    - not ansible_check_mode
-    - >-
-      Artificial_Intelligence_LiteLLM_user_creation.results
-      | selectattr('status', 'in', [200, 201]) | selectattr('item.role', 'eq', 'proxy_admin') | list | length > 0
-
 # An administrator is invited, not given a password: "/user/new" takes none, and one set afterwards through
 # "/user/update" has to be changed at the first sign-in, so whatever the caller vaulted would be stale from then
 # on. "/invitation/new" answers with an identifier whose onboarding page lets the person choose a password that
