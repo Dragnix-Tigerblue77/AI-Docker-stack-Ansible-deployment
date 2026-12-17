@@ -607,10 +607,10 @@ mention again. `CROSS_REFERENCE_FORMS` of `check_LiteLLM_model_drift.py` holds t
 run deletes every model of the template alone, with the run's own code, and fails wherever something would be left
 to read, in the template, `docs/ROUTING.md`, the router contracts or the compose check: a line of those three files
 goes with a deleted entry only when it is that entry's own (a row that names it and no other, its mapping, its list
-item, its placement, its declaration), and any other line that names it fails the run, bar the placement of another
-entry written `after:` it: that is a person's decision, which the deletion still lists for a person to take again. A
-claim about the list as it stands keeps the date it was checked and is true of that day for good; a claim that is a
-count is true of no day after the next deletion.
+item, its placement, its declaration, its window row), and any other line that names it fails the run, bar the placement
+of another entry written `after:` it: that is a person's decision, which the deletion still lists for a person to take
+again. A claim about the list as it stands keeps the date it was checked and is true of that day for good; a claim that
+is a count is true of no day after the next deletion.
 
 A comment about entries **states no place in a cascade** either: "first of", "ahead of", "right behind", "at the end of
 the free members" and "its slot" are made false by the next figure, since the order is computed from the contracts, the
@@ -1216,15 +1216,15 @@ the role.
    read whole at the merge base and the head and losing nothing but whole lines, nothing added, changed or moved, each
    a line of an entry the template lost: a table row that names no other entry, its whole mapping, list item or
    placement, the key of a router of `placements:` it leaves with no item, its whole declaration of
-   `LITELLM_CALLED_BY_NAME`, which the "companion guard" both workflows load asks, a line of another entry that names it,
-   such as a placement written `after:` it, staying a person's to read; for the ready additions, `docs/ROUTING.md` and the
-   compose check, which only gain lines), each of those generated ones only rewritten (modified, never added, removed or renamed, at
-   least one line and at most the cap changed, whatever lines it gains or loses) and never without the
-   template. That is the one thing the gate opens beyond what it reads in the template, and it is opened on
-   purpose: a compromised `read` job could publish wrong figures in a pull request that merges unseen, and since
-   `generate_cascade_order.py` computes the order of the cascades from them, they can reorder the members of a
-   cascade, heads included; nothing in those two files adds, removes or changes an entry. The maintainer accepted
-   that risk on 2026-12-02 rather than read every reordering. The
+   `LITELLM_CALLED_BY_NAME` and its whole row of `LITELLM_WINDOW_UNPUBLISHED`, which the "companion guard" both
+   workflows load asks, a line of another entry that names it, such as a placement written `after:` it, staying a
+   person's to read; for the ready additions, `docs/ROUTING.md` and the compose check, which only gain lines), each of
+   those generated ones only rewritten (modified, never added, removed or renamed, at least one line and at most the cap
+   changed, whatever lines it gains or loses) and never without the template. That is the one thing the gate opens
+   beyond what it reads in the template, and it is opened on purpose: a compromised `read` job could publish wrong
+   figures in a pull request that merges unseen, and since `generate_cascade_order.py` computes the order of the
+   cascades from them, they can reorder the members of a cascade, heads included; nothing in those two files adds,
+   removes or changes an entry. The maintainer accepted that risk on 2026-12-02 rather than read every reordering. The
    counts and the lines below are the template's alone. For a deletion: no line added to the template, five
    entries and two hundred lines at most, every deleted line a
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head

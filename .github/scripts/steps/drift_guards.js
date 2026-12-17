@@ -59,11 +59,11 @@ const sheetProblem = (baseText, newText) => {
 // list of "routers:" or "placements:" ("- name", "- {entry: name, ...}" or "- entry: name", and every line under
 // it indented further than its dash) as long as its list keeps an item, and the key of a router of
 // "placements:" with every item under it, when they are all items of deleted entries and another router stays.
-// In check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME, with the lines
-// under it indented further. Nothing is added, changed or moved, and a line that names a deleted entry without
-// being one of its own (the placement of an entry that stays, written after it) is never taken. "gone" is the
-// set of the names of the entries the template lost, "kept" of those it keeps. Returns why, or null.
-// The job that writes, in LiteLLM_model_drift.yml, asks it of the files it was handed, and the gate, in
+// In check_compose_template.py, the declaration of a deleted entry in LITELLM_CALLED_BY_NAME and its row of
+// LITELLM_WINDOW_UNPUBLISHED, each with the lines under it indented further. Nothing is added, changed or moved, and a
+// line that names a deleted entry without being one of its own (the placement of an entry that stays, written after it)
+// is never taken. "gone" is the set of the names of the entries the template lost, "kept" of those it keeps. Returns
+// why, or null. The job that writes, in LiteLLM_model_drift.yml, asks it of the files it was handed, and the gate, in
 // dependabot-auto-merge.yml, asks it of a pull request: both load this one text, which
 // "check_drift_publish_guard.py" plays on its cases. Keep the markers.
 const COMPANION_MAPPING = /^ {2}([A-Za-z0-9][A-Za-z0-9._-]*):(?:[ \t].*)?$/;
@@ -98,14 +98,16 @@ const companionUnits = (path, lines) => {
   const units = [];
   const routers = new Set();
   if (path === '.github/scripts/check_compose_template.py') {
-    const open = lines.indexOf('LITELLM_CALLED_BY_NAME = {');
-    const close = open < 0 ? -1 : lines.indexOf('}', open + 1);
-    for (let number = open + 1; number < close;) {
-      let last = number;
-      while (last + 1 < close && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > 4) last += 1;
-      const head = COMPANION_DECLARATION.exec(lines[number]);
-      if (head) units.push({ first: number, last, subject: head[1], kind: 'declaration', parent: open });
-      number = last + 1;
+    for (const opening of ['LITELLM_CALLED_BY_NAME = {', 'LITELLM_WINDOW_UNPUBLISHED = {']) {
+      const open = lines.indexOf(opening);
+      const close = open < 0 ? -1 : lines.indexOf('}', open + 1);
+      for (let number = open + 1; number < close;) {
+        let last = number;
+        while (last + 1 < close && lines[last + 1].trim() !== '' && companionIndent(lines[last + 1]) > 4) last += 1;
+        const head = COMPANION_DECLARATION.exec(lines[number]);
+        if (head) units.push({ first: number, last, subject: head[1], kind: 'declaration', parent: open });
+        number = last + 1;
+      }
     }
     return { units, routers };
   }
