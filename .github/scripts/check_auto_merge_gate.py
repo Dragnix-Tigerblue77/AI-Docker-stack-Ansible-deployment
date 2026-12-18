@@ -824,14 +824,15 @@ def ordered_file(members, head="  'pro': 'm0' if has.Gemini else 'm2'", names=("
     return lines
 
 
-def time_ladder_file(pro, flash):
-    """The miniature with two routers of the time ladder: "Auto-Pro" with the members "pro" and then the line that names
-    "Auto-Flash", which it falls back on, and "Auto-Flash" with the members "flash"; each member is in one of them."""
+def time_ladder_file(pro, flash, routers=("Auto-Pro", "Auto-Flash")):
+    """The miniature with two routers of a time ladder, "Auto-Pro" and "Auto-Flash" unless "routers" names others: the
+    first with the members "pro" and then the line that names the second, which it falls back on, and the second with the
+    members "flash"; each member is in one of them."""
     lines = list(ORDER_HEAD) + ["model_list:"]
     for name in ("m0", "m1", "m2", "m3"):
         lines += entry(name)
     lines += ["router_settings:", "  fallbacks:"]
-    for router, members in (("Auto-Pro", list(pro) + [("Auto-Flash", None)]), ("Auto-Flash", list(flash))):
+    for router, members in ((routers[0], list(pro) + [(routers[1], None)]), (routers[1], list(flash))):
         lines += ["{% filter lower %}", "    - %s:" % router] + cascade_lines(members) + ["{% endfilter %}"]
     return lines + [""]
 
@@ -2880,8 +2881,8 @@ def scenarios():
     # The time ladder: a member moves from one of its routers to another when its figures move, under the same conditions.
     ladder_base = sheeted(time_ladder_file([("m0", "Gemini"), ("m1", "Gemini")], [("m2", None), ("m3", None)]))
 
-    def ladder_sheet(pro, flash):
-        new = list(sheeted(time_ladder_file(pro, flash)))
+    def ladder_sheet(pro, flash, routers=("Auto-Pro", "Auto-Flash")):
+        new = list(sheeted(time_ladder_file(pro, flash, routers)))
         new[new.index("      max_input_tokens: 131072")] = "      max_input_tokens: 262144"
         return new
 
@@ -2895,6 +2896,19 @@ def scenarios():
         needle="twice")
     add("order, sheets: a member lost from the ladder", "not merged",
         sheets(ladder_base, ladder_sheet([("m0", "Gemini")], [("m2", None), ("m3", None)])), needle="loses a member")
+    # The private twins are a ladder of their own: a member moves among them as among the public routers, never across.
+    twins = ("Auto-Pro-private", "Auto-Flash-private")
+    twin_base = sheeted(time_ladder_file([("m0", "Gemini"), ("m1", "Gemini")], [("m2", None), ("m3", None)], twins))
+    add("order, sheets: members moved from one private twin of the ladder to the other, beside a sheet value", "merged",
+        sheets(twin_base, ladder_sheet([("m0", "Gemini"), ("m2", None)], [("m3", None), ("m1", "Gemini")], twins)))
+    add("order, sheets: a member written in two private twins of the ladder", "not merged",
+        sheets(twin_base, ladder_sheet([("m0", "Gemini"), ("m1", "Gemini")], [("m2", None), ("m3", None), ("m1", "Gemini")], twins)),
+        needle="twice")
+    across = ("Auto-Pro", "Auto-Flash-private")
+    across_base = sheeted(time_ladder_file([("m0", "Gemini"), ("m1", "Gemini")], [("m2", None), ("m3", None)], across))
+    add("order, sheets: a member moved from a public router to a private twin", "not merged",
+        sheets(across_base, ladder_sheet([("m0", "Gemini")], [("m2", None), ("m3", None), ("m1", "Gemini")], across)),
+        needle="loses a member")
     other_value = list(sheet_new)
     other_value[other_value.index("      model: provider/m1")] = "      model: provider/evil"
     add("order, sheets: another line changed beside the order", "not merged", sheets(sheeted_order, other_value),
@@ -3326,8 +3340,14 @@ MUTATIONS = [
     ("a member written twice passes", [("if (seen.has(member.name)) return", "if (false) return")]),
     ("a member lost where nothing may be deleted passes", [
         ("if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return", "if (false) return")]),
-    ("a member moved from one router of the ladder to another is refused", [("const pool = orderPool(was);", "const pool = null;")]),
-    ("a member written in two routers of the ladder passes", [("if (poolSeen.has(member.name)) return", "if (false) return")]),
+    ("a member moved from one router of the ladder to another is refused", [
+        ("const pools = orderPool(was);", "const pools = orderPool(was).map(() => null);")]),
+    ("a member moved from one private twin of the ladder to another is refused", [
+        ("new Set(['Auto-Pro-private', 'Auto-Flash-private', 'Auto-Flash-Lite-private']),", "new Set(),")]),
+    ("a member moved from a public router to a private twin passes", [
+        ("new Set(['Auto-Pro', 'Auto-Flash', 'Auto-Flash-Lite']),\n  new Set(['Auto-Pro-private',",
+         "new Set(['Auto-Pro', 'Auto-Flash', 'Auto-Flash-Lite', 'Auto-Pro-private',")]),
+    ("a member written in two routers of the ladder passes", [("if (ladderSeen.has(member.name)) return", "if (false) return")]),
     ("a member moved in the ladder under other conditions passes", [
         ("if (pool.get(member.name) !== member.conditions.join(',')) {", "if (false) {")]),
     ("a member lost from the ladder where nothing may be deleted passes", [
@@ -3347,7 +3367,7 @@ MUTATIONS = [
     ("the rows of the routing document are not asked", [
         ("const rows = routingOrderProblem(baseText, headText, removals);", "const rows = { rebuilt: headText };")]),
     ("a new member is taken for a slot whatever is asked", [
-        ("if (additions && !under.has(member.name) && !(pooled", "if (!under.has(member.name) && !(pooled")]),
+        ("if (additions && !under.has(member.name) && !(pool !== null", "if (!under.has(member.name) && !(pool !== null")]),
     ("a new member is left where the head wrote it", [("for (const member of fresh) rebuilt.push(...orderLines([member]));", "")]),
     ("a row of the head table written again is not held to the extension the builder writes", [("if (additions) writtenRows.push(", "if (false) writtenRows.push(")]),
     ("a row may gain a term for a model that is no new slot under its provider's key", [
@@ -3394,7 +3414,7 @@ MUTATIONS = [
     ("a row written twice in a table passes", [("if (seen.has(row[3])) return", "if (false) return")]),
     ("a rank that is no rank passes", [("if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return")]),
     ("a table that loses a row where nothing may be deleted passes", [
-        ("if (!pooled(head.router) && !deletions && seen.size - added.length !== rest.size) return", "if (false) return")]),
+        ("if (poolOf(head.router) === null && !deletions && seen.size - added.length !== rest.size) return", "if (false) return")]),
     # the environment of the step, which is as much a part of the guard as the script
     ("the cap on entries is raised", [], {"REMOVALS_MAX_ENTRIES": "50"}),
     ("the cap on sheet values is raised", [], {"SHEETS_MAX_VALUES": "50"}),
@@ -3538,7 +3558,7 @@ MUTATIONS = [
     # Where the order guard says it first, the pair is broken: neither alone is noticed by a step that has both.
     ("a slot may name an entry once only", [("new Set(plain).size !== plain.length ||", ""),
                                             ("if (seen.has(member.name)) return { problem: `the cascade of ${head.router} holds \"${member.name}\" twice` };", ""),
-                                            ("if (poolSeen.has(member.name)) return", "if (false) return")]),
+                                            ("if (ladderSeen.has(member.name)) return", "if (false) return")]),
     ("a row may be written for what is no slot", [("if (!named || !slotted.has(named[1])) return null;", "if (!named) return null;"),
                                                   ("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a row may say what the builder does not", [
@@ -3552,7 +3572,7 @@ MUTATIONS = [
         ("if (close >= 0 && at !== close) return", "if (false) return")]),
     ("a row may be written twice", [("if (seen.has(where)) return", "if (false) return"),
                                     ("if (seen.has(row[3])) return { problem: `the table of ${head.router} holds \"${row[3]}\" twice` };", ""),
-                                    ("if (poolSeen.has(row[3])) return", "if (false) return")]),
+                                    ("if (ladderSeen.has(row[3])) return", "if (false) return")]),
     ("a companion may lose a line of its base at its end", [("if (at !== before.length) return `${path} loses or moves a line of its base`;", "")]),
     ("a companion may gain no row", [("if (inserted.size === 0) return", "if (false) return")]),
     ("a row may be written elsewhere than at the end of a table", [
