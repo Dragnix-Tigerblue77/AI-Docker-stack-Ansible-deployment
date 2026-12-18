@@ -54,15 +54,15 @@
 # of the order rewrites it. The keyless providers (OmniRoute, Kilo Gateway, OVHcloud AI Endpoints) end every row that has
 # one, since a member of theirs heads a router only when no keyed provider ahead of it has a key.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
   'flash': 'kimi-k2-7-code-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-nvidia' if has.NVIDIA else 'nemotron-super-vl-kilo',
   'flash-private': 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-ovh',
   'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'gemma-3-4b-nvidia' if has.NVIDIA else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
   'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'gpt-oss-20b-ovh',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'kimi-k3-1-pro-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-5-3-flash-axforge' if has.AxForge else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-5-3-flash-axforge' if has.AxForge else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
@@ -8347,15 +8347,6 @@ model_list:
       litellm_credential_name: "vercel-ai-gateway"
 
   # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
-  - model_name: drex-max-v1-2-vercel
-    model_info:
-      mode: evaluation
-      access_groups: ["Decisions", "Public-Data-Only"]
-    litellm_params:
-      model: vercel_ai_gateway/nace-ai/drex-max-v1.2
-      litellm_credential_name: "vercel-ai-gateway"
-
-  # Proposed by the drift run on 2026-12-08: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
   - model_name: parallel-decisions-fast-vercel
     model_info:
       mode: evaluation
@@ -11104,8 +11095,8 @@ router_settings:
         - gemini-4-hydrogen
 {% endif %}
 {% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
         - step-5-preview-nvidia
+        - kimi-k3-1-pro-nvidia
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
@@ -11122,14 +11113,14 @@ router_settings:
         - ling-3-1-flash-1019-vercel
         - muse-ember-vercel
 {% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -11558,16 +11549,12 @@ router_settings:
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
-{% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
-{% endif %}
-{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
+        - kimi-k3-1-pro-nvidia
 {% endif %}
         - deepseek-v4-1-flash-ovh
 {% if has.NVIDIA %}
@@ -11631,16 +11618,12 @@ router_settings:
     - Auto-Code-Agent:
 {% if has.Gemini %}
         - gemini-4-hydrogen
-{% endif %}
-{% if has.NVIDIA %}
-        - kimi-k3-1-pro-nvidia
-{% endif %}
-{% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
+        - kimi-k3-1-pro-nvidia
         - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Cloudflare %}
@@ -11762,7 +11745,6 @@ router_settings:
         - d1-3-ultra-vercel
         - decision-1-1-vercel
         - mo-vercel
-        - drex-max-v1-2-vercel
         - parallel-decisions-fast-vercel
         - pplx-decider-flash-v1-2-vercel
         - pplx-decider-flash-v1-3-vercel
