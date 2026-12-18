@@ -1237,8 +1237,9 @@ the role.
    figures in a pull request that merges unseen, and since `generate_cascade_order.py` computes the order of the
    cascades from them, they can reorder the members of a cascade, heads included; nothing in those two files adds,
    removes or changes an entry. The maintainer accepted that risk on 2026-12-02 rather than read every reordering. The same figures also move a
-   member from one router of the time ladder to another, since the rules write each of its members in one of them
-   only, which the maintainer accepted with the time limits on 2026-12-14. The
+   member from one router of a time ladder to another of the same ladder (the three public routers, or their three
+   private twins), since the rules write each of its members in one of them only, which the maintainer accepted with
+   the time limits on 2026-12-14. The
    counts and the lines below are the template's alone. For a deletion: no line added to the template, five
    entries and two hundred lines at most, every deleted line a
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head

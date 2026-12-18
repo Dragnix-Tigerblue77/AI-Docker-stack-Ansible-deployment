@@ -1139,6 +1139,18 @@ def order_scenarios():
     case("a member of the ladder lost from all three, where deletions are allowed",
          with_ladder({"flash": [member for member in members if member != mover]}), None, deletions=True,
          rebuilt="\n".join(lines[:first] + [line for line in lines[first:last] if line != "        - %s" % mover[0]] + lines[last:]))
+    # The private twins are a ladder of their own: a member moves among them as among the public routers, and never from
+    # one ladder into the other.
+    twin, twin_lite = blocks["flash-private"][2], blocks["flash-lite-private"][2]
+    twin_mover = next(member for member in twin if member[1] and member[0] not in {name for name, _ in twin_lite + blocks["pro-private"][2]})
+    case("a member of the private twins moved from one cascade to another, under the same conditions",
+         with_ladder({"flash-private": [member for member in twin if member != twin_mover], "flash-lite-private": [twin_mover] + twin_lite}),
+         None, rebuilt=real)
+    case("a member of the private twins held in two of their cascades",
+         with_ladder({"flash-lite-private": [twin_mover] + twin_lite}), "twice")
+    case("a member of the private twins moved into a public router's cascade",
+         with_ladder({"flash-private": [member for member in twin if member != twin_mover], "flash-lite": [twin_mover] + lite}),
+         "loses a member")
     outsider = next(member for member in blocks["code"][2] if member[0] not in {name for name, _ in pro + members + lite})
     case("a member of another router's cascade moved into the ladder", with_members(members + [outsider]),
          "does not hold under those conditions")
@@ -1321,6 +1333,25 @@ def order_scenarios():
          "is not the base's but for its rank", base=routing, kind="routing")
     case("a row of the ladder held in two of its tables",
          with_tables(renumbered(table), renumbered([table[3]] + lite_table)), "twice", base=routing, kind="routing")
+    # The tables of the private twins: a ladder of their own, a row moving among them as among the public ones.
+
+    def bounds(title):
+        at = rows.index("### `%s`" % title)
+        first_row = next(index for index in range(at, len(rows)) if rows[index].startswith("| ---")) + 1
+        stop = first_row
+        while rows[stop].startswith("|"):
+            stop += 1
+        return first_row, stop
+
+    (twin_start, twin_end), (twin_lite_start, twin_lite_end) = bounds("Auto-Flash-private"), bounds("Auto-Flash-Lite-private")
+    twin_table, twin_lite_table = rows[twin_start:twin_end], rows[twin_lite_start:twin_lite_end]
+    with_twin_tables = lambda flash_rows, lite_rows: "\n".join(
+        rows[:twin_start] + flash_rows + rows[twin_end:twin_lite_start] + lite_rows + rows[twin_lite_end:])
+    case("a row of the private twins moved from one table to another, ranked again",
+         with_twin_tables(renumbered(twin_table[:1] + twin_table[2:]), renumbered([twin_table[1]] + twin_lite_table)), None,
+         base=routing, rebuilt=routing, kind="routing")
+    case("a row of the private twins held in two of their tables",
+         with_twin_tables(renumbered(twin_table), renumbered([twin_table[1]] + twin_lite_table)), "twice", base=routing, kind="routing")
     # An addition's rows: a new row for a slot may stand anywhere in its table, where the rules number it, and is put back at the end
     # of the table with the cells the rules write blanked.
     width = len(rows[start - 2].split("|"))
@@ -1382,12 +1413,16 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
     ("refuse a member lost where nothing may be deleted", "if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return",
      "if (false) return"),
-    ("read the ladder as one pool", "const pool = orderPool(was);", "const pool = null;"),
-    ("refuse a member the ladder holds twice", "if (poolSeen.has(member.name)) return", "if (false) return"),
+    ("read the ladder as one pool", "const pools = orderPool(was);", "const pools = orderPool(was).map(() => null);"),
+    ("read the private twins as a ladder of their own", "new Set(['Auto-Pro-private', 'Auto-Flash-private', 'Auto-Flash-Lite-private']),",
+     "new Set(),"),
+    ("keep the two ladders apart", "new Set(['Auto-Pro', 'Auto-Flash', 'Auto-Flash-Lite']),\n  new Set(['Auto-Pro-private',",
+     "new Set(['Auto-Pro', 'Auto-Flash', 'Auto-Flash-Lite', 'Auto-Pro-private',"),
+    ("refuse a member the ladder holds twice", "if (ladderSeen.has(member.name)) return", "if (false) return"),
     ("refuse a member of the ladder under other conditions", "if (pool.get(member.name) !== member.conditions.join(',')) {", "if (false) {"),
     ("refuse the ladder losing a member where nothing may be deleted", "return { problem: 'the ladder loses a member of its cascades' };",
      "void 0;"),
-    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && !(pooled", "if (!under.has(member.name) && !(pooled"),
+    ("read a new slot only where an addition is asked", "if (additions && !under.has(member.name) && !(pool !== null", "if (!under.has(member.name) && !(pool !== null"),
     ("refuse a new slot spelt like no entry's name", "&& ORDER_SLOT.test(member.name) && member.name.length <= 80", ""),
     ("refuse a new slot under two conditions", "&& member.conditions.length <= 1) {", ") {"),
     ("write the new slots at the tail of their cascade", "for (const member of fresh) rebuilt.push(...orderLines([member]));", ""),
@@ -1416,7 +1451,7 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a row that changes or moves a term the base had", "|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", ""),
     ("refuse a row whose last alternative is no longer false", "if (was.last !== 'false' || now.last !== 'false' ||", "if ("),
     ("put the cascades back as the base writes them",
-     "if (!member || (pooled(head.router, member[1]) ? poolHeld.has(member[1]) : seen.has(member[1]))) rebuilt.push(line);", "rebuilt.push(line);"),
+     "if (!member || (pooled(head.router, member[1]) ? poolHeld[orderLadder(head.router)].has(member[1]) : seen.has(member[1]))) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
      "if (false) return { problem: 'a template"),
     ("refuse a row changed beside its rank", "orderFixed(original, base.header) !== orderFixed(line, head.header)", "false"),
@@ -1425,16 +1460,16 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
     ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
     ("refuse a table that loses a row where nothing may be deleted",
-     "if (!pooled(head.router) && !deletions && seen.size - added.length !== rest.size) return", "if (false) return"),
+     "if (poolOf(head.router) === null && !deletions && seen.size - added.length !== rest.size) return", "if (false) return"),
     ("read the ladder's tables as one pool", "let pool = new Map();", "let pool = null;"),
-    ("refuse a row the ladder's tables hold twice", "if (poolSeen.has(row[3])) return", "if (false) return"),
+    ("refuse a row the ladder's tables hold twice", "if (ladderSeen.has(row[3])) return", "if (false) return"),
     ("refuse a row of the ladder changed beside its rank",
      "if (head.header !== kept.header || orderFixed(kept.line, kept.header) !== orderFixed(line, head.header)) {", "if (false) {"),
     ("refuse the ladder losing a row where nothing may be deleted", "return { problem: 'the ladder loses a row of its tables' };", "void 0;"),
     ("refuse a line in a table that is no row", "if (!row) return { problem: `a line of the table", "if (!row) continue; if (false) return { problem: `a line of the table"),
     ("refuse a router that gains or loses its table",
      "if (was.length !== now.length || was.some((table, n) => table.router !== now[n].router)) {", "if (false) {"),
-    ("put the rows back as the base has them", "if (!row || (pooled(head.router) ? poolHeld.has(row[3]) : seen.has(row[3]))) rebuilt.push(line);",
+    ("put the rows back as the base has them", "if (!row || (poolOf(head.router) !== null ? poolHeld[orderLadder(head.router)].has(row[3]) : seen.has(row[3]))) rebuilt.push(line);",
      "rebuilt.push(line);"),
 ]
 

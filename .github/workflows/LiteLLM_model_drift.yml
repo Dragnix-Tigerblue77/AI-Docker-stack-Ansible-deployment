@@ -171,9 +171,9 @@ name: LiteLLM model drift
 # says how): it can publish wrong figures, in a pull request that merges unseen. The order of the cascades
 # is computed from them, so they can reorder the members of a cascade, heads included, though never add,
 # remove or change an entry: a risk the maintainer accepted on 2026-12-02 rather than read every
-# reordering. The same figures also move a member from one router of the time ladder to another, since
-# the rules write each of its members in one of them only, which the maintainer accepted with the time
-# limits on 2026-12-14. The catalogue says on which day each source was read.
+# reordering. The same figures also move a member from one router of a time ladder to another of the
+# same ladder (the three public routers, or their three private twins), since the rules write each of its
+# members in one of them only, which the maintainer accepted with the time limits on 2026-12-14. The catalogue says on which day each source was read.
 # The ruleset that
 # requires the checks already refuses a push of a commit no check has seen, which is one more
 # reason, not the only one, for that split. Whether that pull request then merges by itself is
