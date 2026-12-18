@@ -65,10 +65,10 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Requêtes gratuites par jour"
-    x-axis "du 29/11/2026 au 17/12/2026, un point par jour" 1 --> 19
+    x-axis "du 29/11/2026 au 18/12/2026, un point par jour" 1 --> 20
     y-axis "requêtes par jour" 0 --> 900000
-    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 755360, 765660, 765660, 765660, 765660, 765660]
-    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 692700, 703000, 703000, 703000, 703000, 703000]
+    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 755360, 765660, 765660, 765660, 765660, 765660, 765660]
+    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 692700, 703000, 703000, 703000, 703000, 703000, 703000]
 ```
 
 La courbe bleue est le maximum, l'orange sa part garantie.
@@ -77,10 +77,10 @@ La courbe bleue est le maximum, l'orange sa part garantie.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Jetons gratuits par jour, en millions"
-    x-axis "du 29/11/2026 au 17/12/2026, un point par jour" 1 --> 19
+    x-axis "du 29/11/2026 au 18/12/2026, un point par jour" 1 --> 20
     y-axis "millions de jetons par jour" 500 --> 5000
-    line [2293.27, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.52, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72]
-    line [936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.41, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61]
+    line [2293.27, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.52, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72]
+    line [936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.41, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61]
 ```
 
 La courbe bleue est le maximum, l'orange sa part garantie.
@@ -98,7 +98,7 @@ xychart-beta
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 42 245 | 0 | 3 103 566 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà | 31 modèles routés, dont 6 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle ; les modèles de l'API Live n'y ont qu'un débit de jetons, leurs requêtes étant « illimitées » ; sans chiffre : gemini-3.1-flash-live-preview (la page ne nomme qu'un « 3 Flash Live »), gemini-robotics-er-2-streaming-preview (la page ne nomme que « Robotics ER 2 Preview », aux limites d'un modèle sans session), gemini-3.7-flash et les deux alias « latest », absents de la page | 13/12/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 42 245 | 0 | 3 103 566 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà | 33 modèles routés, dont 8 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle ; les modèles de l'API Live n'y ont qu'un débit de jetons, leurs requêtes étant « illimitées » ; sans chiffre : gemini-3.1-flash-live-preview (la page ne nomme qu'un « 3 Flash Live »), gemini-robotics-er-2-streaming-preview (la page ne nomme que « Robotics ER 2 Preview », aux limites d'un modèle sans session), gemini-3.7-flash et les deux alias « latest », absents de la page | 13/12/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
 | ![Groq](https://img.shields.io/badge/Groq-F43E01) | modèle | 37 000 | 0 | 1 807 200 | 0 | requêtes et jetons : quota par jour que le fournisseur énonce | 10 modèles routés | tableau « Free Plan Limits » de la page ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 13/12/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
 | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | compte | — | — | 166 666 | 0 | jetons : quota par jour que le fournisseur énonce | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 13/12/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | compte | 50 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 13/12/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
@@ -175,9 +175,9 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Lignes des deux tableaux des groupes"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "groupes" 10 --> 35
-    line [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 25, 25, 25, 25, 25, 29, 29, 29, 29, 31, 31, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32]
+    line [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 25, 25, 25, 25, 25, 29, 29, 29, 29, 31, 31, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32]
 ```
 
 </details>
@@ -217,9 +217,9 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Routeurs"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "routeurs" 2 --> 22
-    line [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 9, 11, 11, 12, 12, 12, 12, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 19, 19]
+    line [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 9, 11, 11, 12, 12, 12, 12, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 19, 19, 19]
 ```
 
 </details>
@@ -243,41 +243,41 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 42,97 s | tête, appelée par l'alias |
-| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 47,0 | 180,25 s | — |
-| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 36,50 s | — |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 21,48 s | — |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 39,93 s | tête, appelée par l'alias |
+| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 34,25 s | — |
+| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 35,5 (estimé) | — | — |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 19,62 s | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 29,7 (estimé) | — | — |
-| `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 31,0 | 32,93 s | — |
-| `inkling-2-small-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 31,0 | 32,93 s | — |
+| `inkling-2-small-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 31,0 | 32,23 s | — |
+| `inkling-2-small-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 31,0 | 32,23 s | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 30,8 (estimé) | — | — |
 | `ling-3-1-flash-1019-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 30,0 | — | — |
 | `muse-ember-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,8 (estimé) | — | — |
-| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 72,26 s | — |
-| `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,0 | 72,26 s | — |
-| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 74,23 s | — |
-| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 104,79 s | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 104,79 s | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 61,74 s | — |
+| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 64,17 s | — |
+| `minimax-m3-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 29,0 | 64,17 s | — |
+| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 90,37 s | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 90,37 s | — |
 | `glm-5-3-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 28,1 (estimé) | — | — |
 | `glm-5-3-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 28,1 (estimé) | — | — |
-| `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 27,0 | 28,56 s | — |
-| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 27,0 | 28,56 s | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 15,86 s | — |
-| `mistral-large-3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 25,1 (estimé) | 3,46 s | — |
-| `muse-spark-open-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 25,0 | 10,76 s | — |
-| `solar-mini-4-5-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 24,0 | 26,19 s | — |
+| `mimo-v2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 27,0 | 26,95 s | — |
+| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 27,0 | 26,95 s | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 14,52 s | — |
+| `mistral-large-3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 25,1 (estimé) | 3,15 s | — |
+| `muse-spark-open-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 25,0 | 10,80 s | — |
+| `solar-mini-4-5-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 24,0 | 24,69 s | — |
 | `gpt-5-2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 24,5 (estimé) | — | — |
 | `gpt-5-2-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 24,5 (estimé) | — | — |
-| `qwen3-next-80b-a3b-instruct-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 23,1 (estimé) | 1,05 s | — |
-| `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 21,4 (estimé) | 7,61 s | — |
+| `qwen3-next-80b-a3b-instruct-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 23,1 (estimé) | 0,98 s | — |
+| `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 21,4 (estimé) | 11,26 s | — |
 | `minimax-m2-7-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 20,9 (estimé) | — | — |
-| `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 20,0 | 68,94 s | — |
-| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 20,0 | 68,94 s | — |
-| `inkling-2-mini-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 20,0 | 68,94 s | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 132,50 s | — |
-| `qwen3-6-plus-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 15,5 (estimé) | 53,07 s | — |
-| `kimi-k2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 5,4 (estimé) | 71,86 s | — |
-| `hy3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 39,19 s | — |
+| `inkling-2-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 20,0 | 72,78 s | — |
+| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 20,0 | 72,78 s | — |
+| `inkling-2-mini-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 20,0 | 72,78 s | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 100,94 s | — |
+| `qwen3-6-plus-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 15,5 (estimé) | 65,16 s | — |
+| `kimi-k2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 5,4 (estimé) | 59,15 s | — |
+| `hy3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 38,37 s | — |
 | `Auto-Flash` | — | — | — | — | repli sur toute la cascade de ce routeur, sous son titre |
 | `omniroute-free-reasoning` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — | dernier recours |
 
@@ -288,19 +288,19 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Pro"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "membres" 0 --> 40
-    line [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 25, 25, 27, 36, 36, 36, 36, 37, 37, 37, 36, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 34, 34, 36]
+    line [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 25, 25, 27, 36, 36, 36, 36, 37, 37, 37, 36, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 34, 34, 36, 36]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Pro"
-    x-axis "du 02/12/2026 au 17/12/2026, un point par jour" 1 --> 16
+    x-axis "du 02/12/2026 au 18/12/2026, un point par jour" 1 --> 17
     y-axis "indice d'intelligence" 20 --> 60
-    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54]
-    line [26.1, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 27, 27, 27.5]
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54]
+    line [26.1, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 27, 27, 27.5, 27.5]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -316,34 +316,34 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `kimi-k2-7-code-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 19,5 (estimé) | 22,11 s | tête, appelée par l'alias |
-| `glm-4-5-air-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 17,3 (estimé) | 14,96 s | — |
-| `nemotron-super-vl-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 14,0 | 12,21 s | — |
-| `nemotron-super-vl-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 14,0 | 12,21 s | — |
-| `nemotron-super-vl-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 14,0 | 12,21 s | — |
-| `nemotron-super-vl-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 14,0 | 12,21 s | — |
-| `minimax-m2-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 13,1 (estimé) | 20,04 s | — |
-| `gemini-3-5-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 12,0 | 4,76 s | — |
-| `nemotron-ultra-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `high` | 12,0 | 5,41 s | — |
-| `nemotron-ultra-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | `max` | 12,0 | 5,41 s | — |
-| `nemotron-ultra-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 12,0 | 5,41 s | — |
-| `nemotron-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 12,0 | 5,41 s | — |
-| `nemotron-ultra-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | `high` | 12,0 | 5,41 s | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 4,69 s | — |
-| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 4,69 s | — |
-| `gemma-3-12b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 8,7 (estimé) | 1,73 s | — |
-| `command-a-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 8,2 (estimé) | 6,00 s | — |
-| `gemini-3-1-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 6,0 | 5,29 s | — |
-| `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 6,0 | 10,30 s | — |
-| `nemotron-lightning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 6,0 | 11,12 s | — |
-| `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | — | 6,0 | 11,12 s | — |
-| `nemotron-lightning-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 6,0 | 11,12 s | — |
-| `nemotron-lightning-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 6,0 | 11,12 s | — |
-| `nemotron-lightning-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 6,0 | 11,12 s | — |
-| `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 6,0 | 11,12 s | — |
-| `nemotron-lightning-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | 6,0 | 11,12 s | — |
-| `mistral-medium-3-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 5,0 | 26,36 s | — |
-| `gemma-4-31b-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | `high` | 4,0 | 20,73 s | — |
+| `kimi-k2-7-code-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 19,5 (estimé) | 21,15 s | tête, appelée par l'alias |
+| `glm-4-5-air-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 17,3 (estimé) | 16,11 s | — |
+| `nemotron-super-vl-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 14,0 | 10,25 s | — |
+| `nemotron-super-vl-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 14,0 | 10,25 s | — |
+| `nemotron-super-vl-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 14,0 | 10,25 s | — |
+| `nemotron-super-vl-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 14,0 | 10,25 s | — |
+| `minimax-m2-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 13,1 (estimé) | 18,48 s | — |
+| `gemini-3-5-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 12,0 | 4,85 s | — |
+| `nemotron-ultra-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | `high` | 12,0 | 5,04 s | — |
+| `nemotron-ultra-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | `max` | 12,0 | 5,04 s | — |
+| `nemotron-ultra-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 12,0 | 5,04 s | — |
+| `nemotron-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 12,0 | 5,04 s | — |
+| `nemotron-ultra-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | `high` | 12,0 | 5,04 s | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 4,53 s | — |
+| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 4,53 s | — |
+| `gemma-3-12b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 8,7 (estimé) | 1,78 s | — |
+| `command-a-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 8,2 (estimé) | 5,38 s | — |
+| `gemini-3-1-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 6,0 | 6,87 s | — |
+| `lfm-3-1-7b-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 6,0 | 9,80 s | — |
+| `nemotron-lightning-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | 6,0 | 11,05 s | — |
+| `nemotron-lightning-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | — | 6,0 | 11,05 s | — |
+| `nemotron-lightning-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 6,0 | 11,05 s | — |
+| `nemotron-lightning-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 6,0 | 11,05 s | — |
+| `nemotron-lightning-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | 6,0 | 11,05 s | — |
+| `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 6,0 | 11,05 s | — |
+| `nemotron-lightning-bazaarlink` | ![BazaarLink](https://img.shields.io/badge/BazaarLink-000000) | — | 6,0 | 11,05 s | — |
+| `mistral-medium-3-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 5,0 | 27,16 s | — |
+| `gemma-4-31b-requesty` | ![Requesty](https://img.shields.io/badge/Requesty-1677FF) | `high` | 4,0 | 20,47 s | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 20,1 (estimé) | — | — |
 | `gpt-5-1-thinking-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 19,1 (estimé) | — | — |
 | `gpt-5-1-thinking-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 19,1 (estimé) | — | — |
@@ -382,8 +382,8 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 4,3 (estimé) | — | — |
 | `gpt-5-nano-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 3,2 (estimé) | — | — |
 | `qwen3-5-9b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 3,6 (estimé) | — | — |
-| `gpt-5-1-codex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 25,12 s | — |
-| `step-3-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 18,19 s | — |
+| `gpt-5-1-codex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 21,47 s | — |
+| `step-3-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 18,00 s | — |
 | `Auto-Flash-Lite` | — | — | — | — | repli sur toute la cascade de ce routeur, sous son titre |
 | `openrouter-auto-free` | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | — | — | — | dernier recours |
 | `kilo-auto-free` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — | dernier recours |
@@ -397,19 +397,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "membres" 0 --> 160
-    line [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 41, 42, 55, 146, 138, 138, 138, 111, 111, 109, 108, 104, 104, 104, 104, 104, 102, 102, 102, 99, 100, 100, 100, 99, 99, 72]
+    line [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 41, 42, 55, 146, 138, 138, 138, 111, 111, 109, 108, 104, 104, 104, 104, 104, 102, 102, 102, 99, 100, 100, 100, 99, 99, 72, 72]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash"
-    x-axis "du 02/12/2026 au 17/12/2026, un point par jour" 1 --> 16
+    x-axis "du 02/12/2026 au 18/12/2026, un point par jour" 1 --> 17
     y-axis "indice d'intelligence" 0 --> 60
-    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 20.08]
-    line [13.6, 13.39, 13.39, 14, 14, 13.18, 13.79, 13.79, 13.79, 14, 14, 13.98, 13.98, 13.6, 13.6, 8.83]
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 20.08, 20.08]
+    line [13.6, 13.39, 13.39, 14, 14, 13.18, 13.79, 13.79, 13.79, 14, 14, 13.98, 13.98, 13.6, 13.6, 8.83, 8.83]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -424,22 +424,22 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `deepseek-r1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 2,4 (estimé) | 11,35 s | tête, appelée par l'alias |
-| `gemma-3-4b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 1,2 (estimé) | 1,49 s | — |
+| `deepseek-r1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 2,4 (estimé) | 11,36 s | tête, appelée par l'alias |
+| `gemma-3-4b-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 1,2 (estimé) | 1,43 s | — |
 | `gpt-4-1-nano-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 0,93 s | — |
-| `llama-4-maverick-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,07 s | — |
-| `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,19 s | — |
-| `llama-4-scout-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,19 s | — |
-| `omniroute-cfp-llama-4-scout` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 0,0 (estimé) | 1,19 s | — |
-| `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,64 s | — |
-| `llama-3-3-70b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,64 s | — |
-| `omniroute-cfp-llama-3-3-70b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 0,0 (estimé) | 1,64 s | — |
-| `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,73 s | — |
-| `gpt-4o-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,73 s | — |
-| `gpt-4-1-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,81 s | — |
-| `gpt-4-1-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,81 s | — |
-| `gpt-4-1-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,96 s | — |
-| `gpt-4-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,96 s | — |
+| `llama-4-maverick-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,08 s | — |
+| `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,15 s | — |
+| `llama-4-scout-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,15 s | — |
+| `omniroute-cfp-llama-4-scout` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 0,0 (estimé) | 1,15 s | — |
+| `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,67 s | — |
+| `llama-3-3-70b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,67 s | — |
+| `omniroute-cfp-llama-3-3-70b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 0,0 (estimé) | 1,67 s | — |
+| `gpt-4o-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,84 s | — |
+| `gpt-4o-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,84 s | — |
+| `gpt-4-1-mini-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,76 s | — |
+| `gpt-4-1-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,76 s | — |
+| `gpt-4-1-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,82 s | — |
+| `gpt-4-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | 1,82 s | — |
 | `gemini-2-5-flash-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | — | — |
 | `gpt-oss-20b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : medium | 0,0 (estimé) | — | — |
 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : medium | 0,0 (estimé) | — | — |
@@ -452,14 +452,14 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `qwen-3-32b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,6 (estimé) | — | — |
 | `llama-3-1-8b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | — | — |
 | `mistral-nemo-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 0,0 (estimé) | — | — |
-| `nova-micro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 1,28 s | — |
-| `qwen3-coder-next-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 1,45 s | — |
+| `nova-micro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 1,29 s | — |
+| `qwen3-coder-next-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 1,51 s | — |
 | `nova-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 1,62 s | — |
-| `gpt-4o-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 2,23 s | — |
-| `gpt-4o-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 2,23 s | — |
+| `gpt-4o-fast-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 2,06 s | — |
+| `gpt-4o-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 2,06 s | — |
 | `nova-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 2,65 s | — |
-| `ling-3-0-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 7,84 s | — |
-| `gpt-5-1-codex-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 11,63 s | — |
+| `ling-3-0-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 7,89 s | — |
+| `gpt-5-1-codex-mini-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | 8,28 s | — |
 | `qwen2-5-coder-32b-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — | — | — |
 | `omniroute-cfp-qwen2-5-coder-32b` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — | — |
 | `mistral-small-3-1-24b-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | — | — | — |
@@ -543,19 +543,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash-Lite"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "membres" 0 --> 140
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111, 111]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-Lite"
-    x-axis "du 02/12/2026 au 17/12/2026, un point par jour" 1 --> 16
+    x-axis "du 02/12/2026 au 18/12/2026, un point par jour" 1 --> 17
     y-axis "indice d'intelligence" 0 --> 35
-    line [26.9, 27, 27, 27, 27, 27, 31, 31, 31, 31, 31, 31, 31, 31, 31, 2.43]
-    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 0]
+    line [26.9, 27, 27, 27, 27, 27, 31, 31, 31, 31, 31, 31, 31, 31, 31, 2.43, 2.43]
+    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 0, 0]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -569,23 +569,23 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Position de code | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 42,97 s | tête, appelée par l'alias |
-| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 47,0 | 13 % (estimé) | 180,25 s | — |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 21,48 s | — |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 39,93 s | tête, appelée par l'alias |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 19,62 s | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 29,7 (estimé) | 46 % | — | — |
-| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 21 % (estimé) | 36,50 s | — |
+| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 21 % (estimé) | 34,25 s | — |
+| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 35,5 (estimé) | 25 % (estimé) | — | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 30,8 (estimé) | 30 % (estimé) | — | — |
-| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 32 % (estimé) | 72,26 s | — |
+| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 32 % (estimé) | 64,17 s | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 20,1 (estimé) | 47 % (estimé) | — | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 132,50 s | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 100,94 s | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 13,6 (estimé) | 62 % (estimé) | — | — |
-| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 68 % | 104,79 s | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 104,79 s | — |
+| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 68 % | 90,37 s | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 90,37 s | — |
 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 11,6 (estimé) | 67 % (estimé) | — | — |
 | `glm-4-7-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | 11,6 (estimé) | 67 % (estimé) | — | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 15,86 s | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,69 s | — |
-| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,69 s | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 14,52 s | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,53 s | — |
+| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,53 s | — |
 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 8,8 (estimé) | 74 % (estimé) | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 4,3 (estimé) | 84 % | — | — |
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — | — | — | — |
@@ -602,19 +602,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "membres" 5 --> 30
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 23, 24, 27, 27, 27, 27, 27, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 26, 26, 26, 25, 25, 25]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 23, 24, 27, 27, 27, 27, 27, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 26, 26, 26, 25, 25, 25, 25]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code"
-    x-axis "du 02/12/2026 au 17/12/2026, un point par jour" 1 --> 16
+    x-axis "du 02/12/2026 au 18/12/2026, un point par jour" 1 --> 17
     y-axis "position de code (%)" 0 --> 70
-    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08]
-    line [42.42, 42.87, 42.87, 46.63, 46.63, 54.42, 47.08, 47.08, 47.08, 52.69, 52.92, 54.61, 54.61, 62.45, 62.45, 62.45]
+    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08]
+    line [42.42, 42.87, 42.87, 46.63, 46.63, 54.42, 47.08, 47.08, 47.08, 52.69, 52.92, 54.61, 54.61, 62.45, 62.45, 62.45, 62.45]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -628,20 +628,20 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 
 | Entrée | Fournisseur | Niveau | Indice | Position de code | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 42,97 s | tête, appelée par l'alias |
-| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 47,0 | 13 % (estimé) | 180,25 s | — |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 21,48 s | — |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 39,93 s | tête, appelée par l'alias |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 19,62 s | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 29,7 (estimé) | 46 % | — | — |
-| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 21 % (estimé) | 36,50 s | — |
-| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 32 % (estimé) | 72,26 s | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 132,50 s | — |
-| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 68 % | 104,79 s | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 104,79 s | — |
+| `step-5-preview-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 40,0 | 21 % (estimé) | 34,25 s | — |
+| `kimi-k3-1-pro-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 35,5 (estimé) | 25 % (estimé) | — | — |
+| `minimax-m3-1-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | 29,0 | 32 % (estimé) | 64,17 s | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 100,94 s | — |
+| `glm-5-3-flash-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | défaut : max | 28,0 | 68 % | 90,37 s | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 90,37 s | — |
 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 11,6 (estimé) | 67 % (estimé) | — | — |
 | `glm-4-7-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | 11,6 (estimé) | 67 % (estimé) | — | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 15,86 s | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,69 s | — |
-| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,69 s | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 14,52 s | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,53 s | — |
+| `qwen3-8-27b-groq` | ![Groq](https://img.shields.io/badge/Groq-F43E01) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,53 s | — |
 | `laguna-xs-2-1-nvidia` | ![NVIDIA](https://img.shields.io/badge/NVIDIA-76B900) | — | — | — | — | — |
 | `glm-4-5-flash-zai` | ![Z AI](https://img.shields.io/badge/Z%20AI-808080) | — | — | — | — | — |
 | `qwen3-coder-30b-synap` | ![Synap](https://img.shields.io/badge/Synap-050608) | — | — | — | — | — |
@@ -653,19 +653,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code-Agent"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "membres" 4 --> 22
-    line [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 17, 20, 20, 20, 20, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 17, 17, 17]
+    line [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 17, 20, 20, 20, 20, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 17, 17, 17, 17]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code-Agent"
-    x-axis "du 06/12/2026 au 17/12/2026, un point par jour" ["06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 06/12/2026 au 18/12/2026, un point par jour" ["06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12", "18/12"]
     y-axis "position de code (%)" 0 --> 70
-    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08]
-    line [46.16, 47.17, 47.08, 47.08, 47.08, 47.17, 47.17, 47.17, 47.17, 56.42, 57.18, 57.18]
+    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08]
+    line [46.16, 47.17, 47.08, 47.08, 47.08, 47.17, 47.17, 47.17, 47.17, 56.42, 57.18, 57.18, 57.18]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -690,19 +690,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-STT"
-    x-axis "du 22/11/2026 au 17/12/2026, un point par jour" 1 --> 26
+    x-axis "du 22/11/2026 au 18/12/2026, un point par jour" 1 --> 27
     y-axis "membres" 2 --> 7
-    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 5, 5, 5, 5, 5]
+    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 5, 5, 5, 5, 5, 5]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-STT"
-    x-axis "du 05/12/2026 au 17/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 05/12/2026 au 18/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12", "18/12"]
     y-axis "taux d'erreur de mots (%)" 0 --> 3
-    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.18, 2.18, 2.18, 2.18, 2.18, 2.18, 2.14]
-    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.39, 2.39, 2.39, 2.39, 2.39, 2.39, 2.34]
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.18, 2.18, 2.18, 2.18, 2.18, 2.18, 2.14, 2.14]
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.39, 2.39, 2.39, 2.39, 2.39, 2.39, 2.34, 2.34]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -714,8 +714,8 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 
 | Entrée | Fournisseur | Niveau | Elo | Remarque |
 | --- | --- | --- | --- | --- |
-| `gemini-3-8-flash-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 1287 | tête, appelée par l'alias |
-| `gemini-3-8-flash-lite-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 1269 | — |
+| `gemini-3-8-flash-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 1286 | tête, appelée par l'alias |
+| `gemini-3-8-flash-lite-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 1270 | — |
 | `gemini-2-5-flash-preview-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
 | `gemini-3-1-flash-tts-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — |
 
@@ -726,19 +726,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-TTS"
-    x-axis "du 22/11/2026 au 17/12/2026, un point par jour" 1 --> 26
+    x-axis "du 22/11/2026 au 18/12/2026, un point par jour" 1 --> 27
     y-axis "membres" 1 --> 5
-    line [2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+    line [2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-TTS"
-    x-axis "du 05/12/2026 au 17/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 05/12/2026 au 18/12/2026, un point par jour" ["05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12", "18/12"]
     y-axis "note Elo" 1274 --> 1290
-    line [1286, 1286, 1286, 1284, 1284, 1286, 1286, 1286, 1286, 1286, 1286, 1286, 1287]
-    line [1276.5, 1276.5, 1276.5, 1276, 1276.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1278]
+    line [1286, 1286, 1286, 1284, 1284, 1286, 1286, 1286, 1286, 1286, 1286, 1286, 1287, 1286]
+    line [1276.5, 1276.5, 1276.5, 1276, 1276.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1278, 1278]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -794,9 +794,9 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Decision"
-    x-axis "du 23/11/2026 au 17/12/2026, un point par jour" 1 --> 25
+    x-axis "du 23/11/2026 au 18/12/2026, un point par jour" 1 --> 26
     y-axis "membres" 0 --> 40
-    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 33, 32, 32, 36]
+    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 33, 32, 32, 36, 36]
 ```
 
 </details>
@@ -816,9 +816,9 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Extraction"
-    x-axis "du 23/11/2026 au 17/12/2026, un point par jour" 1 --> 25
+    x-axis "du 23/11/2026 au 18/12/2026, un point par jour" 1 --> 26
     y-axis "membres" 1 --> 3
-    line [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+    line [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
 ```
 
 </details>
@@ -848,9 +848,9 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Fiction"
-    x-axis "du 24/11/2026 au 17/12/2026, un point par jour" 1 --> 24
+    x-axis "du 24/11/2026 au 18/12/2026, un point par jour" 1 --> 25
     y-axis "membres" 2 --> 12
-    line [6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 11, 11, 11, 11, 11, 11]
+    line [6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 11, 11, 11, 11, 11, 11, 11]
 ```
 
 </details>
@@ -861,10 +861,10 @@ xychart-beta
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 62,0 | 32,98 s | tête, appelée par l'alias |
-| `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 48,0 | 17,77 s | — |
-| `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 41,0 | 10,92 s | — |
-| `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 25,0 | 10,60 s | — |
+| `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 62,0 | 28,97 s | tête, appelée par l'alias |
+| `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 48,0 | 14,99 s | — |
+| `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 41,0 | 9,67 s | — |
+| `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 25,0 | 9,72 s | — |
 
 <details>
 <summary>Évolution</summary>
@@ -873,19 +873,19 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Paid"
-    x-axis "du 26/11/2026 au 17/12/2026, un point par jour" 1 --> 22
+    x-axis "du 26/11/2026 au 18/12/2026, un point par jour" 1 --> 23
     y-axis "membres" 3 --> 5
-    line [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+    line [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Paid"
-    x-axis "du 02/12/2026 au 17/12/2026, un point par jour" 1 --> 16
+    x-axis "du 02/12/2026 au 18/12/2026, un point par jour" 1 --> 17
     y-axis "indice d'intelligence" 40 --> 65
-    line [61.9, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62]
-    line [44.9, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5]
+    line [61.9, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62]
+    line [44.9, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -915,9 +915,9 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Rerank"
-    x-axis "du 30/11/2026 au 17/12/2026, un point par jour" 1 --> 18
+    x-axis "du 30/11/2026 au 18/12/2026, un point par jour" 1 --> 19
     y-axis "membres" 2 --> 11
-    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
 ```
 
 </details>
@@ -929,30 +929,30 @@ xychart-beta
 | --- | --- | --- | --- | --- |
 | `mai-image-2-7-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1206 | tête, appelée par l'alias |
 | `kling-image-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1177 | — |
-| `mai-image-2-6-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1167 | — |
+| `mai-image-2-6-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1168 | — |
 | `mai-image-2-7-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1160 | — |
-| `mai-image-2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1122 | — |
-| `seedream-5-0-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1101 | — |
-| `seedream-4-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1029 | — |
+| `mai-image-2-6-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1124 | — |
+| `seedream-5-0-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1103 | — |
+| `seedream-4-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1031 | — |
 | `recraft-v4-1-utility-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1026 | — |
-| `flux-2-flex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1024 | — |
+| `flux-2-flex-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1025 | — |
 | `grok-imagine-image-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1022 | — |
 | `flux-2-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1019 | — |
 | `omniroute-aihorde-krea2-turbo-fp8` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 1018 | — |
-| `seedream-5-0-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1017 | — |
+| `seedream-5-0-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1016 | — |
 | `flux-2-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1001 | — |
-| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 978,4 (estimé) | — |
-| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 976,23 (estimé) | — |
-| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 947,68 (estimé) | — |
-| `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 947 | — |
-| `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 934 | — |
-| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 932,01 (estimé) | — |
+| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 979,61 (estimé) | — |
+| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 977,49 (estimé) | — |
+| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 949,66 (estimé) | — |
+| `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 949 | — |
+| `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 935 | — |
+| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 932,34 (estimé) | — |
 | `flux-2-klein-9b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 929 | — |
 | `flux-kontext-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 902,14 (estimé) | — |
 | `flux-2-klein-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 835 | — |
 | `recraft-v3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 815,68 (estimé) | — |
 | `flux-pro-1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 801,24 (estimé) | — |
-| `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 740 | — |
+| `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 743 | — |
 | `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `stable-diffusion-xl-base-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — |
 | `recraft-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
@@ -1076,22 +1076,22 @@ xychart-beta
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Image"
-    x-axis "du 03/12/2026 au 17/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 03/12/2026 au 18/12/2026, un point par jour" 1 --> 16
     y-axis "membres" 136 --> 145
-    line [137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 138, 138, 138, 144]
+    line [137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 138, 138, 138, 144, 144]
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image"
-    x-axis "du 03/12/2026 au 17/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 03/12/2026 au 18/12/2026, un point par jour" 1 --> 16
     y-axis "note Elo" 950 --> 1250
-    line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206]
-    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009]
+    line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206]
+    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009, 1008.5]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1103,7 +1103,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Elo | Remarque |
 | --- | --- | --- | --- | --- |
-| `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1074 | tête, appelée par l'alias |
+| `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1072 | tête, appelée par l'alias |
 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `flux-kontext-pro-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 
@@ -1111,22 +1111,22 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 <summary>Évolution</summary>
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Image-Edit"
-    x-axis "du 03/12/2026 au 17/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 03/12/2026 au 18/12/2026, un point par jour" 1 --> 16
     y-axis "membres" 2 --> 4
-    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image-Edit"
-    x-axis "du 03/12/2026 au 17/12/2026, un point par jour" ["03/12", "04/12", "05/12", "06/12", "07/12", "08/12", "09/12", "10/12", "11/12", "12/12", "13/12", "14/12", "15/12", "16/12", "17/12"]
+    x-axis "du 03/12/2026 au 18/12/2026, un point par jour" 1 --> 16
     y-axis "note Elo" 900 --> 1100
-    line [1076, 1076, 1076, 1076, 1076, 1076, 1075, 1075, 1075, 1075, 1075, 1075, 1074, 1074, 1074]
-    line [930, 930, 930, 930, 930, 931, 931, 931, 1075, 1075, 1075, 1075, 1074, 1074, 1074]
+    line [1076, 1076, 1076, 1076, 1076, 1076, 1075, 1075, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072]
+    line [930, 930, 930, 930, 930, 931, 931, 931, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1139,17 +1139,17 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 42,97 s | tête, appelée par l'alias |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 21,48 s | — |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 39,93 s | tête, appelée par l'alias |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 19,62 s | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 29,7 (estimé) | — | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 30,8 (estimé) | — | — |
-| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 74,23 s | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 104,79 s | — |
-| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 27,0 | 28,56 s | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 15,86 s | — |
-| `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 21,4 (estimé) | 7,61 s | — |
-| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 20,0 | 68,94 s | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 132,50 s | — |
+| `qwen3-8-flash-next-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 61,74 s | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 90,37 s | — |
+| `mimo-v2-6-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 27,0 | 26,95 s | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 14,52 s | — |
+| `gemini-3-flash-preview` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 21,4 (estimé) | 11,26 s | — |
+| `inkling-2-mini-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 20,0 | 72,78 s | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 100,94 s | — |
 | `Auto-Flash-private` | — | — | — | — | repli sur toute la cascade de ce routeur, sous son titre |
 
 <details>
@@ -1159,19 +1159,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Pro-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "membres" 8 --> 12
-    line [9, 11]
+    line [9, 11, 11]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Pro-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "indice d'intelligence" 25 --> 60
-    line [54, 54]
-    line [28, 28]
+    line [54, 54, 54]
+    line [28, 28, 28]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1184,10 +1184,10 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `gemini-3-5-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 12,0 | 4,76 s | tête, appelée par l'alias |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 4,69 s | — |
-| `gemini-3-1-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 6,0 | 5,29 s | — |
-| `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 6,0 | 11,12 s | — |
+| `gemini-3-5-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 12,0 | 4,85 s | tête, appelée par l'alias |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 4,53 s | — |
+| `gemini-3-1-flash-lite` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | défaut : minimal | 6,0 | 6,87 s | — |
+| `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 6,0 | 11,05 s | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 20,1 (estimé) | — | — |
 | `qwen4-35b-a3b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 19,6 (estimé) | — | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 13,6 (estimé) | — | — |
@@ -1209,19 +1209,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Flash-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "membres" 15 --> 22
-    line [21, 16]
+    line [21, 16, 16]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "indice d'intelligence" 0 --> 60
-    line [54, 20.08]
-    line [21.41, 6.02]
+    line [54, 20.08, 20.08]
+    line [21.41, 6.02, 6.02]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1234,8 +1234,8 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
-| `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,19 s | tête, appelée par l'alias |
-| `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,64 s | — |
+| `llama-4-scout-17b-16e-instruct-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,15 s | tête, appelée par l'alias |
+| `llama-3-3-70b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 0,0 (estimé) | 1,67 s | — |
 | `gpt-oss-20b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : medium | 0,0 (estimé) | — | — |
 | `gpt-oss-20b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 0,0 (estimé) | — | — |
 | `phi-4-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 0,0 (estimé) | — | — |
@@ -1259,19 +1259,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Flash-Lite-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "membres" 16 --> 24
-    line [23, 17]
+    line [23, 17, 17]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-Lite-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "indice d'intelligence" 0 --> 25
-    line [20, 0]
-    line [9, 0]
+    line [20, 0, 0]
+    line [9, 0, 0]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1284,17 +1284,17 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 
 | Entrée | Fournisseur | Niveau | Indice | Position de code | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 42,97 s | tête, appelée par l'alias |
-| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 21,48 s | — |
+| `gemini-4-hydrogen` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `xhigh` | 54,0 | 13 % | 39,93 s | tête, appelée par l'alias |
+| `gemini-3-8-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 31,0 | 18 % | 19,62 s | — |
 | `gemini-3-7-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | 29,7 (estimé) | 46 % | — | — |
 | `deepseek-v4-1-flash-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 30,8 (estimé) | 30 % (estimé) | — | — |
 | `qwen3-8-27b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 20,1 (estimé) | 47 % (estimé) | — | — |
-| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 132,50 s | — |
+| `qwen3-8-27b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | défaut : xhigh | 20,0 | 47 % (estimé) | 100,94 s | — |
 | `qwen3-5-397b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 13,6 (estimé) | 62 % (estimé) | — | — |
-| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 104,79 s | — |
+| `glm-5-3-flash-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | 28,0 | 68 % | 90,37 s | — |
 | `glm-4-7-flash-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 11,6 (estimé) | 67 % (estimé) | — | — |
-| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 15,86 s | — |
-| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,69 s | — |
+| `gemini-3-6-flash` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `high` | 25,4 (estimé) | 72 % | 14,52 s | — |
+| `qwen3-8-27b-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | défaut : non-reasoning | 10,0 | 71 % (estimé) | 4,53 s | — |
 | `qwen3-6-35b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 8,8 (estimé) | 74 % (estimé) | — | — |
 | `gpt-oss-120b-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | 4,3 (estimé) | 84 % | — | — |
 | `laguna-xs-2-1-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — | — | — |
@@ -1306,19 +1306,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Code-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "membres" 13 --> 15
-    line [14, 14]
+    line [14, 14, 14]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code-private"
-    x-axis "du 16/12/2026 au 17/12/2026, un point par jour" ["16/12", "17/12"]
+    x-axis "du 16/12/2026 au 18/12/2026, un point par jour" ["16/12", "17/12", "18/12"]
     y-axis "position de code (%)" 0 --> 70
-    line [12.79, 13.08]
-    line [62.45, 62.45]
+    line [12.79, 13.08, 13.08]
+    line [62.45, 62.45, 62.45]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -1342,9 +1342,9 @@ Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées à niveau fixé sans délai mesuré"
-    x-axis "du 24/11/2026 au 17/12/2026, un point par jour" 1 --> 24
+    x-axis "du 24/11/2026 au 18/12/2026, un point par jour" 1 --> 25
     y-axis "entrées" 0 --> 18
-    line [15, 15, 15, 15, 15, 5, 5, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    line [15, 15, 15, 15, 15, 5, 5, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 ```
 
 </details>
@@ -1389,9 +1389,9 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Fournisseurs"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "fournisseurs" 4 --> 24
-    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 22, 22, 22, 22, 22, 22]
+    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 22, 22, 22, 22, 22, 22, 22]
 ```
 
 </details>
@@ -1513,7 +1513,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (629 entrées)</summary>
+<summary>Le tableau des modèles (631 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1540,6 +1540,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-4-live` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-4-live-translate` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-transcribe-live-1-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
+| `gemini-live-1` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
+| `gemini-live-duplex-1` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-embedding-2` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | 100 | 30 000 | 1 000 |
 | `gemini-embedding-001-gemini` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `embedding` | `Embeddings`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-3-8-flash-tts` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `audio_speech` | `TTS`, `Private-Data` | `Auto-TTS` | — | — | — | 3 | 10 000 | 10 |
@@ -2156,16 +2158,16 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées de la liste des modèles"
-    x-axis "du 13/09/2026 au 17/12/2026, un point par jour" 1 --> 96
+    x-axis "du 13/09/2026 au 18/12/2026, un point par jour" 1 --> 97
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629, 631]
 ```
 
 </details>
 
 ### Les scores d'Artificial Analysis, d'Epoch AI et de LMArena
 
-Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-17, Epoch AI le 2026-12-17, LMArena le 2026-12-17, la voix d'Artificial Analysis le 2026-12-17. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
+Les chiffres sont ceux d'Artificial Analysis, d'Epoch AI et de LMArena : l'enregistrement et le niveau d'Artificial Analysis, le modèle d'Epoch AI et le nom au classement de LMArena sont ceux que dit `.github/LiteLLM_router_contracts.yaml` de l'entrée. La CI ne peut lire aucun de ces sites : la vérification quotidienne des modèles les lit et réécrit [`docs/catalog_scores.json`](catalog_scores.json) dans chaque pull request qu'elle ouvre. La CI tient ce fichier à sa forme (des nombres, et des entrées du modèle de configuration) et ce catalogue à ce fichier. Jours de lecture : Artificial Analysis le 2026-12-18, Epoch AI le 2026-12-18, LMArena le 2026-12-18, la voix d'Artificial Analysis le 2026-12-18. Un tiret veut dire qu'aucune source ne donne le chiffre : l'enregistrement est introuvable ou n'est pas celui du niveau où l'entrée est appelée, le modèle n'est pas à l'indice d'Epoch AI, ou moins de deux de ses benchmarks de code ont un score pour lui.
 
 - **Indice AA** : l'indice d'intelligence de l'enregistrement, plus haut est meilleur.
 - **Premier mot AA** : le temps moyen jusqu'au premier jeton de la réponse, en secondes, que le temps de réflexion compte.
@@ -2181,43 +2183,43 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 
 | Entrée | Enregistrement AA | Indice AA | Premier mot AA (s) | Modèle Epoch | ECI Epoch | Position de code Epoch (%) | Nom LMArena | Score LMArena | Taux d'erreur AA (%) | Elo AA |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 54 | 42,97 | `Gemini 4 Hydrogen` | 165,58 | 13,08 | `Gemini 4 Hydrogen (xHigh)` | 1506,83 | — | — |
-| `gemini-3-8-flash` | `gemini-3-8-flash-medium` (`high`) | 31 | 21,48 | `Gemini 3.8 Flash` | 158,55 | 18,23 | `Gemini 3.8 Flash (High)` | 1499,45 | — | — |
+| `gemini-4-hydrogen` | `gemini-4-hydrogen` (`xhigh`) | 54 | 39,93 | `Gemini 4 Hydrogen` | 165,58 | 13,08 | `Gemini 4 Hydrogen (xHigh)` | 1506,83 | — | — |
+| `gemini-3-8-flash` | `gemini-3-8-flash-medium` (`high`) | 31 | 19,62 | `Gemini 3.8 Flash` | 158,55 | 18,23 | `Gemini 3.8 Flash (High)` | 1499,45 | — | — |
 | `gemini-3-7-flash` | `gemini-3-7-flash` | — | — | `Gemini 3.7 Flash` | 158,11 | 46,3 | — | — | — | — |
-| `gemini-3-6-flash` | `gemini-3-6-flash` (`high`) | — | 15,86 | `Gemini 3.6 Flash` | 155,09 | 71,86 | `Gemini 3.6 Flash (High)` | 1479,18 | — | — |
-| `gemini-3-5-flash-lite` | `gemini-3-5-flash-lite` (`minimal`) | 12 | 4,76 | `Gemini 3.5 Flash-Lite` | 145,48 | — | `Gemini 3.5 Flash-Lite` | 1434,83 | — | — |
-| `gemini-3-1-flash-lite` | `gemini-3-1-flash-lite-preview` (`minimal`) | 6 | 5,29 | `Gemini 3.1 Flash-Lite` | 144,65 | — | `Gemini 3.1 Flash-Lite Preview` | 1416,04 | — | — |
-| `gemini-3-flash-preview` | `gemini-3-flash-reasoning` (`reasoning`) | — | 7,61 | `Gemini 3 Flash` | 152,29 | 28,19 | `Gemini 3 Flash` | 1466,04 | — | — |
+| `gemini-3-6-flash` | `gemini-3-6-flash` (`high`) | — | 14,52 | `Gemini 3.6 Flash` | 155,09 | 71,86 | `Gemini 3.6 Flash (High)` | 1479,18 | — | — |
+| `gemini-3-5-flash-lite` | `gemini-3-5-flash-lite` (`minimal`) | 12 | 4,85 | `Gemini 3.5 Flash-Lite` | 145,48 | — | `Gemini 3.5 Flash-Lite` | 1434,83 | — | — |
+| `gemini-3-1-flash-lite` | `gemini-3-1-flash-lite-preview` (`minimal`) | 6 | 6,87 | `Gemini 3.1 Flash-Lite` | 144,65 | — | `Gemini 3.1 Flash-Lite Preview` | 1416,04 | — | — |
+| `gemini-3-flash-preview` | `gemini-3-flash-reasoning` (`reasoning`) | — | 11,26 | `Gemini 3 Flash` | 152,29 | 28,19 | `Gemini 3 Flash` | 1466,04 | — | — |
 | `gemma-4-31b-gemini` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 146,47 | — | `Gemma 4 31B` | 1443,07 | — | — |
 | `gemma-4-26b-gemini` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
-| `gemini-3-8-flash-tts` | — | — | — | — | — | — | — | — | — | 1287 |
-| `gemini-3-8-flash-lite-tts` | — | — | — | — | — | — | — | — | — | 1269 |
+| `gemini-3-8-flash-tts` | — | — | — | — | — | — | — | — | — | 1286 |
+| `gemini-3-8-flash-lite-tts` | — | — | — | — | — | — | — | — | — | 1270 |
 | `gemini-3-5-transcribe` | — | — | — | — | — | — | — | — | 2,54 | — |
 | `gemini-transcribe-1-gemini` | — | — | — | — | — | — | — | — | 2,14 | — |
 | `gpt-oss-120b-groq` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,29 | 84,23 | `gpt-oss-120b` | 1365,49 | — | — |
 | `gpt-oss-20b-groq` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 135,13 | 89,74 | `gpt-oss-20b` | 1287,51 | — | — |
-| `qwen3-8-27b-groq` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,69 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
-| `nemotron-ultra-free` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,41 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
+| `qwen3-8-27b-groq` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,53 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
+| `nemotron-ultra-free` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,04 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
 | `nemotron-reasoning-free` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-free` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-free` | `nemotron-3-5-super-vl` | 14 | 12,21 | — | — | — | — | — | — | — |
+| `nemotron-lightning-free` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-free` | `nemotron-3-5-super-vl` | 14 | 10,25 | — | — | — | — | — | — | — |
 | `gemma-4-31b-free` | `gemma-4-31b` | — | — | `Gemma 4 31B IT` | 146,47 | — | `Gemma 4 31B` | 1443,07 | — | — |
 | `gemma-4-26b-free` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
-| `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 10,3 | — | — | — | — | — | — | — |
+| `lfm-3-1-7b-free` | `lfm3-1-7b` | 6 | 9,8 | — | — | — | — | — | — | — |
 | `glm-5-3-free` | — | — | — | `GLM-5.3` | 156,97 | — | — | — | — | — |
 | `gpt-oss-120b-cloudflare` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,29 | 84,23 | `gpt-oss-120b` | 1365,49 | — | — |
 | `gpt-oss-20b-cloudflare` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 135,13 | 89,74 | `gpt-oss-20b` | 1287,51 | — | — |
 | `gemma-4-26b-cloudflare` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
-| `llama-3-3-70b-cloudflare` | `llama-3-3-instruct-70b` | — | 1,64 | `Llama 3.3 70B` | 126,27 | — | `Llama 3.3 70B Instruct` | 1274,38 | — | — |
+| `llama-3-3-70b-cloudflare` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,27 | — | `Llama 3.3 70B Instruct` | 1274,38 | — | — |
 | `glm-4-7-flash-cloudflare` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,94 | — | — |
-| `llama-4-scout-17b-16e-instruct-cloudflare` | `llama-4-scout` | — | 1,19 | `Llama 4 Scout` | 127,82 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,09 | — | — |
-| `qwen3-8-27b-cloudflare` | `qwen3-8-27b` (`xhigh`) | 20 | 132,5 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
+| `llama-4-scout-17b-16e-instruct-cloudflare` | `llama-4-scout` | — | 1,15 | `Llama 4 Scout` | 127,82 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,09 | — | — |
+| `qwen3-8-27b-cloudflare` | `qwen3-8-27b` (`xhigh`) | 20 | 100,94 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
 | `glm-4-7-flash-zai` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,94 | — | — |
-| `nemotron-ultra-kilo` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,41 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
+| `nemotron-ultra-kilo` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,04 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
 | `nemotron-reasoning-kilo` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 12,21 | — | — | — | — | — | — | — |
-| `solar-mini-4-5-kilo` | `solar-mini-4-5` | 24 | 26,19 | — | — | — | — | — | — | — |
+| `nemotron-lightning-kilo` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-kilo` | `nemotron-3-5-super-vl` | 14 | 10,25 | — | — | — | — | — | — | — |
+| `solar-mini-4-5-kilo` | `solar-mini-4-5` | 24 | 24,69 | — | — | — | — | — | — | — |
 | `glm-5-3-kilo` | — | — | — | `GLM-5.3` | 156,97 | — | — | — | — | — |
 | `deepseek-v4-1-flash-ovh` | `deepseek-v4-1-flash-1017-high` | — | — | `DeepSeek V4.1 Flash 1017` | 158,89 | — | — | — | — | — |
 | `qwen3-5-397b-ovh` | — | — | — | `Qwen3.5 397B-A17B` | 147,89 | — | `Qwen3.5-397B-A17B` | 1437,52 | — | — |
@@ -2228,111 +2230,111 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `gpt-oss-20b-ovh` | `gpt-oss-20b` | — | — | `gpt-oss-20b` | 135,13 | 89,74 | `gpt-oss-20b` | 1287,51 | — | — |
 | `gemma-4-26b-ovh` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
 | `qwen3-5-9b-ovh` | — | — | — | `Qwen3.5-9B` | 139,63 | — | — | — | — | — |
-| `nemotron-ultra-requesty` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,41 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
+| `nemotron-ultra-requesty` | `nvidia-nemotron-3-ultra-550b-a55b` (`reasoning`) | 12 | 5,04 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
 | `nemotron-reasoning-requesty` | `nemotron-3-nano-omni-30b-a3b` (`max`) | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
-| `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | 4 | 20,73 | `Gemma 4 31B IT` | 146,47 | — | — | — | — | — |
-| `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | 47 | 180,25 | `Kimi K3.1 Pro` | 160,9 | — | — | — | — | — |
-| `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 5,41 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
+| `nemotron-lightning-requesty` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
+| `gemma-4-31b-requesty` | `gemma-4-31b` (`reasoning`) | 4 | 20,47 | `Gemma 4 31B IT` | 146,47 | — | — | — | — | — |
+| `kimi-k3-1-pro-nvidia` | `kimi-k3-1-pro` | — | — | `Kimi K3.1 Pro` | 160,9 | — | — | — | — | — |
+| `nemotron-ultra-nvidia` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 5,04 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
 | `nemotron-reasoning-nvidia` | `nemotron-3-nano-omni-30b-a3b` | — | — | — | — | — | — | — | — | — |
-| `nemotron-lightning-nvidia` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
-| `nemotron-super-vl-nvidia` | `nemotron-3-5-super-vl` | 14 | 12,21 | — | — | — | — | — | — | — |
-| `glm-5-3-flash-nvidia` | `glm-5-3-flash` (`max`) | 28 | 104,79 | `GLM-5.3-Flash` | 153,64 | 68,38 | `GLM-5.3-Flash` | 1470,06 | — | — |
-| `minimax-m3-1-flash-nvidia` | `minimax-m3-1-flash` | 29 | 72,26 | — | — | — | — | — | — | — |
-| `step-5-preview-nvidia` | `step-5` | 40 | 36,5 | — | — | — | `Step 5 Preview` | 1442,91 | — | — |
-| `gemma-3-12b-nvidia` | `gemma-3-12b` | — | 1,73 | — | — | — | `Gemma 3 12B IT` | 1334,25 | — | — |
-| `gemma-3-4b-nvidia` | `gemma-3-4b` | — | 1,49 | — | — | — | `Gemma 3 4B IT` | 1290,83 | — | — |
-| `inkling-2-small-nvidia` | `inkling-2-small` | 31 | 32,93 | — | — | — | `Inkling 2 Small` | 1402,44 | — | — |
-| `inkling-2-mini-nvidia` | `inkling-2-mini` | 20 | 68,94 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
-| `qwen3-8-27b-axforge` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,69 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
-| `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | 28 | 74,23 | — | — | — | — | — | — | — |
-| `glm-5-3-flash-axforge` | `glm-5-3-flash` | 28 | 104,79 | `GLM-5.3-Flash` | 153,64 | 68,38 | `GLM-5.3-Flash` | 1470,06 | — | — |
-| `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | 27 | 28,56 | — | — | — | `MiMo-V2.6-Flash` | 1451,14 | — | — |
+| `nemotron-lightning-nvidia` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
+| `nemotron-super-vl-nvidia` | `nemotron-3-5-super-vl` | 14 | 10,25 | — | — | — | — | — | — | — |
+| `glm-5-3-flash-nvidia` | `glm-5-3-flash` (`max`) | 28 | 90,37 | `GLM-5.3-Flash` | 153,64 | 68,38 | `GLM-5.3-Flash` | 1470,06 | — | — |
+| `minimax-m3-1-flash-nvidia` | `minimax-m3-1-flash` | 29 | 64,17 | — | — | — | — | — | — | — |
+| `step-5-preview-nvidia` | `step-5` | 40 | 34,25 | — | — | — | `Step 5 Preview` | 1442,91 | — | — |
+| `gemma-3-12b-nvidia` | `gemma-3-12b` | — | 1,78 | — | — | — | `Gemma 3 12B IT` | 1334,25 | — | — |
+| `gemma-3-4b-nvidia` | `gemma-3-4b` | — | 1,43 | — | — | — | `Gemma 3 4B IT` | 1290,83 | — | — |
+| `inkling-2-small-nvidia` | `inkling-2-small` | 31 | 32,23 | — | — | — | `Inkling 2 Small` | 1402,44 | — | — |
+| `inkling-2-mini-nvidia` | `inkling-2-mini` | 20 | 72,78 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
+| `qwen3-8-27b-axforge` | `qwen3-8-27b-non-reasoning` (`non-reasoning`) | 10 | 4,53 | `Qwen 3.8 27B` | 151,49 | — | `Qwen3.8-27B` | — | — | — |
+| `qwen3-8-flash-next-axforge` | `qwen3-8-flash-next` | 28 | 61,74 | — | — | — | — | — | — | — |
+| `glm-5-3-flash-axforge` | `glm-5-3-flash` | 28 | 90,37 | `GLM-5.3-Flash` | 153,64 | 68,38 | `GLM-5.3-Flash` | 1470,06 | — | — |
+| `mimo-v2-6-flash-axforge` | `mimo-v2-6-flash` | 27 | 26,95 | — | — | — | `MiMo-V2.6-Flash` | 1451,14 | — | — |
 | `gemma-4-26b-a4b-axforge` | — | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
-| `inkling-2-mini-axforge` | `inkling-2-mini` | 20 | 68,94 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
-| `nemotron-3-5-lightning-axforge` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
+| `inkling-2-mini-axforge` | `inkling-2-mini` | 20 | 72,78 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
+| `nemotron-3-5-lightning-axforge` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
 | `phi-4-axforge` | — | — | — | `Phi-4` | 129,36 | — | `Phi-4` | 1216,76 | — | — |
 | `qwen4-35b-a3b-axforge` | — | — | — | `Qwen4-35B-A3B` | 151,21 | — | — | — | — | — |
-| `nemotron-lightning-bazaarlink` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
+| `nemotron-lightning-bazaarlink` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
 | `glm-4-7-flash-meganova` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,94 | — | — |
 | `faster-whisper-large-v3-meganova` | — | — | — | — | — | — | — | — | — | — |
-| `muse-spark-open-vercel` | `muse-spark-open` | 25 | 10,76 | `Muse Spark Open` | 155,56 | — | — | — | — | — |
-| `inkling-2-small-vercel` | `inkling-2-small` | 31 | 32,93 | — | — | — | `Inkling 2 Small` | 1402,44 | — | — |
-| `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 27 | 28,56 | — | — | — | `MiMo-V2.6-Flash` | 1451,14 | — | — |
+| `muse-spark-open-vercel` | `muse-spark-open` | 25 | 10,8 | `Muse Spark Open` | 155,56 | — | — | — | — | — |
+| `inkling-2-small-vercel` | `inkling-2-small` | 31 | 32,23 | — | — | — | `Inkling 2 Small` | 1402,44 | — | — |
+| `mimo-v2-6-flash-vercel` | `mimo-v2-6-flash` | 27 | 26,95 | — | — | — | `MiMo-V2.6-Flash` | 1451,14 | — | — |
 | `ling-3-1-flash-1019-vercel` | `ling-3-1-flash` | 30 | — | — | — | — | — | — | — | — |
 | `inkling-vercel` | `inkling` | — | — | `Inkling` | 148,46 | — | `Inkling` | 1442,77 | — | — |
 | `gpt-5-2-vercel` | `gpt-5-2` | — | — | `GPT-5.2` | 154,48 | 32,89 | `GPT-5.2` | 1412,06 | — | — |
 | `gpt-5-mini-vercel` | `gpt-5-mini` | — | — | `GPT-5 mini` | 146,14 | 65,52 | — | — | — | — |
 | `gpt-5-4-nano-vercel` | `gpt-5-4-nano` | — | — | `GPT-5.4 Nano` | 146,54 | — | — | — | — | — |
 | `o4-mini-vercel` | `o4-mini` | — | — | `o4-mini` | 145,3 | — | — | — | — | — |
-| `qwen3-6-plus-vercel` | `qwen3-6-plus` | — | 53,07 | `Qwen 3.6 Plus` | 148,92 | 81,7 | `Qwen3.6-Plus` | 1436,3 | — | — |
+| `qwen3-6-plus-vercel` | `qwen3-6-plus` | — | 65,16 | `Qwen 3.6 Plus` | 148,92 | 81,7 | `Qwen3.6-Plus` | 1436,3 | — | — |
 | `qwen3-5-plus-vercel` | — | — | — | `Qwen 3.5 Plus (hosted 397B-A17B)` | 147,32 | — | — | — | — | — |
 | `qwen3-5-flash-vercel` | — | — | — | `Qwen 3.5 Flash (hosted 35B-A3B)` | 143,96 | — | — | — | — | — |
 | `qwen3-6-35b-vercel` | — | — | — | `Qwen 3.6 35B-A3B` | 144,23 | — | — | — | — | — |
 | `deepseek-v3-2-thinking-vercel` | `deepseek-v3-2-reasoning` | — | — | `DeepSeek-V3.2` | 146,25 | — | `DeepSeek-V3.2 (Thinking)` | 1420,08 | — | — |
 | `deepseek-v3-1-vercel` | `deepseek-v3-1-reasoning` | — | — | `DeepSeek-V3.1` | 140,9 | — | `DeepSeek-V3.1` | 1419,88 | — | — |
-| `kimi-k2-7-code-vercel` | `kimi-k2-7-code` | — | 22,11 | `Kimi K2.7 Code` | 151,18 | 74,12 | — | — | — | — |
-| `kimi-k2-vercel` | `kimi-k2` | — | 71,86 | `Kimi K2 (Jul 2025)` | 141,19 | — | — | — | — | — |
+| `kimi-k2-7-code-vercel` | `kimi-k2-7-code` | — | 21,15 | `Kimi K2.7 Code` | 151,18 | 74,12 | — | — | — | — |
+| `kimi-k2-vercel` | `kimi-k2` | — | 59,15 | `Kimi K2 (Jul 2025)` | 141,19 | — | — | — | — | — |
 | `glm-4-7-vercel` | `glm-4-7` | — | — | `GLM-4.7` | 143,42 | 77,24 | `GLM-4.7` | 1435,63 | — | — |
-| `mistral-medium-3-5-vercel` | `mistral-medium-3-5` | 5 | 26,36 | `Mistral Medium 3.5` | 140,27 | — | `Mistral Medium 3.5` | 1420,66 | — | — |
+| `mistral-medium-3-5-vercel` | `mistral-medium-3-5` | 5 | 27,16 | `Mistral Medium 3.5` | 140,27 | — | `Mistral Medium 3.5` | 1420,66 | — | — |
 | `gemini-2-5-flash-vercel` | `gemini-2-5-flash-reasoning` | — | — | `Gemini 2.5 Flash (Jun 2025)` | 140,86 | 83,13 | `Gemini 2.5 Flash` | 1416,8 | — | — |
 | `gpt-oss-120b-vercel` | `gpt-oss-120b` | — | — | `gpt-oss-120b` | 140,29 | 84,23 | `gpt-oss-120b` | 1365,49 | — | — |
 | `gpt-oss-20b-vercel` | `gpt-oss-20b` | — | — | `gpt-oss-20b` | 135,13 | 89,74 | `gpt-oss-20b` | 1287,51 | — | — |
 | `gemini-2-5-flash-lite-vercel` | `gemini-2-5-flash-lite` | — | — | `Gemini 2.5 Flash-Lite (Jun 2025)` | 133,15 | — | — | — | — | — |
 | `gemma-4-26b-vercel` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | `Gemma 4 26B A4B` | 1434,54 | — | — |
-| `nemotron-ultra-vercel` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 5,41 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
-| `nemotron-super-vl-vercel` | `nemotron-3-5-super-vl` | 14 | 12,21 | — | — | — | — | — | — | — |
-| `nemotron-lightning-vercel` | `nemotron-3-5-lightning` | 6 | 11,12 | — | — | — | — | — | — | — |
-| `minimax-m3-1-flash-vercel` | `minimax-m3-1-flash` | 29 | 72,26 | — | — | — | — | — | — | — |
-| `llama-4-scout-vercel` | `llama-4-scout` | — | 1,19 | `Llama 4 Scout` | 127,82 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,09 | — | — |
-| `llama-3-3-70b-vercel` | `llama-3-3-instruct-70b` | — | 1,64 | `Llama 3.3 70B` | 126,27 | — | `Llama 3.3 70B Instruct` | 1274,38 | — | — |
+| `nemotron-ultra-vercel` | `nvidia-nemotron-3-ultra-550b-a55b` | 12 | 5,04 | `Nemotron 3 Ultra` | 147,32 | — | — | — | — | — |
+| `nemotron-super-vl-vercel` | `nemotron-3-5-super-vl` | 14 | 10,25 | — | — | — | — | — | — | — |
+| `nemotron-lightning-vercel` | `nemotron-3-5-lightning` | 6 | 11,05 | — | — | — | — | — | — | — |
+| `minimax-m3-1-flash-vercel` | `minimax-m3-1-flash` | 29 | 64,17 | — | — | — | — | — | — | — |
+| `llama-4-scout-vercel` | `llama-4-scout` | — | 1,15 | `Llama 4 Scout` | 127,82 | — | `Llama 4 Scout 17B 16E Instruct` | 1279,09 | — | — |
+| `llama-3-3-70b-vercel` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,27 | — | `Llama 3.3 70B Instruct` | 1274,38 | — | — |
 | `qwen-3-14b-vercel` | — | — | — | `Qwen3-14B` | 136,28 | — | — | — | — | — |
 | `qwen-3-30b-vercel` | — | — | — | `Qwen3-30B-A3B` | 134,45 | — | `Qwen3-30B-A3B` | 1316,73 | — | — |
 | `qwen-3-32b-vercel` | — | — | — | `Qwen3-32B` | 137,02 | — | `Qwen3-32B` | 1340,11 | — | — |
-| `qwen3-coder-next-vercel` | `qwen3-coder-next` | — | 1,45 | — | — | — | — | — | — | — |
-| `qwen3-next-80b-a3b-instruct-vercel` | `qwen3-next-80b-a3b-instruct` | — | 1,05 | — | — | — | `Qwen3-Next-80B-A3B-Instruct` | 1417,3 | — | — |
+| `qwen3-coder-next-vercel` | `qwen3-coder-next` | — | 1,51 | — | — | — | — | — | — | — |
+| `qwen3-next-80b-a3b-instruct-vercel` | `qwen3-next-80b-a3b-instruct` | — | 0,98 | — | — | — | `Qwen3-Next-80B-A3B-Instruct` | 1417,3 | — | — |
 | `qwen3-6-27b-vercel` | `qwen3-6-27b` | — | — | `Qwen3.6 27B` | 146,85 | — | — | — | — | — |
 | `nova-lite-vercel` | `nova-lite` | — | 1,62 | — | — | — | — | — | — | — |
-| `nova-micro-vercel` | `nova-micro` | — | 1,28 | — | — | — | — | — | — | — |
+| `nova-micro-vercel` | `nova-micro` | — | 1,29 | — | — | — | — | — | — | — |
 | `nova-pro-vercel` | `nova-pro` | — | 2,65 | — | — | — | — | — | — | — |
-| `command-a-vercel` | `command-a` | — | 6 | — | — | — | `Command A (03-2025)` | 1331,07 | — | — |
-| `deepseek-r1-vercel` | `deepseek-r1-0120` | — | 11,35 | `DeepSeek-R1` | 138,63 | — | `DeepSeek-R1` | 1372,74 | — | — |
-| `ling-3-0-flash-vercel` | `ling-3-0-flash` | — | 7,84 | — | — | — | — | — | — | — |
+| `command-a-vercel` | `command-a` | — | 5,38 | — | — | — | `Command A (03-2025)` | 1331,07 | — | — |
+| `deepseek-r1-vercel` | `deepseek-r1-0120` | — | 11,36 | `DeepSeek-R1` | 138,63 | — | `DeepSeek-R1` | 1372,74 | — | — |
+| `ling-3-0-flash-vercel` | `ling-3-0-flash` | — | 7,89 | — | — | — | — | — | — | — |
 | `ling-3-0-flash-fin-vercel` | `ling-3-0-flash-fin` | — | — | — | — | — | — | — | — | — |
 | `ling-3-0-flash-vl-vercel` | `ling-3-0-flash-vl` | — | — | — | — | — | — | — | — | — |
 | `llama-3-1-8b-vercel` | — | — | — | `Llama 3.1-8B` | 111,07 | — | `Llama 3.1 8B Instruct` | 1186,66 | — | — |
-| `llama-4-maverick-vercel` | `llama-4-maverick` | — | 1,07 | `Llama 4 Maverick` | 132,33 | — | `Llama 4 Maverick 17B 128E Instruct` | 1287,41 | — | — |
+| `llama-4-maverick-vercel` | `llama-4-maverick` | — | 1,08 | `Llama 4 Maverick` | 132,33 | — | `Llama 4 Maverick 17B 128E Instruct` | 1287,41 | — | — |
 | `muse-ember-vercel` | `muse-ember` | — | — | `Muse Ember` | 158,16 | — | — | — | — | — |
-| `minimax-m2-5-vercel` | `minimax-m2-5` | — | 20,04 | — | — | — | `MiniMax-M2.5` | 1359,31 | — | — |
+| `minimax-m2-5-vercel` | `minimax-m2-5` | — | 18,48 | — | — | — | `MiniMax-M2.5` | 1359,31 | — | — |
 | `minimax-m2-7-vercel` | `minimax-m2-7` | — | — | — | — | — | `MiniMax-M2.7` | 1404,53 | — | — |
-| `mistral-large-3-vercel` | `mistral-large-3` | — | 3,46 | — | — | — | `Mistral Large 3` | 1428,6 | — | — |
+| `mistral-large-3-vercel` | `mistral-large-3` | — | 3,15 | — | — | — | `Mistral Large 3` | 1428,6 | — | — |
 | `mistral-nemo-vercel` | — | — | — | `Mistral NeMo` | 113,98 | — | — | — | — | — |
-| `gpt-4-1-vercel` | `gpt-4-1` | — | 1,96 | `GPT-4.1` | 136,21 | — | — | — | — | — |
-| `gpt-4-1-fast-vercel` | `gpt-4-1` | — | 1,96 | `GPT-4.1` | 136,21 | — | — | — | — | — |
-| `gpt-4-1-mini-vercel` | `gpt-4-1-mini` | — | 1,81 | `GPT-4.1 mini` | 134,46 | — | `GPT-4.1 mini (2025-04-14)` | 1340,56 | — | — |
-| `gpt-4-1-mini-fast-vercel` | `gpt-4-1-mini` | — | 1,81 | `GPT-4.1 mini` | 134,46 | — | — | — | — | — |
+| `gpt-4-1-vercel` | `gpt-4-1` | — | 1,82 | `GPT-4.1` | 136,21 | — | — | — | — | — |
+| `gpt-4-1-fast-vercel` | `gpt-4-1` | — | 1,82 | `GPT-4.1` | 136,21 | — | — | — | — | — |
+| `gpt-4-1-mini-vercel` | `gpt-4-1-mini` | — | 1,76 | `GPT-4.1 mini` | 134,46 | — | `GPT-4.1 mini (2025-04-14)` | 1340,56 | — | — |
+| `gpt-4-1-mini-fast-vercel` | `gpt-4-1-mini` | — | 1,76 | `GPT-4.1 mini` | 134,46 | — | — | — | — | — |
 | `gpt-4-1-nano-vercel` | `gpt-4-1-nano` | — | 0,93 | `GPT-4.1 nano` | 127,07 | — | `GPT-4.1 nano (2025-04-14)` | 1284,83 | — | — |
-| `gpt-4o-vercel` | `gpt-4o` | — | 2,23 | — | — | — | — | — | — | — |
-| `gpt-4o-fast-vercel` | `gpt-4o` | — | 2,23 | — | — | — | — | — | — | — |
-| `gpt-4o-mini-vercel` | `gpt-4o-mini` | — | 1,73 | `GPT-4o mini` | 123,98 | — | `GPT-4o mini (2024-07-18)` | 1286,45 | — | — |
-| `gpt-4o-mini-fast-vercel` | `gpt-4o-mini` | — | 1,73 | `GPT-4o mini` | 123,98 | — | — | — | — | — |
+| `gpt-4o-vercel` | `gpt-4o` | — | 2,06 | — | — | — | — | — | — | — |
+| `gpt-4o-fast-vercel` | `gpt-4o` | — | 2,06 | — | — | — | — | — | — | — |
+| `gpt-4o-mini-vercel` | `gpt-4o-mini` | — | 1,84 | `GPT-4o mini` | 123,98 | — | `GPT-4o mini (2024-07-18)` | 1286,45 | — | — |
+| `gpt-4o-mini-fast-vercel` | `gpt-4o-mini` | — | 1,84 | `GPT-4o mini` | 123,98 | — | — | — | — | — |
 | `gpt-5-nano-vercel` | `gpt-5-nano` | — | — | `GPT-5 nano` | 139,32 | — | — | — | — | — |
-| `gpt-5-1-codex-vercel` | `gpt-5-1-codex` | — | 25,12 | — | — | — | — | — | — | — |
-| `gpt-5-1-codex-mini-vercel` | `gpt-5-1-codex-mini` | — | 11,63 | — | — | — | — | — | — | — |
+| `gpt-5-1-codex-vercel` | `gpt-5-1-codex` | — | 21,47 | — | — | — | — | — | — | — |
+| `gpt-5-1-codex-mini-vercel` | `gpt-5-1-codex-mini` | — | 8,28 | — | — | — | — | — | — | — |
 | `gpt-5-1-thinking-vercel` | — | — | — | `GPT-5.1` | 150,93 | — | — | — | — | — |
 | `gpt-5-1-thinking-fast-vercel` | — | — | — | `GPT-5.1` | 150,93 | — | — | — | — | — |
 | `gpt-5-2-fast-vercel` | `gpt-5-2` | — | — | `GPT-5.2` | 154,48 | — | — | — | — | — |
 | `sonar-vercel` | `sonar` | — | — | — | — | — | — | — | — | — |
-| `step-3-7-flash-vercel` | `step-3-7-flash` | — | 18,19 | — | — | — | — | — | — | — |
-| `hy3-vercel` | `hy3` | — | 39,19 | — | — | — | — | — | — | — |
-| `glm-4-5-air-vercel` | `glm-4-5-air` | — | 14,96 | — | — | — | `GLM-4.5-Air` | 1383,67 | — | — |
+| `step-3-7-flash-vercel` | `step-3-7-flash` | — | 18 | — | — | — | — | — | — | — |
+| `hy3-vercel` | `hy3` | — | 38,37 | — | — | — | — | — | — | — |
+| `glm-4-5-air-vercel` | `glm-4-5-air` | — | 16,11 | — | — | — | `GLM-4.5-Air` | 1383,67 | — | — |
 | `glm-4-5v-vercel` | `glm-4-5v` | — | — | — | — | — | `GLM-4.5V` | 1332,48 | — | — |
 | `glm-4-7-flash-vercel` | `glm-4-7-flash` | — | — | — | — | — | `GLM-4.7-Flash` | 1350,94 | — | — |
 | `glm-5v-turbo-vercel` | `glm-5v-turbo` | — | — | — | — | — | — | — | — | — |
 | `mistral-small-vercel` | `mistral-small-4` | — | — | — | — | — | — | — | — | — |
-| `inkling-2-mini-vercel` | `inkling-2-mini` | 20 | 68,94 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
+| `inkling-2-mini-vercel` | `inkling-2-mini` | 20 | 72,78 | `Inkling 2 Mini` | 151,55 | — | `Inkling 2 Mini` | 1343,88 | — | — |
 | `qwen4-35b-a3b-vercel` | — | — | — | `Qwen4-35B-A3B` | 151,21 | — | — | — | — | — |
-| `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,5 | — | 1024 |
+| `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,5 | — | 1025 |
 | `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | 1030,02 | — | 835 |
 | `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | 1070,2 | — | 929 |
 | `flux-2-max-vercel` | — | — | — | — | — | — | `FLUX.2 [max]` | 1161,01 | — | 1019 |
@@ -2342,36 +2344,36 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `flux-pro-1-1-vercel` | — | — | — | — | — | — | `FLUX1.1 [pro]` | 1015,59 | — | — |
 | `flux-pro-1-1-ultra-vercel` | — | — | — | — | — | — | — | — | — | — |
 | `seedream-4-0-vercel` | — | — | — | — | — | — | `Seedream 4.0 (fal)` | 1115,74 | — | — |
-| `seedream-4-5-vercel` | — | — | — | — | — | — | `Seedream 4.5` | 1147,57 | — | 1029 |
-| `seedream-5-0-lite-vercel` | — | — | — | — | — | — | `Seedream 5.0 Lite` | 1142,12 | — | 1017 |
-| `seedream-5-0-pro-vercel` | — | — | — | — | — | — | `Seedream 5.0 Pro` | 1246,74 | — | 1101 |
-| `mai-image-2-6-vercel` | — | — | — | — | — | — | `MAI-Image-2.6` | 1328,73 | — | 1167 |
-| `mai-image-2-6-flash-vercel` | — | — | — | — | — | — | — | — | — | 1122 |
+| `seedream-4-5-vercel` | — | — | — | — | — | — | `Seedream 4.5` | 1147,57 | — | 1031 |
+| `seedream-5-0-lite-vercel` | — | — | — | — | — | — | `Seedream 5.0 Lite` | 1142,12 | — | 1016 |
+| `seedream-5-0-pro-vercel` | — | — | — | — | — | — | `Seedream 5.0 Pro` | 1246,74 | — | 1103 |
+| `mai-image-2-6-vercel` | — | — | — | — | — | — | `MAI-Image-2.6` | 1328,73 | — | 1168 |
+| `mai-image-2-6-flash-vercel` | — | — | — | — | — | — | — | — | — | 1124 |
 | `mai-image-2-7-vercel` | — | — | — | — | — | — | `MAI-Image-2.7` | 1377,54 | — | 1206 |
 | `mai-image-2-7-flash-vercel` | — | — | — | — | — | — | — | — | — | 1160 |
 | `recraft-v3-vercel` | — | — | — | — | — | — | `Recraft V3` | 1021,76 | — | — |
 | `recraft-v4-vercel` | — | — | — | — | — | — | `Recraft V4` | 1117,02 | — | — |
-| `recraft-v4-1-flash-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash` | 1098,57 | — | 947 |
+| `recraft-v4-1-flash-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash` | 1098,57 | — | 949 |
 | `recraft-v4-1-flash-v2-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash V2` | 1098,97 | — | — |
 | `recraft-v4-1-utility-vercel` | — | — | — | — | — | — | — | — | — | 1026 |
 | `grok-imagine-image-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1168,83 | — | 1022 |
 | `kling-image-4-0-vercel` | — | — | — | — | — | — | — | — | — | 1177 |
 | `flux-kontext-pro-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | 1177,27 | — | — |
-| `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1328,44 | — | 1074 |
+| `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1328,44 | — | 1072 |
 | `flux-kontext-max-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | 1182,11 | — | — |
-| `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 62 | 32,98 | `Claude Fable 5.2` | 172,06 | 9,58 | — | — | — | — |
-| `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48 | 17,77 | `Claude Opus 5.5` | 167,79 | 13,85 | — | — | — | — |
-| `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41 | 10,92 | `Claude Sonnet 5.5` | 165,74 | 25,49 | — | — | — | — |
-| `claude-haiku-5-5-anthropic` | `claude-haiku-5-5-medium` (`medium`) | 25 | 10,6 | `Claude Haiku 5.5` | 160,1 | 34,01 | — | — | — | — |
+| `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 62 | 28,97 | `Claude Fable 5.2` | 172,06 | 9,58 | — | — | — | — |
+| `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 48 | 14,99 | `Claude Opus 5.5` | 167,79 | 13,85 | — | — | — | — |
+| `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 41 | 9,67 | `Claude Sonnet 5.5` | 165,74 | 25,49 | — | — | — | — |
+| `claude-haiku-5-5-anthropic` | `claude-haiku-5-5-medium` (`medium`) | 25 | 9,72 | `Claude Haiku 5.5` | 160,1 | 34,01 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-120b` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 140,29 | 84,23 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-20b` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 135,13 | 89,74 | — | — | — | — |
 | `omniroute-cfp-gemma-4-26b` | `gemma-4-26b-a4b` | — | — | `Gemma 4 26B A4B` | 141,77 | — | — | — | — | — |
-| `omniroute-cfp-llama-3-3-70b` | `llama-3-3-instruct-70b` | — | 1,64 | `Llama 3.3 70B` | 126,27 | — | — | — | — | — |
-| `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,19 | `Llama 4 Scout` | 127,82 | — | — | — | — | — |
+| `omniroute-cfp-llama-3-3-70b` | `llama-3-3-instruct-70b` | — | 1,67 | `Llama 3.3 70B` | 126,27 | — | — | — | — | — |
+| `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,15 | `Llama 4 Scout` | 127,82 | — | — | — | — | — |
 | `omniroute-cfp-glm-4-7-flash` | `glm-4-7-flash` | — | — | — | — | — | — | — | — | — |
-| `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 740 |
+| `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 743 |
 | `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | 1114,76 | — | 1018 |
-| `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | 1081,45 | — | 934 |
+| `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | 1081,45 | — | 935 |
 
 </details>
 
@@ -2382,9 +2384,9 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées du tableau des scores"
-    x-axis "du 24/11/2026 au 17/12/2026, un point par jour" 1 --> 24
+    x-axis "du 24/11/2026 au 18/12/2026, un point par jour" 1 --> 25
     y-axis "entrées" 40 --> 220
-    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 191, 191]
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 191, 191, 191]
 ```
 
 </details>

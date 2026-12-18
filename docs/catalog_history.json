@@ -1741,6 +1741,105 @@
    "routers": 19,
    "scores": 191,
    "unfigured": 1
+  },
+  "2026-12-18": {
+   "capacity": {
+    "requests": 765660,
+    "sure_requests": 703000,
+    "sure_tokens": 3105609946,
+    "tokens": 4461723866
+   },
+   "cascades": {
+    "Auto-Code": {
+     "best": 13.08,
+     "median": 62.45,
+     "members": 25
+    },
+    "Auto-Code-Agent": {
+     "best": 13.08,
+     "median": 57.18,
+     "members": 17
+    },
+    "Auto-Code-private": {
+     "best": 13.08,
+     "median": 62.45,
+     "members": 14
+    },
+    "Auto-Decision": {
+     "members": 36
+    },
+    "Auto-Extraction": {
+     "members": 2
+    },
+    "Auto-Fiction": {
+     "members": 11
+    },
+    "Auto-Flash": {
+     "best": 20.08,
+     "median": 8.83,
+     "members": 72
+    },
+    "Auto-Flash-Lite": {
+     "best": 2.43,
+     "median": 0.0,
+     "members": 111
+    },
+    "Auto-Flash-Lite-private": {
+     "best": 0.0,
+     "median": 0.0,
+     "members": 17
+    },
+    "Auto-Flash-private": {
+     "best": 20.08,
+     "median": 6.02,
+     "members": 16
+    },
+    "Auto-Image": {
+     "best": 1206.0,
+     "median": 1008.5,
+     "members": 144
+    },
+    "Auto-Image-Edit": {
+     "best": 1072.0,
+     "median": 1072.0,
+     "members": 3
+    },
+    "Auto-Paid": {
+     "best": 62.0,
+     "median": 44.5,
+     "members": 4
+    },
+    "Auto-Pro": {
+     "best": 54.0,
+     "median": 27.5,
+     "members": 36
+    },
+    "Auto-Pro-private": {
+     "best": 54.0,
+     "median": 28.0,
+     "members": 11
+    },
+    "Auto-Rerank": {
+     "members": 10
+    },
+    "Auto-STT": {
+     "best": 2.14,
+     "median": 2.34,
+     "members": 5
+    },
+    "Auto-TTS": {
+     "best": 1286.0,
+     "median": 1278.0,
+     "members": 4
+    }
+   },
+   "fallbacks": 0,
+   "groups": 32,
+   "models": 631,
+   "providers": 22,
+   "routers": 19,
+   "scores": 191,
+   "unfigured": 1
   }
  }
 }
