@@ -570,6 +570,8 @@ model_list:
       model: gemini/gemini-flash-lite-latest
       litellm_credential_name: "gemini"
 
+  # drift-ignore: gemini/gemini-live-duplex-1 -- set aside by tigerblue77 on 2026-12-18
+
   # drift-ignore: gemini/gemini-nano-banana-3 -- set aside by tigerblue77 on 2026-12-09
 
   # Verified by tigerblue77 on 2026-12-05: gemini/gemini-decision-1.
@@ -699,6 +701,15 @@ model_list:
       access_groups: ["LLM", "Private-Data"]
     litellm_params:
       model: gemini/gemini-transcribe-live-1
+      litellm_credential_name: "gemini"
+
+  # Verified by tigerblue77 on 2026-12-18: gemini/gemini-live-1.
+  - model_name: gemini-live-1
+    model_info:
+      mode: realtime
+      access_groups: ["LLM", "Private-Data"]
+    litellm_params:
+      model: gemini/gemini-live-1
       litellm_credential_name: "gemini"
 
   # An embedding model, added 2026-11-22, in no cascade and behind no alias, reached by its own name
