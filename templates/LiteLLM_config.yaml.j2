@@ -11132,6 +11132,9 @@ router_settings:
         - glm-5-3-free
 {% endif %}
         - glm-5-3-kilo
+{% if has.AxForge %}
+        - deepseek-v4-1-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mimo-v2-6-flash-vercel
 {% endif %}
@@ -11268,6 +11271,9 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen4-35b-a3b-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - qwen4-35b-a3b-nvidia
 {% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
@@ -11410,6 +11416,11 @@ router_settings:
         - qwen-3-32b-vercel
         - llama-3-1-8b-vercel
         - mistral-nemo-vercel
+{% endif %}
+{% if has.Inpherio %}
+        - qwen2-5-coder-1-5b-inpherio
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - nova-micro-vercel
         - qwen3-coder-next-vercel
         - nova-lite-vercel
@@ -11515,13 +11526,7 @@ router_settings:
 {% if has.Synap %}
         - qwen3-coder-30b-synap
 {% endif %}
-{% if has.NVIDIA %}
-        - qwen4-35b-a3b-nvidia
-{% endif %}
         - glm-latest-kilo
-{% if has.AxForge %}
-        - deepseek-v4-1-flash-axforge
-{% endif %}
 {% if has.Inpherio %}
         - gemma4-e4b-inpherio
 {% endif %}
@@ -11532,7 +11537,6 @@ router_settings:
 {% if has.Inpherio %}
         - deepseek-coder-1-3b-inpherio
         - gemma3-1b-inpherio
-        - qwen2-5-coder-1-5b-inpherio
         - qwen3-1-7b-inpherio
 {% endif %}
         - omniroute-free-fast
@@ -11886,6 +11890,11 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - seedream-5-0-lite-vercel
         - flux-2-pro-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - flux-2-dev-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - recraft-v4-vercel
         - seedream-4-0-vercel
         - recraft-v4-1-flash-v2-vercel
@@ -11895,12 +11904,25 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - flux-kontext-max-vercel
         - flux-2-klein-9b-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - flux-2-klein-9b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - flux-kontext-pro-vercel
         - flux-2-klein-4b-vercel
+{% endif %}
+{% if has.Cloudflare %}
+        - flux-2-klein-4b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
         - recraft-v3-vercel
         - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
+{% if has.Cloudflare %}
+        - flux-1-schnell-cloudflare
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - flux-pro-1-1-ultra-vercel
 {% endif %}
@@ -12018,10 +12040,6 @@ router_settings:
         - omniroute-aihorde-pony-diffusion-xl
         - omniroute-aihorde-yiffy
 {% if has.Cloudflare %}
-        - flux-1-schnell-cloudflare
-        - flux-2-dev-cloudflare
-        - flux-2-klein-4b-cloudflare
-        - flux-2-klein-9b-cloudflare
         - lucid-origin-cloudflare
         - phoenix-1-0-cloudflare
 {% endif %}
@@ -12062,6 +12080,7 @@ router_settings:
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
         - glm-5-3-flash-axforge
+        - deepseek-v4-1-flash-axforge
         - mimo-v2-6-flash-axforge
 {% endif %}
 {% if has.Gemini %}
@@ -12157,9 +12176,6 @@ router_settings:
         - qwen3-6-27b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
-{% if has.AxForge %}
-        - deepseek-v4-1-flash-axforge
-{% endif %}
 {% endfilter %}
 {% endif %}
 

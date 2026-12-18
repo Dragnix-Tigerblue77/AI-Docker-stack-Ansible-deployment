@@ -50,16 +50,31 @@
    "epoch_eci": 146.25,
    "lmarena_rating": 1420.08
   },
+  "deepseek-v4-1-flash-axforge": {
+   "epoch_eci": 156.82
+  },
   "deepseek-v4-1-flash-ovh": {
    "epoch_eci": 158.89
+  },
+  "flux-1-schnell-cloudflare": {
+   "aa_image_elo": 743.0
+  },
+  "flux-2-dev-cloudflare": {
+   "aa_image_elo": 1000.0
   },
   "flux-2-flex-vercel": {
    "lmarena_rating": 1156.5,
    "aa_image_elo": 1025.0
   },
+  "flux-2-klein-4b-cloudflare": {
+   "aa_image_elo": 835.0
+  },
   "flux-2-klein-4b-vercel": {
    "lmarena_rating": 1030.02,
    "aa_image_elo": 835.0
+  },
+  "flux-2-klein-9b-cloudflare": {
+   "aa_image_elo": 929.0
   },
   "flux-2-klein-9b-vercel": {
    "lmarena_rating": 1070.2,
@@ -629,6 +644,9 @@
    "epoch_eci": 137.02,
    "lmarena_rating": 1340.11
   },
+  "qwen2-5-coder-1-5b-inpherio": {
+   "epoch_eci": 89.86
+  },
   "qwen3-5-397b-ovh": {
    "epoch_eci": 147.89,
    "lmarena_rating": 1437.52
@@ -687,6 +705,9 @@
    "lmarena_rating": 1417.3
   },
   "qwen4-35b-a3b-axforge": {
+   "epoch_eci": 151.21
+  },
+  "qwen4-35b-a3b-nvidia": {
    "epoch_eci": 151.21
   },
   "qwen4-35b-a3b-vercel": {

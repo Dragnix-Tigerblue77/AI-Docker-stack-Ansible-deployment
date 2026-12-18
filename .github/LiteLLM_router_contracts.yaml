@@ -539,6 +539,10 @@ speech:
   gemini-transcribe-1-gemini: {id: "Gemini Transcribe 1", kind: stt}
   faster-whisper-large-v3-meganova: {id: "Whisper Large v3", kind: stt}
   kling-image-4-0-vercel: {id: "kling-image-4-0", kind: image}
+  flux-1-schnell-cloudflare: {id: "flux-1-schnell", kind: image}
+  flux-2-dev-cloudflare: {id: "flux_flux-2--dev", kind: image}
+  flux-2-klein-4b-cloudflare: {id: "flux_flux-2-klein-4b", kind: image}
+  flux-2-klein-9b-cloudflare: {id: "flux_flux-2-klein-9b", kind: image}
 
 placements:
   pro:
@@ -2493,4 +2497,16 @@ models:
     slug: "solar-mini-4-5"
     level: n/a
     level_source: "the family has a single record with no level; the record was linked by the daily relinking"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  deepseek-v4-1-flash-axforge:
+    no_record: "Linked by the daily relinking on 2026-12-18: no Artificial Analysis record is matched yet"
+    eci: "DeepSeek V4.1 Flash"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  qwen2-5-coder-1-5b-inpherio:
+    no_record: "Linked by the daily relinking on 2026-12-18: no Artificial Analysis record is matched yet"
+    eci: "Qwen2.5-Coder (1.5B)"
+    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
+  qwen4-35b-a3b-nvidia:
+    no_record: "Linked by the daily relinking on 2026-12-18: no Artificial Analysis record is matched yet"
+    eci: "Qwen4-35B-A3B"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
