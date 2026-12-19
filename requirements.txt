@@ -25,7 +25,7 @@ reuse==6.3.0
 # ".github/scripts/check_required_checks.py" reads the workflows with it too, since it was already
 # paid for, and "check_LiteLLM_model_drift.py" the model list; that one's weekly workflow installs
 # this pin and the next one, each read from its line.
-PyYAML==6.0.4
+PyYAML==6.0.5
 
 # The HTTP library that the modules of "community.docker" reach the Docker Engine API with, through client
 # code the collection carries rather than the "docker" SDK. The role needs it on the MANAGED NODE (README,
