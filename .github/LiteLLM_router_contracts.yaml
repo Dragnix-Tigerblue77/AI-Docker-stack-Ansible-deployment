@@ -1238,10 +1238,6 @@ models:
     no_record: "BazaarLink's catalogue says the free DeepSeek Flash is served by two versions, one or the other depending on availability (read 2026-12-12), so no single Artificial Analysis record describes it"
     tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
     epoch: unknown
-  deepseek-v4-flash-0731-bazaarlink:
-    no_record: "No Artificial Analysis record was linked to the 0731 snapshot of DeepSeek V4 Flash when this entry was written (2026-12-12); the daily relinking looks again for it"
-    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
-    epoch: unknown
   qwen3-7-flash-bazaarlink:
     no_record: "No Artificial Analysis record was linked to qwen/qwen3.7-flash when this entry was written (2026-12-12), the same as its Vercel AI Gateway twin; the daily relinking looks again for it"
     tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
@@ -2486,10 +2482,6 @@ models:
     eci: "Qwen4-35B-A3B"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   glm-5-3-free:
-    no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
-    eci: "GLM-5.3"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  glm-5-3-kilo:
     no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
     eci: "GLM-5.3"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
