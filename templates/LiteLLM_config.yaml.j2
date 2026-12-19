@@ -54,15 +54,15 @@
 # of the order rewrites it. The keyless providers (OmniRoute, Kilo Gateway, OVHcloud AI Endpoints) end every row that has
 # one, since a member of theirs heads a router only when no keyed provider ahead of it has a key.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'inkling-2-small-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'flash': 'kimi-k2-7-code-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-nvidia' if has.NVIDIA else 'nemotron-super-vl-kilo',
-  'flash-private': 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-ovh',
-  'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'gemma-3-4b-nvidia' if has.NVIDIA else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
+  'flash': 'kimi-k2-7-code-vercel' if has.Vercel_AI_Gateway else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'gemma-3-12b-nvidia' if has.NVIDIA else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-kilo',
+  'flash-private': 'qwen3-8-27b-axforge' if has.AxForge else 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-ovh',
+  'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
   'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'gpt-oss-20b-ovh',
   'code': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'code-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-5-3-flash-axforge' if has.AxForge else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
+  'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'qwen3-8-27b-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
@@ -1700,6 +1700,17 @@ model_list:
       model: openrouter/scaledown/toolcall-fast:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-19: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: intellect-4-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openrouter/prime-intellect/intellect-4:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -2823,6 +2834,36 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/~recursive/flint-latest:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-19: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: lfm-3-1-7b-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/liquid/lfm-3-1.7b:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-19: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: intellect-4-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/prime-intellect/intellect-4:free
       max_retries: 0
       api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
@@ -4238,6 +4279,16 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/qwen4-35b-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-19, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: muse-ember-1-1-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/muse-ember-1.1
   #     max_retries: 0
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
@@ -8429,6 +8480,15 @@ model_list:
       model: vercel_ai_gateway/subquadratic/subq-snap-1.3
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-19: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: raven-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/langchain/raven-1
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
   # - model_name: eleven-realtime-v1-max-vercel
   #   model_info:
@@ -11113,31 +11173,19 @@ router_settings:
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
+        - deepseek-v4-1-flash-ovh
+{% if has.Vercel_AI_Gateway %}
+        - muse-ember-vercel
+        - mimo-v2-6-flash-vercel
+{% endif %}
+{% if has.AxForge %}
+        - mimo-v2-6-flash-axforge
+{% endif %}
 {% if has.Vercel_AI_Gateway %}
         - inkling-2-small-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - inkling-2-small-nvidia
-{% endif %}
-        - deepseek-v4-1-flash-ovh
-{% if has.Vercel_AI_Gateway %}
-        - ling-3-1-flash-1019-vercel
-        - muse-ember-vercel
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-{% endif %}
-{% if has.NVIDIA %}
-        - minimax-m3-1-flash-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - minimax-m3-1-flash-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.OpenRouter %}
         - glm-5-3-free
@@ -11147,29 +11195,31 @@ router_settings:
         - deepseek-v4-1-flash-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - mimo-v2-6-flash-vercel
+        - mistral-large-3-vercel
+        - qwen3-next-80b-a3b-instruct-vercel
+        - minimax-m2-7-vercel
+{% endif %}
+{% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
 {% endif %}
 {% if has.AxForge %}
-        - mimo-v2-6-flash-axforge
+        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - mistral-large-3-vercel
         - muse-spark-open-vercel
-{% endif %}
-        - solar-mini-4-5-kilo
-{% if has.Vercel_AI_Gateway %}
         - gpt-5-2-vercel
         - gpt-5-2-fast-vercel
-        - qwen3-next-80b-a3b-instruct-vercel
+        - glm-4-5-air-vercel
 {% endif %}
+        - solar-mini-4-5-kilo
 {% if has.Gemini %}
         - gemini-3-flash-preview
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - minimax-m2-7-vercel
+        - minimax-m2-5-vercel
         - inkling-2-mini-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -11184,6 +11234,15 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
         - kimi-k2-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
+{% endif %}
+{% if has.NVIDIA %}
+        - minimax-m3-1-flash-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - minimax-m3-1-flash-vercel
         - hy3-vercel
 {% endif %}
         - Auto-Flash
@@ -11200,7 +11259,18 @@ router_settings:
     - Auto-Flash:
 {% if has.Vercel_AI_Gateway %}
         - kimi-k2-7-code-vercel
-        - glm-4-5-air-vercel
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
+{% endif %}
+{% if has.NVIDIA %}
+        - gemma-3-12b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - command-a-vercel
 {% endif %}
 {% if has.OpenRouter %}
         - nemotron-super-vl-free
@@ -11212,12 +11282,6 @@ router_settings:
         - nemotron-super-vl-vercel
 {% endif %}
         - nemotron-super-vl-kilo
-{% if has.Vercel_AI_Gateway %}
-        - minimax-m2-5-vercel
-{% endif %}
-{% if has.Gemini %}
-        - gemini-3-5-flash-lite
-{% endif %}
 {% if has.OpenRouter %}
         - nemotron-ultra-free
 {% endif %}
@@ -11231,46 +11295,18 @@ router_settings:
         - nemotron-ultra-vercel
 {% endif %}
         - nemotron-ultra-kilo
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-12b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - command-a-vercel
+{% if has.Requesty %}
+        - gemma-4-31b-requesty
 {% endif %}
 {% if has.Gemini %}
+        - gemini-3-5-flash-lite
         - gemini-3-1-flash-lite
 {% endif %}
-{% if has.OpenRouter %}
-        - lfm-3-1-7b-free
-        - nemotron-lightning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-lightning-requesty
-{% endif %}
 {% if has.NVIDIA %}
-        - nemotron-lightning-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-lightning-vercel
-{% endif %}
-        - nemotron-lightning-kilo
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
-{% if has.BazaarLink %}
-        - nemotron-lightning-bazaarlink
+        - gemma-3-4b-nvidia
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mistral-medium-3-5-vercel
-{% endif %}
-{% if has.Requesty %}
-        - gemma-4-31b-requesty
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
@@ -11286,9 +11322,19 @@ router_settings:
 {% if has.NVIDIA %}
         - qwen4-35b-a3b-nvidia
 {% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-7-flash-vercel
+{% endif %}
+{% if has.MegaNova %}
+        - glm-4-7-flash-meganova
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - glm-4-5v-vercel
+{% endif %}
         - qwen3-5-397b-ovh
 {% if has.Vercel_AI_Gateway %}
         - inkling-vercel
+        - qwen3-5-plus-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemma-4-31b-gemini
@@ -11297,18 +11343,10 @@ router_settings:
         - gemma-4-31b-free
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - glm-4-7-flash-vercel
-{% endif %}
-{% if has.MegaNova %}
-        - glm-4-7-flash-meganova
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - qwen3-5-plus-vercel
         - qwen3-6-27b-vercel
         - gpt-5-4-nano-vercel
         - deepseek-v3-2-thinking-vercel
         - gpt-5-mini-vercel
-        - glm-4-5v-vercel
         - o4-mini-vercel
         - qwen3-6-35b-vercel
         - qwen3-5-flash-vercel
@@ -11354,7 +11392,6 @@ router_settings:
 {% endif %}
         - qwen3-5-9b-ovh
 {% if has.Vercel_AI_Gateway %}
-        - gpt-5-1-codex-vercel
         - step-3-7-flash-vercel
 {% endif %}
         - Auto-Flash-Lite
@@ -11376,11 +11413,6 @@ router_settings:
     - Auto-Flash-Lite:
 {% if has.Vercel_AI_Gateway %}
         - deepseek-r1-vercel
-{% endif %}
-{% if has.NVIDIA %}
-        - gemma-3-4b-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - gpt-4-1-nano-vercel
         - llama-4-maverick-vercel
 {% endif %}
@@ -11550,6 +11582,37 @@ router_settings:
         - gemma3-1b-inpherio
         - qwen3-1-7b-inpherio
 {% endif %}
+{% if has.OpenRouter %}
+        - intellect-4-free
+{% endif %}
+        - lfm-3-1-7b-kilo
+        - intellect-4-kilo
+{% if has.Vercel_AI_Gateway %}
+        - ling-3-1-flash-1019-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - lfm-3-1-7b-free
+        - nemotron-lightning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-lightning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-lightning-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-lightning-vercel
+{% endif %}
+        - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-1-codex-vercel
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -11572,12 +11635,19 @@ router_settings:
         - kimi-k3-1-pro-nvidia
 {% endif %}
         - deepseek-v4-1-flash-ovh
-{% if has.NVIDIA %}
-        - minimax-m3-1-flash-nvidia
-{% endif %}
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+        - glm-4-7-flash-cloudflare
+{% endif %}
+{% if has.Zai %}
+        - glm-4-7-flash-zai
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
+{% endif %}
+{% if has.Groq %}
+        - qwen3-8-27b-groq
 {% endif %}
         - qwen3-5-397b-ovh
 {% if has.NVIDIA %}
@@ -11586,24 +11656,13 @@ router_settings:
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
-{% if has.Cloudflare %}
-        - glm-4-7-flash-cloudflare
-{% endif %}
-{% if has.Zai %}
-        - glm-4-7-flash-zai
-{% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
-{% endif %}
-{% if has.Groq %}
-        - qwen3-8-27b-groq
 {% endif %}
         - qwen3-6-35b-ovh
         - gpt-oss-120b-ovh
 {% if has.NVIDIA %}
+        - minimax-m3-1-flash-nvidia
         - laguna-xs-2-1-nvidia
 {% endif %}
         - omniroute-cfp-glm-4-7-flash
@@ -11639,25 +11698,13 @@ router_settings:
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
         - kimi-k3-1-pro-nvidia
-        - minimax-m3-1-flash-nvidia
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
-{% endif %}
-{% if has.NVIDIA %}
-        - glm-5-3-flash-nvidia
-{% endif %}
-{% if has.AxForge %}
-        - glm-5-3-flash-axforge
-{% endif %}
-{% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
 {% if has.Zai %}
         - glm-4-7-flash-zai
-{% endif %}
-{% if has.Gemini %}
-        - gemini-3-6-flash
 {% endif %}
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
@@ -11666,6 +11713,16 @@ router_settings:
         - qwen3-8-27b-groq
 {% endif %}
 {% if has.NVIDIA %}
+        - glm-5-3-flash-nvidia
+{% endif %}
+{% if has.AxForge %}
+        - glm-5-3-flash-axforge
+{% endif %}
+{% if has.Gemini %}
+        - gemini-3-6-flash
+{% endif %}
+{% if has.NVIDIA %}
+        - minimax-m3-1-flash-nvidia
         - laguna-xs-2-1-nvidia
 {% endif %}
 {% if has.Zai %}
@@ -11786,6 +11843,7 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - subq-snap-1-3-vercel
+        - raven-1-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -11906,35 +11964,33 @@ router_settings:
         - flux-2-dev-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - recraft-v4-vercel
-        - seedream-4-0-vercel
-        - recraft-v4-1-flash-v2-vercel
         - recraft-v4-1-flash-vercel
 {% endif %}
         - omniroute-aihorde-z-image-turbo
 {% if has.Vercel_AI_Gateway %}
-        - flux-kontext-max-vercel
         - flux-2-klein-9b-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - flux-2-klein-9b-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - flux-kontext-pro-vercel
         - flux-2-klein-4b-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - flux-2-klein-4b-cloudflare
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - recraft-v3-vercel
-        - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
 {% if has.Cloudflare %}
         - flux-1-schnell-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - recraft-v4-vercel
+        - seedream-4-0-vercel
+        - recraft-v4-1-flash-v2-vercel
+        - flux-kontext-max-vercel
+        - flux-kontext-pro-vercel
+        - recraft-v3-vercel
+        - flux-pro-1-1-vercel
         - flux-pro-1-1-ultra-vercel
 {% endif %}
         - stable-diffusion-xl-base-ovh
@@ -12089,10 +12145,9 @@ router_settings:
 {% endif %}
         - deepseek-v4-1-flash-ovh
 {% if has.AxForge %}
-        - qwen3-8-flash-next-axforge
-        - glm-5-3-flash-axforge
-        - deepseek-v4-1-flash-axforge
         - mimo-v2-6-flash-axforge
+        - deepseek-v4-1-flash-axforge
+        - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
@@ -12103,6 +12158,9 @@ router_settings:
 {% endif %}
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-flash-next-axforge
 {% endif %}
         - Auto-Flash-private
 {% endfilter %}
@@ -12117,17 +12175,12 @@ router_settings:
 {% if head['flash-private'] %}
 {% filter replace('    - Auto-Flash-private:\n        - ' ~ head['flash-private'] ~ '\n', '    - Auto-Flash-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-private:
-{% if has.Gemini %}
-        - gemini-3-5-flash-lite
-{% endif %}
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
 {% if has.Gemini %}
+        - gemini-3-5-flash-lite
         - gemini-3-1-flash-lite
-{% endif %}
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.AxForge %}
@@ -12187,6 +12240,9 @@ router_settings:
         - qwen3-6-27b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -12207,19 +12263,17 @@ router_settings:
         - qwen3-8-27b-ovh
 {% if has.Cloudflare %}
         - qwen3-8-27b-cloudflare
+        - glm-4-7-flash-cloudflare
+{% endif %}
+{% if has.AxForge %}
+        - qwen3-8-27b-axforge
 {% endif %}
         - qwen3-5-397b-ovh
 {% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
-{% if has.Cloudflare %}
-        - glm-4-7-flash-cloudflare
-{% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
-{% endif %}
-{% if has.AxForge %}
-        - qwen3-8-27b-axforge
 {% endif %}
         - qwen3-6-35b-ovh
         - gpt-oss-120b-ovh
