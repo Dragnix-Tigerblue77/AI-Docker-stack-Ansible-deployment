@@ -570,6 +570,16 @@ model_list:
       model: gemini/gemini-flash-lite-latest
       litellm_credential_name: "gemini"
 
+  # Verified by tigerblue77 on 2026-12-21: gemini/gemini-helium.
+  - model_name: gemini-helium
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 1048576
+      max_output_tokens: 65536
+    litellm_params:
+      model: gemini/gemini-helium
+      litellm_credential_name: "gemini"
+
   # drift-ignore: gemini/gemini-live-duplex-1 -- set aside by tigerblue77 on 2026-12-18
 
   # drift-ignore: gemini/gemini-nano-banana-3 -- set aside by tigerblue77 on 2026-12-09
@@ -1122,6 +1132,15 @@ model_list:
   #     model: mistral/voxtral-mini-tts-2603
   #     litellm_credential_name: "mistral"
 
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, Mistral Small and Codestral both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-mini-tts-3-1
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-tts-3-1
+  #     litellm_credential_name: "mistral"
+
   # Not routed to: proposed by the drift run on 2026-12-04, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, Mistral Small and Codestral both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
   # - model_name: voxtral-small-2507
   #   model_info:
@@ -1158,6 +1177,33 @@ model_list:
   #     access_groups: ["STT", "Private-Data"]
   #   litellm_params:
   #     model: mistral/voxtral-small-transcribe-3-0
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, Mistral Small and Codestral both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-mini-transcribe-3-1
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-3-1
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, Mistral Small and Codestral both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-mini-transcribe-realtime-3-1
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-mini-transcribe-realtime-3-1
+  #     litellm_credential_name: "mistral"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: the free mode does not include API access and a key needs billing activated; called through the deployed gateway with one message, Mistral Small and Codestral both answered 402 'You need a subscription to access this API' (docs.mistral.ai/admin/billing-usage/usage-limits, 2026-11-29).
+  # - model_name: voxtral-small-transcribe-3-1
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
+  #   litellm_params:
+  #     model: mistral/voxtral-small-transcribe-3-1
   #     litellm_credential_name: "mistral"
 
   # Looked at on 2026-11-02 and turned down (#305).
@@ -1698,6 +1744,17 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openrouter/scaledown/toolcall-fast:free
+      litellm_credential_name: "openrouter"
+
+  # Proposed by the drift run on 2026-12-21: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: intellect-4-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openrouter/prime-intellect/intellect-4:free
       litellm_credential_name: "openrouter"
 
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
@@ -2823,6 +2880,51 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/~recursive/flint-latest:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-21: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: lfm-3-1-7b-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 262144
+      max_output_tokens: 8192
+      supports_vision: false
+    litellm_params:
+      model: openai/liquid/lfm-3-1.7b:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-21: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: intellect-4-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/prime-intellect/intellect-4:free
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-21: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: beam-contributor-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
+      supports_vision: false
+    litellm_params:
+      model: openai/reflection/beam-contributor
       max_retries: 0
       api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
@@ -4238,6 +4340,36 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/qwen4-35b-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: deepseek-v4-1-flash-1214-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek-v4.1-flash-1214
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: deepseek-v4-1-flash-1214-uncensored-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek-v4.1-flash-1214-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-21, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: muse-ember-1-1-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/muse-ember-1.1
   #     max_retries: 0
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
@@ -7704,6 +7836,17 @@ model_list:
       model: vercel_ai_gateway/mistral/mistral-5-nano
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Proposed by the drift run on 2026-12-21: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: muse-glimmer-1-5-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 1048576
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/meta/muse-glimmer-1.5
+      litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15).
   # - model_name: kling-4-0-vercel
   #   model_info:
@@ -8427,6 +8570,15 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/subquadratic/subq-snap-1.3
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-21: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: raven-1-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/langchain/raven-1
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -11548,6 +11700,18 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - gpt-5-1-codex-vercel
 {% endif %}
+{% if has.Gemini %}
+        - gemini-helium
+{% endif %}
+{% if has.OpenRouter %}
+        - intellect-4-free
+{% endif %}
+        - lfm-3-1-7b-kilo
+        - intellect-4-kilo
+        - beam-contributor-kilo
+{% if has.Vercel_AI_Gateway %}
+        - muse-glimmer-1-5-vercel
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -11778,6 +11942,7 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - subq-snap-1-3-vercel
+        - raven-1-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
@@ -12178,6 +12343,9 @@ router_settings:
         - mistral-small-3-2-ovh
 {% if has.AxForge %}
         - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.Gemini %}
+        - gemini-helium
 {% endif %}
 {% endfilter %}
 {% endif %}
