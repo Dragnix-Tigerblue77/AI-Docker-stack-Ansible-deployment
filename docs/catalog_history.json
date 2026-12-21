@@ -1851,17 +1851,17 @@
    "cascades": {
     "Auto-Code": {
      "best": 13.08,
-     "median": 47.23,
+     "median": 50.2,
      "members": 25
     },
     "Auto-Code-Agent": {
      "best": 13.08,
-     "median": 47.23,
+     "median": 47.89,
      "members": 17
     },
     "Auto-Code-private": {
      "best": 13.08,
-     "median": 47.23,
+     "median": 50.2,
      "members": 14
     },
     "Auto-Decision": {
@@ -1874,28 +1874,28 @@
      "members": 11
     },
     "Auto-Flash": {
-     "best": 19.97,
-     "median": 11.41,
-     "members": 63
+     "best": 19.7,
+     "median": 11.17,
+     "members": 59
     },
     "Auto-Flash-Lite": {
-     "best": 2.54,
+     "best": 3.36,
      "median": 0.0,
-     "members": 124
+     "members": 123
     },
     "Auto-Flash-Lite-private": {
-     "best": 0.0,
+     "best": 3.36,
      "median": 0.0,
-     "members": 18
+     "members": 19
     },
     "Auto-Flash-private": {
-     "best": 19.97,
-     "median": 8.85,
-     "members": 15
+     "best": 19.0,
+     "median": 8.67,
+     "members": 14
     },
     "Auto-Image": {
      "best": 1206.0,
-     "median": 989.81,
+     "median": 1018.0,
      "members": 144
     },
     "Auto-Image-Edit": {
@@ -1910,12 +1910,12 @@
     },
     "Auto-Pro": {
      "best": 50.0,
-     "median": 28.0,
-     "members": 38
+     "median": 26.84,
+     "members": 35
     },
     "Auto-Pro-private": {
      "best": 50.0,
-     "median": 28.0,
+     "median": 27.69,
      "members": 12
     },
     "Auto-Rerank": {
@@ -1934,10 +1934,10 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 636,
+   "models": 628,
    "providers": 22,
    "routers": 19,
-   "scores": 198,
+   "scores": 193,
    "unfigured": 1
   }
  }
