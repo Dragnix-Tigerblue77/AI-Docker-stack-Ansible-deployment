@@ -427,7 +427,8 @@ Demandes simples et courtes : le premier mot en 15 s au plus, le meilleur score 
 | 120 | `intellect-4-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 121 | `beam-contributor-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 | 122 | `muse-glimmer-1-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
-| 123 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 123 | `gemini-4-helium` | ![Google Gemini][badge-Gemini] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 124 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -459,6 +460,7 @@ Les membres `Private-Data` de `Auto-Flash-Lite`, dans son ordre et sous les mêm
 | 17 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 18 | `nemotron-3-5-lightning-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | 9,99 s | non mesuré : en queue des gratuits |
 | 19 | `gemini-helium` | ![Google Gemini][badge-Gemini] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 20 | `gemini-4-helium` | ![Google Gemini][badge-Gemini] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 
 </details>
 

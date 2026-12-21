@@ -226,7 +226,8 @@
    "intellect-4-kilo": 120,
    "beam-contributor-kilo": 121,
    "muse-glimmer-1-5-vercel": 122,
-   "omniroute-free-fast": 123
+   "gemini-4-helium": 123,
+   "omniroute-free-fast": 124
   },
   "Auto-Code": {
    "gemini-4-hydrogen": 1,
@@ -344,7 +345,8 @@
    "nemotron3-omni-30b-ovh": 16,
    "mistral-small-3-2-ovh": 17,
    "nemotron-3-5-lightning-axforge": 18,
-   "gemini-helium": 19
+   "gemini-helium": 19,
+   "gemini-4-helium": 20
   },
   "Auto-Code-private": {
    "gemini-4-hydrogen": 1,
@@ -668,6 +670,7 @@
   {"creator": "Recursive", "eci": null, "first_answer": null, "group": "Public-Data-Only", "how": null, "index": null, "level": null, "model": null, "name": "flint-v1-1-kilo", "price_input": null, "price_output": null, "provider": "Kilo Gateway", "quota": {"ceiling": true, "limits": "200 requêtes par heure", "read": "2026-12-13", "shared": 15, "sure": 0, "tokens": 1258291200}, "release": null, "routers": ["Auto-Flash-Lite"], "served": true, "side": "free", "speed": null, "window": 262144},
   {"creator": "Recursive", "eci": null, "first_answer": null, "group": "Public-Data-Only", "how": null, "index": null, "level": null, "model": null, "name": "flint-v1-1-vercel", "price_input": null, "price_output": null, "provider": "Vercel AI Gateway", "quota": {"ceiling": false, "limits": "limite inconnue", "read": "2026-12-13", "shared": 195, "sure": null, "tokens": null}, "release": null, "routers": ["Auto-Flash-Lite"], "served": true, "side": "free", "speed": null, "window": 262144},
   {"creator": "Google", "eci": 133.07, "first_answer": null, "group": "Public-Data-Only", "how": null, "index": null, "level": null, "model": "Gemini 2.5 Flash-Lite", "name": "gemini-2-5-flash-lite-vercel", "price_input": 0.1, "price_output": 0.4, "provider": "Vercel AI Gateway", "quota": {"ceiling": false, "limits": "limite inconnue", "read": "2026-12-13", "shared": 195, "sure": null, "tokens": null}, "release": "2025-06-17", "routers": ["Auto-Flash-Lite"], "served": true, "side": "free", "speed": 281.0, "window": 1048576},
+  {"creator": "Google Gemini", "eci": null, "first_answer": null, "group": "Private-Data", "how": null, "index": null, "level": null, "model": null, "name": "gemini-4-helium", "price_input": null, "price_output": null, "provider": "Google Gemini", "quota": {"ceiling": false, "limits": "aucun chiffre pour ce modèle", "read": "2026-12-13", "shared": 1, "sure": null, "tokens": null}, "release": null, "routers": ["Auto-Flash-Lite", "Auto-Flash-Lite-private"], "served": true, "side": "free", "speed": null, "window": 1048576},
   {"creator": "Google Gemini", "eci": null, "first_answer": null, "group": "Private-Data", "how": null, "index": null, "level": null, "model": null, "name": "gemini-flash-latest", "price_input": null, "price_output": null, "provider": "Google Gemini", "quota": {"ceiling": false, "limits": "aucun chiffre pour ce modèle", "read": "2026-12-13", "shared": 1, "sure": null, "tokens": null}, "release": null, "routers": [], "served": true, "side": "free", "speed": null, "window": null},
   {"creator": "Google Gemini", "eci": null, "first_answer": null, "group": "Private-Data", "how": null, "index": null, "level": null, "model": null, "name": "gemini-flash-lite-latest", "price_input": null, "price_output": null, "provider": "Google Gemini", "quota": {"ceiling": false, "limits": "aucun chiffre pour ce modèle", "read": "2026-12-13", "shared": 1, "sure": null, "tokens": null}, "release": null, "routers": [], "served": true, "side": "free", "speed": null, "window": null},
   {"creator": "Google Gemini", "eci": null, "first_answer": null, "group": "Private-Data", "how": null, "index": null, "level": null, "model": null, "name": "gemini-helium", "price_input": null, "price_output": null, "provider": "Google Gemini", "quota": {"ceiling": false, "limits": "aucun chiffre pour ce modèle", "read": "2026-12-13", "shared": 1, "sure": null, "tokens": null}, "release": null, "routers": ["Auto-Flash-Lite", "Auto-Flash-Lite-private"], "served": true, "side": "free", "speed": null, "window": 1048576},

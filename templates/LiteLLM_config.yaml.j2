@@ -580,6 +580,16 @@ model_list:
       model: gemini/gemini-helium
       litellm_credential_name: "gemini"
 
+  # Verified by tigerblue77 on 2026-12-21: gemini/gemini-4-helium.
+  - model_name: gemini-4-helium
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 1048576
+      max_output_tokens: 65536
+    litellm_params:
+      model: gemini/gemini-4-helium
+      litellm_credential_name: "gemini"
+
   # drift-ignore: gemini/gemini-live-duplex-1 -- set aside by tigerblue77 on 2026-12-18
 
   # drift-ignore: gemini/gemini-nano-banana-3 -- set aside by tigerblue77 on 2026-12-09
@@ -7744,6 +7754,15 @@ model_list:
       model: vercel_ai_gateway/meta/muse-glimmer-1.5
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Not routed to: proposed by the drift run on 2026-12-21, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-21).
+  # - model_name: voxtral-mini-tts-3-1-vercel
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/mistral/voxtral-mini-tts-3.1
+  #     litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-14, paid: Vercel AI Gateway requires at least $10 of purchased credits for video generation, which ends its monthly free credit (vercel.com/docs/ai-gateway/modalities/video-generation, read 2026-12-15).
   # - model_name: kling-4-0-vercel
   #   model_info:
@@ -11597,6 +11616,9 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - muse-glimmer-1-5-vercel
 {% endif %}
+{% if has.Gemini %}
+        - gemini-4-helium
+{% endif %}
         - omniroute-free-fast
 {% endfilter %}
 {% endif %}
@@ -11952,33 +11974,35 @@ router_settings:
         - flux-2-dev-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - recraft-v4-vercel
+        - seedream-4-0-vercel
+        - recraft-v4-1-flash-v2-vercel
         - recraft-v4-1-flash-vercel
 {% endif %}
         - omniroute-aihorde-z-image-turbo
 {% if has.Vercel_AI_Gateway %}
+        - flux-kontext-max-vercel
         - flux-2-klein-9b-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - flux-2-klein-9b-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - flux-kontext-pro-vercel
         - flux-2-klein-4b-vercel
 {% endif %}
 {% if has.Cloudflare %}
         - flux-2-klein-4b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - recraft-v3-vercel
+        - flux-pro-1-1-vercel
 {% endif %}
         - omniroute-aihorde-flux-1-schnell-fp8-compact
 {% if has.Cloudflare %}
         - flux-1-schnell-cloudflare
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - recraft-v4-vercel
-        - seedream-4-0-vercel
-        - recraft-v4-1-flash-v2-vercel
-        - flux-kontext-max-vercel
-        - flux-kontext-pro-vercel
-        - recraft-v3-vercel
-        - flux-pro-1-1-vercel
         - flux-pro-1-1-ultra-vercel
 {% endif %}
         - stable-diffusion-xl-base-ovh
@@ -12235,6 +12259,7 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-helium
+        - gemini-4-helium
 {% endif %}
 {% endfilter %}
 {% endif %}
