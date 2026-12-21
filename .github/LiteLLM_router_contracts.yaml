@@ -1238,10 +1238,6 @@ models:
     no_record: "BazaarLink's catalogue says the free DeepSeek Flash is served by two versions, one or the other depending on availability (read 2026-12-12), so no single Artificial Analysis record describes it"
     tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
     epoch: unknown
-  deepseek-v4-flash-0731-bazaarlink:
-    no_record: "No Artificial Analysis record was linked to the 0731 snapshot of DeepSeek V4 Flash when this entry was written (2026-12-12); the daily relinking looks again for it"
-    tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
-    epoch: unknown
   qwen3-7-flash-bazaarlink:
     no_record: "No Artificial Analysis record was linked to qwen/qwen3.7-flash when this entry was written (2026-12-12), the same as its Vercel AI Gateway twin; the daily relinking looks again for it"
     tools: {support: "unknown", source: "api.bazaarlink.ai/v1/models, read 2026-12-12: the catalogue lists no supported parameters, so nothing says whether the model takes tool calls"}
@@ -1687,17 +1683,6 @@ models:
     note: "Artificial Analysis publishes one record, named Ling 3.1 Flash 1019, with an index and no timing"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
-  inkling-vercel:
-    lmarena: "Inkling"
-    slug: inkling
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts none, minimal, low, medium, high, xhigh and max and gives no default"
-    eci: "Inkling"
-    note: "Artificial Analysis has an Xhigh and a High record"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch:
-      ale_bench_external: [Inkling]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   gpt-5-2-vercel:
     lmarena: "GPT-5.2"
     slug: gpt-5-2
@@ -1730,15 +1715,6 @@ models:
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch:
       ale_bench_external: [gpt-5.4-nano-2026-03-17_high]
-  o4-mini-vercel:
-    slug: o4-mini
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
-    eci: "o4-mini"
-    note: "Artificial Analysis ranks it at High only"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch:
-      ale_bench_external: [o4-mini-2025-04-16_high]
   qwen3-6-plus-vercel:
     lmarena: "Qwen3.6-Plus"
     slug: qwen3-6-plus
@@ -1807,15 +1783,6 @@ models:
     epoch:
       deepswe_external: [kimi-k2.7-code]
       ale_bench_external: [kimi-k2.7-code]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
-  kimi-k2-vercel:
-    slug: kimi-k2
-    level: n/a
-    level_source: "n/a: an instruct model with one Artificial Analysis record and no level"
-    eci: "Kimi K2 (Jul 2025)"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch:
-      terminalbench_external: [Kimi-K2-Instruct]
     epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   glm-4-7-vercel:
     lmarena: "GLM-4.7"
@@ -2123,14 +2090,6 @@ models:
     slug: minimax-m2-5
     level: unknown
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
-  minimax-m2-7-vercel:
-    not_lmarena_minimaxm2: "MiniMax-M2"
-    lmarena: "MiniMax-M2.7"
-    slug: minimax-m2-7
-    level: unknown
-    level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists the reasoning efforts low, medium and high and gives no default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   codestral-vercel:
@@ -2486,10 +2445,6 @@ models:
     eci: "Qwen4-35B-A3B"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   glm-5-3-free:
-    no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
-    eci: "GLM-5.3"
-    tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
-  glm-5-3-kilo:
     no_record: "Linked by the daily relinking on 2026-12-14: no Artificial Analysis record is matched yet"
     eci: "GLM-5.3"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
