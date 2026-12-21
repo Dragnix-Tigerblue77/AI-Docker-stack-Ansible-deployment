@@ -430,7 +430,13 @@ Demandes simples et courtes : le premier mot en 15 s au plus, le meilleur score 
 | 115 | `nemotron-3-5-lightning-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | 9,99 s | non mesuré : en queue des gratuits |
 | 116 | `nemotron-lightning-bazaarlink` | ![BazaarLink][badge-BazaarLink] | à la requête, compteur commun | non fixé : la veille ne règle aucun niveau | — | 9,99 s | non mesuré : en queue des gratuits |
 | 117 | `gpt-5-1-codex-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | crédit gratuit mensuel, compteur commun | non fixé : non vérifié chez ce fournisseur | — | 7,15 s | non mesuré : en queue des gratuits |
-| 118 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
+| 118 | `gemini-helium` | ![Google Gemini][badge-Gemini] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 119 | `intellect-4-free` | ![OpenRouter][badge-OpenRouter] (:free) | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 120 | `lfm-3-1-7b-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 121 | `intellect-4-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 122 | `beam-contributor-kilo` | ![Kilo Gateway][badge-Kilo] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 123 | `muse-glimmer-1-5-vercel` | ![Vercel AI Gateway][badge-Vercel_AI_Gateway] | gratuit, lu par la veille sur la page ou dans l'API de son fournisseur | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
+| 124 | `omniroute-free-fast` | ![OmniRoute][badge-OmniRoute] (local) | sans quota | défaut du fournisseur | — | — | route virtuelle : dernier recours |
 
 </details>
 
@@ -460,6 +466,7 @@ Les membres `Private-Data` de `Auto-Flash-Lite`, dans son ordre et sous les mêm
 | 15 | `nemotron3-omni-30b-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 16 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints][badge-OVHcloud] | à la requête, par adresse IP | non fixé : valeurs acceptées non publiées | — | — | non mesuré : en queue des gratuits |
 | 17 | `nemotron-3-5-lightning-axforge` | ![AxForge][badge-AxForge] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | 9,99 s | non mesuré : en queue des gratuits |
+| 18 | `gemini-helium` | ![Google Gemini][badge-Gemini] | gratuit, vérifié par une personne : voir le commentaire de l'entrée | non fixé : la veille ne règle aucun niveau | — | — | non mesuré : en queue des gratuits |
 
 </details>
 

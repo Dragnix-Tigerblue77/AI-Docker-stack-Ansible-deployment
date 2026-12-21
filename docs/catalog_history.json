@@ -1865,7 +1865,7 @@
      "members": 14
     },
     "Auto-Decision": {
-     "members": 35
+     "members": 36
     },
     "Auto-Extraction": {
      "members": 2
@@ -1881,12 +1881,12 @@
     "Auto-Flash-Lite": {
      "best": 2.54,
      "median": 0.0,
-     "members": 118
+     "members": 124
     },
     "Auto-Flash-Lite-private": {
      "best": 0.0,
      "median": 0.0,
-     "members": 17
+     "members": 18
     },
     "Auto-Flash-private": {
      "best": 19.97,
@@ -1934,7 +1934,7 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 629,
+   "models": 636,
    "providers": 22,
    "routers": 19,
    "scores": 198,
