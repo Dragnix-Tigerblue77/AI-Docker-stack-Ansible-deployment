@@ -1195,8 +1195,10 @@ def order_scenarios():
     case("a carriage return", real.replace("\n", "\r\n", 1), "carriage return")
     text = real
     row = next(line for line in lines if line.startswith("  'pro':"))
-    assert "'inkling-2-small-vercel'" in row and "'deepseek-v4-1-flash-ovh'" in row, "the row of Auto-Pro no longer names the two entries this case swaps"
-    case("a head row written again with the same models", text.replace(row, row.replace("'inkling-2-small-vercel'", "'deepseek-v4-1-flash-ovh'"), 1),
+    # The two models are read off the row, since the figures decide which models it names and change every day.
+    named = list(dict.fromkeys(re.findall(r"'([^']+)'", row.split(":", 1)[1])))
+    assert len(named) >= 2, "the row of Auto-Pro names fewer than two models, which this case swaps"
+    case("a head row written again with the same models", text.replace(row, row.replace("'%s'" % named[0], "'%s'" % named[-1]), 1),
          None, rebuilt=real)
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
     case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
