@@ -98,7 +98,7 @@ xychart-beta
 
 | Fournisseur | Compteur | Requêtes par jour garanties | Requêtes par jour variables | Jetons par jour garantis | Jetons par jour variables | Garanti ou variable, pourquoi | Calcul | À part, non additionné | Lu le | Page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 42 245 | 0 | 3 103 566 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà | 33 modèles routés, dont 8 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle ; les modèles de l'API Live n'y ont qu'un débit de jetons, leurs requêtes étant « illimitées » ; sans chiffre : gemini-3.1-flash-live-preview (la page ne nomme qu'un « 3 Flash Live »), gemini-robotics-er-2-streaming-preview (la page ne nomme que « Robotics ER 2 Preview », aux limites d'un modèle sans session), gemini-3.7-flash et les deux alias « latest », absents de la page | 13/12/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
+| ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | modèle | 42 245 | 0 | 3 103 566 080 | 1 356 113 920 | requêtes : quota par jour que le fournisseur énonce ; jetons : débit par minute que le fournisseur énonce, ramené à 24 h ; jetons : débit de jetons ramené à 24 h : garanti jusqu'aux requêtes par jour × la fenêtre de contexte du modèle, variable au-delà | 34 modèles routés, dont 9 sans chiffre | figures de la page des limites d'AI Studio du projet, qui n'est pas publique : la page publique lue le 2026-11-29 n'en donne aucune par modèle ; les modèles de l'API Live n'y ont qu'un débit de jetons, leurs requêtes étant « illimitées » ; sans chiffre : gemini-3.1-flash-live-preview (la page ne nomme qu'un « 3 Flash Live »), gemini-robotics-er-2-streaming-preview (la page ne nomme que « Robotics ER 2 Preview », aux limites d'un modèle sans session), gemini-3.7-flash et les deux alias « latest », absents de la page | 13/12/2026 | [registre](ROUTING.md#les-limites-gratuites-des-fournisseurs) |
 | ![Groq](https://img.shields.io/badge/Groq-F43E01) | modèle | 37 000 | 0 | 1 807 200 | 0 | requêtes et jetons : quota par jour que le fournisseur énonce | 10 modèles routés | tableau « Free Plan Limits » de la page ; les secondes d'audio des modèles de voix ne sont pas des requêtes ni des jetons | 13/12/2026 | [console.groq.com](https://console.groq.com/docs/rate-limits) |
 | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | compte | — | — | 166 666 | 0 | jetons : quota par jour que le fournisseur énonce | 10 000 « neurons » au prix d'entrée de `@cf/qwen/qwen2.5-coder-32b-instruct`, le plus cher des 13 modèles routés qui en ont un (60 000 par million de jetons) | 10 000 « neurons » par jour ; 300 requêtes par minute pour le texte, non comptées : les neurons plafonnent bien avant ; un modèle routé sans prix à la page n'entre pas dans la conversion | 13/12/2026 | [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | ![OpenRouter](https://img.shields.io/badge/OpenRouter-7624F4) | compte | 50 | 0 | — | — | requêtes : quota par jour que le fournisseur énonce |  | 1 000 par jour une fois 10 crédits achetés, ce que le compte n'a pas fait | 13/12/2026 | [openrouter.ai](https://openrouter.ai/docs/api_reference/limits) |
@@ -532,6 +532,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `intellect-4-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — | — |
 | `beam-contributor-kilo` | ![Kilo Gateway](https://img.shields.io/badge/Kilo%20Gateway-FFDD00) | — | — | — | — |
 | `muse-glimmer-1-5-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — | — |
+| `gemini-4-helium` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — | — |
 | `omniroute-free-fast` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | — | — | dernier recours |
 
 <details>
@@ -543,7 +544,7 @@ xychart-beta
     title "Membres de Auto-Flash-Lite"
     x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
     y-axis "membres" 0 --> 140
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111, 109, 109, 109, 123]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111, 109, 109, 109, 124]
 ```
 
 ```mermaid
@@ -940,21 +941,21 @@ xychart-beta
 | `seedream-5-0-lite-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1016 | — |
 | `flux-2-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 1001 | — |
 | `flux-2-dev-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 1000 | — |
+| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 979,61 (estimé) | — |
+| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 977,49 (estimé) | — |
+| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 949,66 (estimé) | — |
 | `recraft-v4-1-flash-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 949 | — |
 | `omniroute-aihorde-z-image-turbo` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 935 | — |
+| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 932,34 (estimé) | — |
 | `flux-2-klein-9b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 929 | — |
 | `flux-2-klein-9b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 929 | — |
+| `flux-kontext-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 902,14 (estimé) | — |
 | `flux-2-klein-4b-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 835 | — |
 | `flux-2-klein-4b-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 835 | — |
+| `recraft-v3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 815,68 (estimé) | — |
+| `flux-pro-1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | 801,24 (estimé) | — |
 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | — | 743 | — |
 | `flux-1-schnell-cloudflare` | ![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare%20Workers%20AI-F48220) | — | 743 | — |
-| `recraft-v4-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `seedream-4-0-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `recraft-v4-1-flash-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `flux-kontext-max-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `flux-kontext-pro-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `recraft-v3-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
-| `flux-pro-1-1-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `flux-pro-1-1-ultra-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
 | `stable-diffusion-xl-base-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — |
 | `recraft-v2-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | — | — | — |
@@ -1089,7 +1090,7 @@ xychart-beta
     x-axis "du 03/12/2026 au 21/12/2026, un point par jour" 1 --> 19
     y-axis "note Elo" 950 --> 1250
     line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206]
-    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009, 989.81, 989.81, 989.81, 1018]
+    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009, 989.81, 989.81, 989.81, 989.81]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1250,6 +1251,7 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 | `mistral-small-3-2-ovh` | ![OVHcloud AI Endpoints](https://img.shields.io/badge/OVHcloud%20AI%20Endpoints-000E9C) | — | — | — | — |
 | `nemotron-3-5-lightning-axforge` | ![AxForge](https://img.shields.io/badge/AxForge-808080) | — | — | 9,99 s | — |
 | `gemini-helium` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — | — |
+| `gemini-4-helium` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | — | — | — | — |
 
 <details>
 <summary>Évolution</summary>
@@ -1260,7 +1262,7 @@ xychart-beta
     title "Membres de Auto-Flash-Lite-private"
     x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
     y-axis "membres" 15 --> 24
-    line [23, 17, 16, 16, 16, 19]
+    line [23, 17, 16, 16, 16, 20]
 ```
 
 ```mermaid
@@ -1512,7 +1514,7 @@ xychart-beta
 Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fenêtre de contexte et la réponse la plus longue sont celles que le fournisseur sert, `model_info.max_input_tokens` et `model_info.max_output_tokens`. Le niveau est le `reasoning_effort` que le modèle fixe, sinon celui auquel les contrats disent que le fournisseur appelle l'entrée par défaut. `rpm`, `tpm` et `rpd` sont les limites que le modèle de configuration pose à l'entrée, `litellm_params.rpm`, `tpm` et `rpd` : des requêtes par minute, des jetons par minute et des requêtes par jour, que LiteLLM applique à l'entrée. Un tiret veut dire qu'aucune source ne donne la valeur, ou que le modèle de configuration n'en fixe aucune : les limites d'un fournisseur entier sont dans [le tableau de ROUTING.md](ROUTING.md#les-limites-gratuites-des-fournisseurs). Les scores d'Artificial Analysis, d'Epoch AI et de LMArena sont dans la section qui suit.
 
 <details>
-<summary>Le tableau des modèles (628 entrées)</summary>
+<summary>Le tableau des modèles (629 entrées)</summary>
 
 | Entrée | Fournisseur | Type | Groupes | Routeurs | Niveau | Contexte | Sortie max | rpm | tpm | rpd |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1528,6 +1530,7 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `gemini-flash-latest` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-flash-lite-latest` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
 | `gemini-helium` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite`, `Auto-Flash-Lite-private` | — | 1 048 576 | 65 536 | — | — | — |
+| `gemini-4-helium` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | chat | `LLM`, `Private-Data` | `Auto-Flash-Lite`, `Auto-Flash-Lite-private` | — | 1 048 576 | 65 536 | — | — | — |
 | `gemini-decision-1` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `evaluation` | `Decisions`, `Private-Data` | `Auto-Decision` | — | — | — | — | — | — |
 | `gemini-decision-2` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `evaluation` | `Decisions`, `Private-Data` | `Auto-Decision` | — | — | — | — | — | — |
 | `gemini-3-8-live` | ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-3186FF) | `realtime` | `LLM`, `Private-Data` | — | — | — | — | — | — | — |
@@ -2156,7 +2159,7 @@ xychart-beta
     title "Entrées de la liste des modèles"
     x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629, 629, 629, 629, 628]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629, 629, 629, 629, 629]
 ```
 
 </details>
@@ -2332,29 +2335,29 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `mistral-small-vercel` | `mistral-small-4` | — | — | — | — | — | — | — | — | — |
 | `inkling-2-mini-vercel` | `inkling-2-mini` | 19 | 52,45 | `Inkling 2 Mini` | 151,02 | — | `Inkling 2 Mini` | 1346,6 | — | — |
 | `qwen4-35b-a3b-vercel` | — | — | — | `Qwen4-35B-A3B` | 150,89 | — | — | — | — | — |
-| `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | — | — | 1025 |
-| `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | — | — | 835 |
-| `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | — | — | 929 |
-| `flux-2-max-vercel` | — | — | — | — | — | — | `FLUX.2 [max]` | — | — | 1019 |
-| `flux-2-pro-vercel` | — | — | — | — | — | — | `FLUX.2 [pro]` | — | — | 1001 |
-| `flux-kontext-max-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | — | — | — |
-| `flux-kontext-pro-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | — | — | — |
-| `flux-pro-1-1-vercel` | — | — | — | — | — | — | `FLUX1.1 [pro]` | — | — | — |
+| `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,5 | — | 1025 |
+| `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | 1030,02 | — | 835 |
+| `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | 1070,2 | — | 929 |
+| `flux-2-max-vercel` | — | — | — | — | — | — | `FLUX.2 [max]` | 1161,01 | — | 1019 |
+| `flux-2-pro-vercel` | — | — | — | — | — | — | `FLUX.2 [pro]` | 1152,57 | — | 1001 |
+| `flux-kontext-max-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | 1074,94 | — | — |
+| `flux-kontext-pro-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | 1058,72 | — | — |
+| `flux-pro-1-1-vercel` | — | — | — | — | — | — | `FLUX1.1 [pro]` | 1015,59 | — | — |
 | `flux-pro-1-1-ultra-vercel` | — | — | — | — | — | — | — | — | — | — |
-| `seedream-4-0-vercel` | — | — | — | — | — | — | `Seedream 4.0 (fal)` | — | — | — |
-| `seedream-4-5-vercel` | — | — | — | — | — | — | `Seedream 4.5` | — | — | 1031 |
-| `seedream-5-0-lite-vercel` | — | — | — | — | — | — | `Seedream 5.0 Lite` | — | — | 1016 |
-| `seedream-5-0-pro-vercel` | — | — | — | — | — | — | `Seedream 5.0 Pro` | — | — | 1103 |
-| `mai-image-2-6-vercel` | — | — | — | — | — | — | `MAI-Image-2.6` | — | — | 1168 |
+| `seedream-4-0-vercel` | — | — | — | — | — | — | `Seedream 4.0 (fal)` | 1115,74 | — | — |
+| `seedream-4-5-vercel` | — | — | — | — | — | — | `Seedream 4.5` | 1147,57 | — | 1031 |
+| `seedream-5-0-lite-vercel` | — | — | — | — | — | — | `Seedream 5.0 Lite` | 1142,12 | — | 1016 |
+| `seedream-5-0-pro-vercel` | — | — | — | — | — | — | `Seedream 5.0 Pro` | 1246,74 | — | 1103 |
+| `mai-image-2-6-vercel` | — | — | — | — | — | — | `MAI-Image-2.6` | 1328,73 | — | 1168 |
 | `mai-image-2-6-flash-vercel` | — | — | — | — | — | — | — | — | — | 1124 |
-| `mai-image-2-7-vercel` | — | — | — | — | — | — | `MAI-Image-2.7` | — | — | 1206 |
+| `mai-image-2-7-vercel` | — | — | — | — | — | — | `MAI-Image-2.7` | 1377,54 | — | 1206 |
 | `mai-image-2-7-flash-vercel` | — | — | — | — | — | — | — | — | — | 1160 |
-| `recraft-v3-vercel` | — | — | — | — | — | — | `Recraft V3` | — | — | — |
-| `recraft-v4-vercel` | — | — | — | — | — | — | `Recraft V4` | — | — | — |
-| `recraft-v4-1-flash-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash` | — | — | 949 |
-| `recraft-v4-1-flash-v2-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash V2` | — | — | — |
+| `recraft-v3-vercel` | — | — | — | — | — | — | `Recraft V3` | 1021,76 | — | — |
+| `recraft-v4-vercel` | — | — | — | — | — | — | `Recraft V4` | 1117,02 | — | — |
+| `recraft-v4-1-flash-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash` | 1098,57 | — | 949 |
+| `recraft-v4-1-flash-v2-vercel` | — | — | — | — | — | — | `Recraft V4.1 Flash V2` | 1098,97 | — | — |
 | `recraft-v4-1-utility-vercel` | — | — | — | — | — | — | — | — | — | 1026 |
-| `grok-imagine-image-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | — | — | 1022 |
+| `grok-imagine-image-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1168,83 | — | 1022 |
 | `kling-image-4-0-vercel` | — | — | — | — | — | — | — | — | — | 1177 |
 | `flux-kontext-pro-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [pro]` | 1177,27 | — | — |
 | `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1328,44 | — | 1073 |
@@ -2370,8 +2373,8 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `omniroute-cfp-llama-4-scout` | `llama-4-scout` | — | 1,12 | `Llama 4 Scout` | 128,24 | — | — | — | — | — |
 | `omniroute-cfp-glm-4-7-flash` | `glm-4-7-flash` | — | — | — | — | — | — | — | — | — |
 | `omniroute-aihorde-flux-1-schnell-fp8-compact` | — | — | — | — | — | — | — | — | — | 743 |
-| `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | — | — | 1018 |
-| `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | — | — | 935 |
+| `omniroute-aihorde-krea2-turbo-fp8` | — | — | — | — | — | — | `Krea 2 Turbo` | 1114,76 | — | 1018 |
+| `omniroute-aihorde-z-image-turbo` | — | — | — | — | — | — | `Z-Image-Turbo` | 1081,45 | — | 935 |
 
 </details>
 

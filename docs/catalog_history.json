@@ -1881,12 +1881,12 @@
     "Auto-Flash-Lite": {
      "best": 3.36,
      "median": 0.0,
-     "members": 123
+     "members": 124
     },
     "Auto-Flash-Lite-private": {
      "best": 3.36,
      "median": 0.0,
-     "members": 19
+     "members": 20
     },
     "Auto-Flash-private": {
      "best": 19.0,
@@ -1895,7 +1895,7 @@
     },
     "Auto-Image": {
      "best": 1206.0,
-     "median": 1018.0,
+     "median": 989.81,
      "members": 144
     },
     "Auto-Image-Edit": {
@@ -1934,7 +1934,7 @@
    },
    "fallbacks": 0,
    "groups": 32,
-   "models": 628,
+   "models": 629,
    "providers": 22,
    "routers": 19,
    "scores": 193,
