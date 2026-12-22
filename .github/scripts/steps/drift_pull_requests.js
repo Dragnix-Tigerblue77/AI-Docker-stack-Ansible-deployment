@@ -353,7 +353,14 @@ const sheetFits = (sheet) => sheet !== null && typeof sheet === 'object' && !Arr
       : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
 // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
 // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
-const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'verified', 'dropped', 'specialised'];
+const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'repoint', 'verified', 'dropped', 'specialised'];
+// What an item that re-activates an entry may carry: "reactivate" is true for one this run wrote as uncallable, and
+// "replaced" for an older chat model whose comment names a version the file no longer has, written as any ready model is.
+const ADDITION_REPLACED = 'replaced';
+const ADDITION_REACTIVATED_KEYS = new Map([
+  [true, ['id', 'name', 'provider', 'usage', 'reactivate']],
+  [ADDITION_REPLACED, ['id', 'name', 'provider', 'reactivate', 'sheet', 'unmeasured']],
+]);
 // The kinds of specialised model an item may be, each with what it is in English (the comment above its entry and its row of
 // LITELLM_CALLED_BY_NAME) and in French (its row of docs/ROUTING.md): a chat entry with no slot, called by name, in the pull
 // request to verify, or in the ready one once a person kept it, with no more than its sheet and its limits.
@@ -421,6 +428,11 @@ const ADDITION_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const ADDITION_PAID = /^(?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?$/;
 // The comment this run writes above an entry it wrote as uncallable, and the only one whose entry it re-activates.
 const ADDITION_UNCALLABLE_NOTE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: [!-~](?:[ -~]*[!-~])?\.$/;
+// How the comment of an older version opens, and the providers whose catalogue states all that such a version is compared
+// with a newer one on: the comment this run writes in place of one whose version is gone cites it.
+const ADDITION_REPLACED_OPENING = /^Served, but not routed to: an older (?:version|snapshot) of /;
+const ADDITION_REPLACEMENT_CATALOGUES = { vercel: 'ai-gateway.vercel.sh/v1/models' };
+const additionRepointedNote = (provider, name, date) => `  # Served, but not routed to: an older version of its line, replaced by "${name}", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
 const ADDITION_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
 const ADDITION_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
 const providerOf = (model, apiBase) => {
@@ -480,6 +492,20 @@ const additionEntries = (lines) => {
   }
   return entries;
 };
+// The first line of the comment above a commented-out entry when that comment, whole and its own, is the one of an older
+// version and names, as the version that replaces it, a model the file has no entry of; null otherwise. The script reads it
+// the same way ("replaced_comment").
+const additionReplacedComment = (lines, entries, entry) => {
+  let first = entry.start;
+  while (first > 0 && /^  #( |$)/.test(lines[first - 1]) && !ADDITION_ENTRY.test(lines[first - 1])) first -= 1;
+  if (entry.last !== entry.end || lines[first - 1] !== '') return null;
+  const prose = lines.slice(first, entry.start).map((line) => line.slice(3).trim()).join(' ');
+  const replaced = [...prose.matchAll(/replaced by "([^"]*)"/g)].map((m) => m[1]);
+  const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
+  if (!ADDITION_REPLACED_OPENING.test(prose) || prose.includes('drift-ignore') || replaced.length !== 1 || replaced[0] === entry.name || others.has(entry.name) || others.has(replaced[0]) ||
+      (prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\.+|\.+$/g, '')))) return null;
+  return first;
+};
 const additionsTemplate = (baseText, date, kind, items) => {
   if (typeof baseText !== 'string' || baseText.includes('\r')) return { problem: 'the base template is not a text with plain line feeds' };
   if (typeof date !== 'string' || !ADDITION_DATE.test(date)) return { problem: 'the date is no date' };
@@ -500,6 +526,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
   const slotted = [];
   const named = [];
   const deleted = new Set();
+  const rewritten = new Map();
   for (const item of items) {
     if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
     if (!decisionFits(item)) return { problem: 'an item\'s decision is not one a person of DECIDERS made on a day, nor a dropped item\'s alone' };
@@ -510,7 +537,8 @@ const additionsTemplate = (baseText, date, kind, items) => {
     if (Object.hasOwn(item, 'paid') && kind !== 'ready') return { problem: 'a paid addition goes in the ready pull request, and only there' };
     if (Object.hasOwn(item, 'uncallable') && !(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))) return { problem: 'an item\'s uncallable reason is not one plain line' };
     if (Object.hasOwn(item, 'uncallable') && (kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'uncallable'].includes(key)))) return { problem: 'an uncallable addition goes in the ready pull request, and only there, with no more than its usage' };
-    if (Object.hasOwn(item, 'reactivate') && (item.reactivate !== true || kind !== 'ready' || !Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key)))) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage' };
+    if (Object.hasOwn(item, 'reactivate') && (!Object.keys(item).every((key) => (ADDITION_REACTIVATED_KEYS.get(item.reactivate) ?? []).includes(key)) || kind !== 'ready')) return { problem: 'a reactivated model goes in the ready pull request, and only there, with no more than its usage, or the sheet and the mark of a ready model for an older version whose replacement is gone' };
+    if (Object.hasOwn(item, 'repoint') && (kind !== 'ready' || Object.keys(item).length !== 4 || typeof item.repoint !== 'string' || !ADDITION_NAME.test(item.repoint))) return { problem: 'a comment is pointed at another version in the ready pull request, and only there, with nothing else' };
     if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return { problem: 'an item\'s sheet is not a context window, a longest answer or an image flag its catalogue states' };
     if (Object.hasOwn(item, 'specialised') && (typeof item.specialised !== 'string' || !Object.hasOwn(ADDITION_SPECIALISED, item.specialised) || ((kind === 'ready') !== Object.hasOwn(item, 'verified') && !(kind === 'ready' && Object.hasOwn(ADDITION_SPECIALISED_ROUTERS, item.specialised))) || !Object.keys(item).every((key) => ADDITION_SPECIALISED_KEYS.includes(key)))) return { problem: 'a specialised model goes in the pull request to verify, or in the ready one once a person kept it, as one of the kinds it knows, with no more than its sheet and its limits; one whose kind its provider\'s catalogue states and a router holds goes in the ready one at once' };
     const { provider, id, name } = item;
@@ -528,12 +556,24 @@ const additionsTemplate = (baseText, date, kind, items) => {
     if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
     if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
     let old = null;
-    if (Object.hasOwn(item, 'reactivate')) {
-      old = entries.find((entry) => entry.commented && entry.name === name && entry.fields.model === prefix + id) ?? null;
-      if (old === null) return { problem: 'the template holds no commented-out entry of that name and model to re-activate' };
-      if (old.start < 2 || lines[old.start - 2] !== '' || !ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])) return { problem: `the entry ${name} is not one this run wrote as uncallable` };
+    if (Object.hasOwn(item, 'reactivate') || Object.hasOwn(item, 'repoint')) {
+      old = entries.find((entry) => entry.commented && entry.name === name && entry.fields.model === prefix + id && providerOf(entry.fields.model, entry.fields.api_base) === provider) ?? null;
+      if (old === null) return { problem: 'the template holds no commented-out entry of that name, model and provider to re-activate or to point elsewhere' };
       if (names.has(name)) return { problem: `the name ${name} is already another item's` };
-      for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);
+      const first = old.fields.mode === undefined ? additionReplacedComment(lines, entries, old) : null;
+      if (item.reactivate === true) {
+        if (old.start < 2 || lines[old.start - 2] !== '' || !ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])) return { problem: `the entry ${name} is not one this run wrote as uncallable` };
+        for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);
+      } else if (first === null) return { problem: `the comment of the chat model ${name} does not name a version the template no longer has` };
+      else if (Object.hasOwn(item, 'reactivate')) for (let at = first - 1; at <= old.end; at++) deleted.add(at);
+      else {
+        if (!Object.hasOwn(ADDITION_REPLACEMENT_CATALOGUES, provider)) return { problem: 'a comment is pointed at another version only where the catalogue states what the two give' };
+        if (!entries.some((entry) => !entry.commented && entry.name === item.repoint && entry.fields.mode === undefined && providerOf(entry.fields.model, entry.fields.api_base) === provider)) return { problem: `the comment of ${name} would name no active chat model of its provider` };
+        for (let at = first; at < old.start; at++) deleted.add(at);
+        rewritten.set(first, additionRepointedNote(provider, item.repoint, date));
+        names.add(name);
+        continue;
+      }
     } else if (words.has(name) || names.has(name)) return { problem: `the name ${name} is already a word of the template or another item's` };
     names.add(name);
     if (old === null && (known.has(`${prefix}${id}\u0000${provider}`) || known.has(`${prefix}${id}\u0000`))) return { problem: `${provider}/${id} is already an entry` };
@@ -632,12 +672,16 @@ const additionsTemplate = (baseText, date, kind, items) => {
     if (tail !== null) slotsBefore.set(tail, written);
   }
   // "notes" holds the index of each comment this wrote, the line after the blank one a
-  // block opens with: only the builder knows them, since a base line can read the same.
+  // block opens with, or the one written in place of another: only the builder knows them,
+  // since a base line can read the same.
   const out = [];
   const notes = [];
   lines.forEach((line, index) => {
     if (index > 0) out.push(...(slotsBefore.get(index) ?? []));
-    if (!deleted.has(index)) out.push(rowLines[index]);
+    if (rewritten.has(index)) {
+      notes.push(out.length);
+      out.push(rewritten.get(index));
+    } else if (!deleted.has(index)) out.push(rowLines[index]);
     for (const block of after.get(index) ?? []) {
       notes.push(out.length + 1);
       out.push(...block);
@@ -804,7 +848,8 @@ const templateAt = async (ref, path = template) => {
 // check, and each entry keeps the day it was first proposed. The lines are the builder's
 // own account, not the ones the base lacks: the comment does not name its model, so an
 // entry merged from an earlier proposal of the same day and source holds the same line.
-const undated = (line) => line.replace(/^(  # (?:Proposed|Not routed to: proposed) by the drift run on )[0-9]{4}-[0-9]{2}-[0-9]{2}/, '$1');
+const undated = (line) => line.replace(/^(  # (?:Proposed|Not routed to: proposed) by the drift run on )[0-9]{4}-[0-9]{2}-[0-9]{2}/, '$1')
+  .replace(/^(  # Served, but not routed to: .*, read )[0-9]{4}-[0-9]{2}-[0-9]{2}( by the drift run\)\.)$/, '$1$2');
 const onlyDaysDiffer = (kept, built) => {
   const keptLines = kept.split('\n');
   const builtLines = built.text.split('\n');
@@ -1089,7 +1134,10 @@ const removals = async () => {
 const ADDITION_TITLES = {
   ready: 'Ajouter à la liste LiteLLM les nouveaux modèles prêts, dont le run connaît tout',
   to_verify: "Vérifier, puis ajouter à la liste LiteLLM, les nouveaux modèles auxquels il manque une information",
+  repointed: 'Corriger dans la liste LiteLLM les commentaires qui nomment une version disparue',
 };
+// The ready pull request that brings no model, only comments pointed at another version, says so.
+const additionTitle = (kind, items) => ADDITION_TITLES[items.every((item) => Object.hasOwn(item, 'repoint')) ? 'repointed' : kind];
 // The decisions the gate job attested, by "provider/id": the ticks of a person it read in the body of the pull request
 // to verify, and those it found already written on the branch of the ready one. Anything of another shape is none.
 const attestedDecisions = () => {
@@ -1171,7 +1219,7 @@ const additions = async (kind) => {
     }
     await github.rest.issues.createComment({
       owner, repo, issue_number: existing.number,
-      body: 'Plus rien à proposer : chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, tranché par une réaction 👍 ou 👎 sur son commentaire (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
+      body: 'Plus rien à proposer : chaque commentaire qu\'elle corrigeait l\'est dans `main` ou ne peut plus l\'être seul, et chaque modèle qu\'elle proposait est maintenant dans `main`, écarté par une ligne `drift-ignore`, tranché par une réaction 👍 ou 👎 sur son commentaire (il est alors dans la pull request des modèles prêts), ou n\'est plus au catalogue de son fournisseur, lu à la dernière exécution de `.github/workflows/LiteLLM_model_drift.yml`. Pull request fermée par le workflow.',
     });
     await github.rest.pulls.update({ owner, repo, pull_number: existing.number, state: 'closed' });
     core.notice(`Nothing left to propose: #${existing.number} closed.`);
@@ -1274,7 +1322,7 @@ const additions = async (kind) => {
 
   const pr = await publish(spec.branch, head, [[template, content], [catalog, handedCatalog], [scores, handedScores],
     ...historyHanded.files, ...ladderHanded.files, [routingDocument, orderedRouting], [composeCheck, companions.compose]], message, {
-    title: ADDITION_TITLES[kind], existing, draft: spec.draft, body: keepTicks(body, existing?.body),
+    title: additionTitle(kind, part.items), existing, draft: spec.draft, body: keepTicks(body, existing?.body),
   });
   // One comment per model of the pull request to verify, which a person reacts to.
   if (kind === 'to_verify' && pr) await syncDecisionComments(pr, part.items);

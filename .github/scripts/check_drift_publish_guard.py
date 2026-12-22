@@ -2389,6 +2389,112 @@ def held_identifier(held, provider, unheld_by=None, spelt=lambda identifier: Tru
     return candidates[0]
 
 
+REPOINT = dict(item("vercel", "vendor/mint-2.1", "mint-2-1-vercel"), repoint="mint-2-5-vercel")
+AGAIN = dict(item("vercel", "vendor/sage-3-mini", "sage-3-mini-vercel"), reactivate="replaced")
+
+
+def replaced_version_scenarios(real, add):
+    """The scenarios of a comment that names, as what replaces its model, a version the file no longer has: the comment
+    pointed at another version, or its entry written active again, on made-up entries put in the real template."""
+    selftest = drift_selftest_module()
+    base = selftest.with_replaced_versions(real)
+    mint, sage = selftest.REPLACED_MINT, selftest.REPLACED_SAGE
+
+    def varied(old, new):
+        """The base with one text changed, which has to be there once."""
+        if base.count(old) != 1:
+            raise SystemExit("the made-up entries of the replaced versions hold %r %d time(s)" % (old, base.count(old)))
+        return base.replace(old, new)
+
+    sheet = {"max_input_tokens": 200000, "max_output_tokens": 100000, "supports_vision": False}
+    fresh = item("openrouter", "vendor/fresh-one:free", "fresh-one-free")
+    twin = mint.replace("mint-2-1", "mint-2").replace("mint-2.1", "mint-2")
+    add("real template: the comment of an older version is pointed at another version, and nothing else changes", [REPOINT], base=base)
+    add("real template: an older version is written active again, with its sheet and its slot",
+        [dict(AGAIN, sheet=sheet, unmeasured=True)], base=base)
+    add("real template: an older version is written active again with no sheet", [AGAIN], base=base)
+    add("real template: a new model, an older version written again and a comment pointed elsewhere", [fresh, AGAIN, REPOINT], base=base)
+    add("real template: two comments that named the same version are pointed at one",
+        [REPOINT, dict(item("vercel", "vendor/mint-2", "mint-2-vercel"), repoint="mint-2-5-vercel")], base=varied(sage, twin))
+    pointed, problem = drift_module().build_additions(base, "2026-11-20", "ready", [REPOINT])
+    if problem:
+        raise SystemExit("the template of the replaced versions does not build: %s" % problem)
+    gone = pointed.replace("mint-2-5-vercel\n    model_info", "mint-3-vercel\n    model_info")
+    add("real template: a comment this run wrote is pointed elsewhere once the version it names is gone",
+        [dict(REPOINT, repoint="mint-3-vercel")], base=gone)
+    add("real template: an entry under a comment this run wrote is written active again once the version it names is gone",
+        [dict(item("vercel", "vendor/mint-2.1", "mint-2-1-vercel"), reactivate="replaced")], base=gone)
+
+    for label, more in (("limits", {"limits": {"rpm": 5}}), ("a paid reason", {"paid": PAID}), ("a reason", {"uncallable": UNCALLABLE}),
+                        ("a usage", {"usage": "embeddings"}), ("a version to name", {"repoint": "mint-2-5-vercel"})):
+        add("real template: an older version is not written active again with %s" % label, [dict(AGAIN, **more)],
+            "with no more than its usage" if label != "a reason" else "no more than its usage", base=base)
+    for mark in ("uncallable", "", False, None, 1, ["replaced"], {"replaced": True}):
+        add("real template: a re-activation of no kind the run knows is refused: %r" % (mark,), [dict(AGAIN, reactivate=mark)],
+            "a reactivated model goes", base=base)
+    add("real template: an older version is not re-activated as an uncallable model is", [dict(AGAIN, reactivate=True)],
+        "not one this run wrote as uncallable", base=base)
+    uncallable, problem = drift_module().build_additions(real, "2026-11-20", "ready", [
+        dict(item("openrouter", "vendor/chat-nine:free", "chat-nine-free"), uncallable=UNCALLABLE)])
+    if problem:
+        raise SystemExit("the template of an uncallable chat model does not build: %s" % problem)
+    add("real template: a model written as uncallable is not re-activated as an older version is",
+        [dict(item("openrouter", "vendor/chat-nine:free", "chat-nine-free"), reactivate="replaced")],
+        "does not name a version the template no longer has", base=uncallable)
+    for each, needle in ((REPOINT, "a comment is pointed at another version in the ready pull request"), (AGAIN, "a reactivated model goes")):
+        add("real template: %s is refused in the pull request to verify" % each["name"], [each], needle, base=base, kind="to_verify")
+    for label, more in (("a sheet", {"sheet": sheet}), ("limits", {"limits": {"rpm": 5}}), ("a usage", {"usage": "embeddings"}),
+                        ("the mark of no ranking", {"unmeasured": True})):
+        add("real template: a comment is not pointed elsewhere with %s" % label, [dict(REPOINT, **more)], "with nothing else", base=base)
+    for name in ('x", which', "Mint 3", "mint-2-5-vercel\n", "", 5, None, True, ["mint-2-5-vercel"]):
+        add("real template: a comment is not pointed at what is no name: %r" % (name,), [dict(REPOINT, repoint=name)], "with nothing else", base=base)
+    active = "  - model_name: mint-2-5-vercel\n    model_info:\n"
+    nowhere = "would name no active chat model of its provider"
+    add("real template: a comment is not pointed at an absent entry", [dict(REPOINT, repoint="mint-9-vercel")], nowhere, base=base)
+    add("real template: a comment is not pointed at a commented-out entry", [dict(REPOINT, repoint="sage-3-mini-vercel")], nowhere, base=base)
+    add("real template: a comment is not pointed at an entry of another kind", [REPOINT], nowhere,
+        base=varied(active, active + "      mode: embedding\n"))
+    add("real template: a comment is not pointed at another provider's entry", [REPOINT], nowhere,
+        base=varied("vercel_ai_gateway/vendor/mint-2.5", "groq/vendor/mint-2.5"))
+    add("real template: a comment is not pointed elsewhere for a provider whose catalogue does not state what is compared",
+        [dict(item("groq", "vendor/mint-2.1", "mint-2-1-vercel"), repoint="mint-2-5-vercel")], "only where the catalogue states",
+        base=varied("vercel_ai_gateway/vendor/mint-2.1", "groq/vendor/mint-2.1"))
+    add("real template: a comment pointed elsewhere twice is refused", [REPOINT, REPOINT], "already another item's", base=base)
+    add("real template: a new model does not take the name of an entry whose comment is pointed elsewhere",
+        [REPOINT, item("openrouter", "vendor/fresh-one:free", "mint-2-1-vercel")], "is already a word of the template or another item's", base=base)
+
+    first = mint.split("\n")[0] + "\n"
+    told = "does not name a version the template no longer has"
+    for label, text in (
+            ("the version it names is an active entry", varied('"mint-2-7-vercel"', '"reed-1-vercel"')),
+            ("the version it names is a commented-out entry", varied('"mint-2-7-vercel"', '"sage-3-mini-vercel"')),
+            ("the version it names is an entry spelt otherwise than the run spells one", varied(
+                '"mint-2-7-vercel"', '"mint:9-vercel"').replace("model_name: reed-1-vercel", "model_name: mint:9-vercel")),
+            ("it names the entry itself", varied('"mint-2-7-vercel"', '"mint-2-1-vercel"')),
+            ("it names no version", varied('replaced by "mint-2-7-vercel"', 'replaced by its next version')),
+            ("it names two", varied(first, first + '  # And replaced by "mint-2-8-vercel" too.\n')),
+            ("it opens otherwise", varied("an older version of the Mint line", "a twin of the Mint line")),
+            ("it opens as another reason does", varied("  # Served, but not routed to: an older version of the Mint", "  # Paid only, an older version of the Mint")),
+            ("it sets a model aside", varied(first, first + "  # drift-ignore: vercel/vendor/mint-1 -- an older one\n")),
+            ("it names another entry", varied(first, first + "  # It stands beside reed-1-vercel.\n")),
+            ("another entry follows its own with no blank line", varied(mint, mint + "  # A word on what follows.\n")),
+            ("no blank line stands before it", varied("\n\n" + first, "\n" + first)),
+            ("another entry has the same name", varied("model_name: reed-1-vercel", "model_name: mint-2-1-vercel")),
+            ("the entry has a mode", varied("  # - model_name: mint-2-1-vercel\n",
+                                            "  # - model_name: mint-2-1-vercel\n  #   model_info:\n  #     mode: embedding\n"))):
+        add("real template: a comment is not pointed elsewhere when %s" % label, [REPOINT], told, base=text)
+    add("real template: an entry with no comment is not written active again", [AGAIN], told,
+        base=varied(sage, sage[sage.index("  # - model_name"):]))
+    kilo = 'openai/vendor/mint-2.1\n  #     api_base: "http://egress_relay:8080/kilo/api/v1"'
+    add("real template: an older version is not written active again for another provider that shares its prefix",
+        [dict(item("axforge", "vendor/mint-2.1", "mint-2-1-vercel"), reactivate="replaced")], "no commented-out entry of that name",
+        base=varied("vercel_ai_gateway/vendor/mint-2.1", kilo))
+    add("real template: an active entry is not written active again", [dict(AGAIN, id="vendor/reed-1", name="reed-1-vercel")],
+        "no commented-out entry of that name", base=base)
+    add("real template: an older version is not written active again under another model", [dict(AGAIN, id="vendor/sage-2-mini")],
+        "no commented-out entry of that name", base=base)
+
+
 def builder_scenarios(real, drift):
     """[(name, base, date, kind, items, expected)], "expected" None for a file both builders must write
     alike, or a text the step's reason for refusing contains (the script must refuse it too)."""
@@ -2574,6 +2680,7 @@ def builder_scenarios(real, drift):
     add("real template: a re-activation that is not true is refused",
         [dict(again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"), reactivate=1)],
         "no more than its usage", base=written)
+    replaced_version_scenarios(real, add)
     add("real template: a model of a provider with no free tier, not marked paid, is refused when ready",
         [item("mistral", "magistral-9", "magistral-9")], "free tier, and only")
     for reason in ("a {{ brace }}", "two\nlines", "", " padded", "padded ", "non-ascii é", "x" * 1001, 7, None):
@@ -3274,6 +3381,38 @@ def step_scenarios(real, drift, folder):
              refs=ours(branches["ready"], drift.build_additions(merged, "2026-11-16", "ready", READY_ITEMS)[0]),
              pulls=[pull(7, branches["ready"], body["ready"])], baseText=merged,
              files={"ready_template.j2": drift.build_additions(merged, date, "ready", READY_ITEMS)[0]})
+    # A ready pull request that points comments elsewhere and brings no model: it changes the template alone.
+    replaced = drift_selftest_module().with_replaced_versions(real)
+    routing, compose = companion_bases()
+
+    def replaced_play(name, check, items, kept=None, **more):
+        text = drift.build_additions(replaced, date, "ready", items)[0]
+        rows = drift.addition_companions(routing, compose, replaced, items, "ready")[0]
+        texts = [text, catalogs["ready"], figures["ready"], rows["routing"], rows["compose"]]
+        if kept:
+            held = drift.build_additions(replaced, kept, "ready", items)[0]
+            more = dict(more, refs={branches["ready"]: {"sha": "head-ready", "tree": tree_of_files([held] + texts[1:]), "text": held,
+                                                        "commits": [{"sha": "c1", "author": "github-actions[bot]", "parents": ["p"]}]}})
+        scenario(name, lambda r: check(r, texts), parts={"ready": {"complete": True, "items": items}, "to_verify": {"complete": True, "items": []}},
+                 baseText=replaced, files={"ready_template.j2": text}, **more)
+
+    def opened_as(title):
+        return lambda r, texts: first(
+            (not r["failures"], "it failed: %s" % r["failures"][:1]),
+            ([args["title"] for args in created(r, branches["ready"])] == [title], "it is opened as %r" % [
+                args["title"] for args in created(r, branches["ready"])]),
+            ([args["draft"] for args in created(r, branches["ready"])] == [False], "it is a draft"),
+            (sorted(blob_texts(r)) == sorted(texts), "it pushed another text than the files built"))
+
+    replaced_play("only a comment to point elsewhere: the pull request is opened ready for review and says so in its title",
+                  opened_as("Corriger dans la liste LiteLLM les commentaires qui nomment une version disparue"), [REPOINT])
+    replaced_play("a comment to point elsewhere beside a new model: the title is the one of the additions", opened_as(titles["ready"]),
+                  [READY_ITEMS[0], REPOINT])
+    replaced_play("an older version written active again: the title is the one of the additions", opened_as(titles["ready"]), [AGAIN])
+    replaced_play("a later run with the same comment to point elsewhere: the day it was written is kept, nothing is pushed",
+                  lambda r, texts: first((not r["failures"], "it failed: %s" % r["failures"][:1]),
+                                         (not calls(r, "git.createCommit"), "a commit was made over the day alone")),
+                  [REPOINT], kept="2026-11-16", pulls=[pull(7, branches["ready"], body["ready"])])
     empty = {"ready": {"complete": True, "items": []}, "to_verify": {"complete": True, "items": []}}
     scenario("nothing left to propose, every catalogue read: both are closed, with a comment",
              lambda r: first(
@@ -4265,11 +4404,45 @@ ADDITION_MUTATIONS = [
     ("refuse an uncallable reason that is no plain line", "!(typeof item.uncallable === 'string' && ADDITION_PAID.test(item.uncallable))", "false"),
     ("refuse the re-activation of an entry this run did not write", "!ADDITION_UNCALLABLE_NOTE.test(lines[old.start - 1])", "false"),
     ("take the re-activated entry out of the file", "if (!deleted.has(index)) out.push(rowLines[index]);", "out.push(rowLines[index]);"),
-    ("keep a re-activated model to the ready pull request", "item.reactivate !== true || kind !== 'ready'", "item.reactivate !== true"),
+    ("refuse a re-activation of a kind the run does not know", "(ADDITION_REACTIVATED_KEYS.get(item.reactivate) ?? [])", "(ADDITION_REACTIVATED_KEYS.get(item.reactivate) ?? ADDITION_ITEM_KEYS)"),
+    ("keep a re-activated model to the ready pull request", "?? []).includes(key)) || kind !== 'ready')", "?? []).includes(key)))"),
     ("keep a re-activated model to its usage",
-     "!Object.keys(item).every((key) => ['id', 'name', 'provider', 'usage', 'reactivate'].includes(key))", "false"),
-    ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id",
-     "entry.commented && entry.name === name"),
+     "!Object.keys(item).every((key) => (ADDITION_REACTIVATED_KEYS.get(item.reactivate) ?? []).includes(key))", "false"),
+    ("keep an older version written again to its sheet and its mark", "[ADDITION_REPLACED, ['id', 'name', 'provider', 'reactivate', 'sheet', 'unmeasured']]",
+     "[ADDITION_REPLACED, ADDITION_ITEM_KEYS]"),
+    ("keep a comment pointed elsewhere to the ready pull request", "(kind !== 'ready' || Object.keys(item).length !== 4 ||", "(Object.keys(item).length !== 4 ||"),
+    ("keep a comment pointed elsewhere to the version it names", "(kind !== 'ready' || Object.keys(item).length !== 4 ||", "(kind !== 'ready' ||"),
+    ("refuse a version that is no text", "typeof item.repoint !== 'string' ||", ""),
+    ("refuse a version that is no name", "|| !ADDITION_NAME.test(item.repoint)", ""),
+    ("follow the comment of a chat model alone", "old.fields.mode === undefined ? additionReplacedComment(lines, entries, old) : null", "additionReplacedComment(lines, entries, old)"),
+    ("refuse a comment whose version is still in the template", "else if (first === null) return", "else if (false) return"),
+    ("take the whole comment of an older version out with its entry", "for (let at = first - 1; at <= old.end; at++) deleted.add(at);",
+     "for (let at = old.start - 2; at <= old.end; at++) deleted.add(at);"),
+    ("take the blank line above that comment out", "for (let at = first - 1; at <= old.end; at++) deleted.add(at);",
+     "for (let at = first; at <= old.end; at++) deleted.add(at);"),
+    ("keep the comments pointed elsewhere to the providers whose catalogue states what is compared",
+     "if (!Object.hasOwn(ADDITION_REPLACEMENT_CATALOGUES, provider)) return", "if (false) return"),
+    ("point a comment at an active entry alone", "!entry.commented && entry.name === item.repoint", "entry.name === item.repoint"),
+    ("point a comment at an entry of the template alone", "entry.name === item.repoint &&", ""),
+    ("point a comment at a chat model alone", "entry.name === item.repoint && entry.fields.mode === undefined &&", "entry.name === item.repoint &&"),
+    ("point a comment at an entry of its provider alone", "&& providerOf(entry.fields.model, entry.fields.api_base) === provider)) return", ")) return"),
+    ("take the old comment out", "for (let at = first; at < old.start; at++) deleted.add(at);", "deleted.add(first);"),
+    ("write the comment of the version named now", "rewritten.set(first, additionRepointedNote(provider, item.repoint, date));", ""),
+    ("write the day on that comment", "additionRepointedNote(provider, item.repoint, date)", "additionRepointedNote(provider, item.repoint, '2026-01-01')"),
+    ("take the name of an entry whose comment it writes", "names.add(name);\n        continue;", "continue;"),
+    ("follow a comment of its own alone, with nothing after its entry", "if (entry.last !== entry.end ||", "if ("),
+    ("follow a comment after a blank line alone", "|| lines[first - 1] !== '') return null;", ") return null;"),
+    ("leave a comment whose version is an entry of the template, however it is spelt", "|| others.has(replaced[0]) ||", "||"),
+    ("follow the comment of an older version alone", "!ADDITION_REPLACED_OPENING.test(prose) ||", ""),
+    ("read how that comment opens", "/^Served, but not routed to: an older (?:version|snapshot) of /", "/an older (?:version|snapshot) of /"),
+    ("leave a comment that sets a model aside", "|| prose.includes('drift-ignore')", ""),
+    ("follow a comment that names one version alone", "|| replaced.length !== 1 ||", "|| replaced.length === 0 ||"),
+    ("leave a comment that names its own entry", "|| replaced[0] === entry.name", ""),
+    ("leave a comment above one of two entries of a name", "|| others.has(entry.name)", ""),
+    ("leave a comment that names another entry", "(prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\\.+|\\.+$/g, '')))", "false"),
+    ("keep a re-activation to the model of its entry", "entry.commented && entry.name === name && entry.fields.model === prefix + id &&",
+     "entry.commented && entry.name === name &&"),
+    ("keep a re-activation to the provider of its entry", "&& providerOf(entry.fields.model, entry.fields.api_base) === provider) ?? null", ") ?? null"),
     ("write the reason of an uncallable model in the comment above its entry", "if (Object.hasOwn(item, 'uncallable')) note =", "if (false) note ="),
     ("keep a paid addition to the ready pull request", "if (Object.hasOwn(item, 'paid') && kind !== 'ready')", "if (false)"),
     ("refuse a paid reason that is no plain line", "!(typeof item.paid === 'string' && ADDITION_PAID.test(item.paid))", "false"),
@@ -4434,7 +4607,10 @@ ADDITION_MUTATIONS = [
      "owner, repo, base_tree: baseCommit.tree.sha, tree: entries.slice(0, 1),"),
     ("open the one to verify as a draft", "branch: process.env.ADDITIONS_TO_VERIFY_BRANCH, draft: true",
      "branch: process.env.ADDITIONS_TO_VERIFY_BRANCH, draft: false"),
-    ("keep the title", "title: ADDITION_TITLES[kind],", "title: 'x',"),
+    ("keep the title", "title: additionTitle(kind, part.items),", "title: 'x',"),
+    ("say in the title that only comments change", "ADDITION_TITLES[items.every((item) => Object.hasOwn(item, 'repoint')) ? 'repointed' : kind]", "ADDITION_TITLES[kind]"),
+    ("keep the title of the additions where a model comes with the comments", "ADDITION_TITLES[items.every((item)", "ADDITION_TITLES[items.some((item)"),
+    ("know the day of a comment it wrote", ".replace(/^(  # Served, but not routed to: .*, read )[0-9]{4}-[0-9]{2}-[0-9]{2}( by the drift run\\)\\.)$/, '$1$2')", ""),
     ("fall back on a pull request ready for review when drafts are refused",
      "if (!draft || error.status !== 422 || !/draft/i.test(error.message)) throw error;", "throw error;"),
     ("rewrite a body only when it changed", "if (existing.title !== title || !same(existing.body, body)) {", "if (true) {"),
@@ -5275,8 +5451,8 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING };')();
+const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON, ADDITION_REPLACED_OPENING, ADDITION_REPLACEMENT_CATALOGUES, additionRepointedNote };')();
+const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING, ADD_REPLACED_OPENING, ADD_NOTE_REPOINTED, ADD_REPLACEMENT_CATALOGUES };')();
 const order = new Function(input.order + '\nreturn { orderProblem };')();
 const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
@@ -5285,10 +5461,14 @@ if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), g
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.cell), guard.ADD_PROVIDER_CELLS)) tables.push('the provider cells of a row of the routing document');
 const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
   builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
+const sorted = (object) => JSON.stringify(Object.entries(object).sort());
+const note = Object.keys(builder.ADDITION_REPLACEMENT_CATALOGUES).map((provider) => builder.additionRepointedNote(provider, 'a-9-b', '2026-01-02'));
+if (note.length === 0 || !note.every((line) => guard.ADD_NOTE_REPOINTED.test(line))) tables.push('the comment written when a version is gone');
+if (String(builder.ADDITION_REPLACED_OPENING) !== String(guard.ADD_REPLACED_OPENING)) tables.push('how the comment of an older version opens');
+if (sorted(Object.fromEntries(Object.entries(builder.ADDITION_REPLACEMENT_CATALOGUES).map(([provider, cited]) => [builder.ADDITION_PROVIDERS[provider].prefix, cited]))) !== sorted(guard.ADD_REPLACEMENT_CATALOGUES)) tables.push('the catalogues that state what two versions are compared on');
 if (!same(cells, guard.ADD_ROW_CELLS)) tables.push('the cells of a row of the routing document');
 const modes = Object.fromEntries(Object.values(builder.ADDITION_USAGES).map((each) => [each.mode, each.group]));
 if (JSON.stringify(Object.entries(modes).sort()) !== JSON.stringify(Object.entries(guard.ADD_MODES).sort())) tables.push('the modes and their groups');
-const sorted = (object) => JSON.stringify(Object.entries(object).sort());
 if (sorted(builder.ADDITION_SPECIALISED) !== sorted(guard.ADD_SPECIALISED)) tables.push('the kinds of specialised model');
 if (builder.ADDITION_SPECIALISED_VERIFIED_REASON('2026-01-02') !== guard.ADD_SPECIALISED_KEPT_REASON('2026-01-02')
   || builder.ADDITION_NAMED_VERIFIED_REASON('2026-01-02') !== guard.ADD_NAMED_KEPT_REASON('2026-01-02')) tables.push('the reasons of the declarations of a specialised model a person kept');
@@ -5311,7 +5491,7 @@ const out = input.cases.map((c) => {
   }
   return result;
 });
-process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Object.entries(builder.ADDITION_PROVIDERS).map(([name, each]) => [name, each.cell])) }));
+process.stdout.write(JSON.stringify({ tables, out, cells: Object.fromEntries(Object.entries(builder.ADDITION_PROVIDERS).map(([name, each]) => [name, each.cell])), catalogues: builder.ADDITION_REPLACEMENT_CATALOGUES }));
 """
 
 
@@ -5357,6 +5537,8 @@ def additions_guard_wrong(guard=None, builder=None):
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
     if answer["cells"] != drift_module().PROVIDER_ROUTING_CELLS:
         wrong.append(("the tables", "the builder's provider cells of a row of the routing document are not the drift script's"))
+    if answer["catalogues"] != drift_module().REPLACEMENT_CATALOGUES:
+        wrong.append(("the tables", "the builder's catalogues of what two versions are compared on are not the drift script's"))
     ready = refused = 0
     for (name, _base, _date, kind, _items), got in zip(played, answer["out"]):
         if "skipped" in got:
@@ -5387,6 +5569,11 @@ ADDITIONS_GUARD_BREAKS = (
     ("hold its row cells to the builder's", "'non mesuré',", "'non mesuré!',"),
     ("hold its modes to the builder's", "audio_speech: 'TTS',", "audio_speech: 'TTS2',"),
     ("accept the comment of a free model", "const ADD_NOTE_FREE = /^  # Proposed by", "const ADD_NOTE_FREE = /^  # Proposd by"),
+    ("hold the comment of a version that is gone to the builder's", "at prices this one undercuts by less than 10 % \\(", "at prices this one undercuts by 10 % \\("),
+    ("hold how the comment of an older version opens to the builder's", "an older (?:version|snapshot) of /;\nconst ADD_NOTE_REPOINTED", "an older version of /;\nconst ADD_NOTE_REPOINTED"),
+    ("hold the catalogues two versions are compared on to the builder's", "const ADD_REPLACEMENT_CATALOGUES = { 'vercel_ai_gateway/':", "const ADD_REPLACEMENT_CATALOGUES = { 'vercel/':"),
+    ("accept a comment pointed at another version", "if (pointed[2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return", "if (true) return"),
+    ("accept an older version written active again", "(old.uncallable || old.replaced !== null) &&", "old.uncallable &&"),
     ("accept a slot at the tail of a cascade", "if (heading < 0 || !ADD_CASCADE.test(before[heading])) return 'a slot is written outside the members of a cascade';",
      "return 'a slot is refused';"),
     ("accept the entry a model of a keyless gateway is", "if (header ? anchor.fields.Authorization !== '' : anchor.fields.Authorization !== undefined) return",

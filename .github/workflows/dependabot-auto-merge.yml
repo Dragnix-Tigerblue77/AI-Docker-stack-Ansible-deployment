@@ -183,6 +183,17 @@ name: Dependabot auto-merge
 #     block of an entry the run itself wrote as uncallable (its blank line, its comment and its commented-out
 #     entry), when the head writes the active entry of the same name and model in its place: a re-activation, which
 #     counts as an entry, and which GitHub's own counts of the file must bear out;
+#   * the other commented-out block it may touch is that of an older version whose comment names, as the version
+#     that replaces it, a name NO entry of main has, active or commented out: a blank line, a comment that opens as
+#     that of an older version, holds one 'replaced by "<name>"', no "drift-ignore" and no other entry's name, and
+#     a chat entry with nothing after it. All of that is read in main's file and nothing of it in the body. Such a
+#     block may be re-activated as above, at the address it had, or its comment alone, whole, may become the one line
+#     the builder writes, which names an ACTIVE chat entry of the same provider at the same address, that main holds
+#     and the head keeps, and cites the catalogue that provider's versions are compared on. The entry's own lines stay
+#     as they are, and the line routes nothing. This step does not compare the two versions: the job that reads the
+#     catalogue does, and what a wrong comparison could do is name another active version in a comment, or route again
+#     a model of a provider the file already routes to, which an addition can do as well;
+#   * it adds an entry, sets a model aside or points such a comment at another version, one at least;
 #   * whole entries with no cap on their number, by the maintainer's choice of 2026-12-06: a cap bounded what one
 #     run adds and not what the next runs add, and held back every batch of models a person had kept, while the job
 #     that writes the pull request takes no more than its own ADDITION_LIMIT items. Each is written line for line
@@ -334,7 +345,7 @@ jobs:
           # is the compose check below.
           DRIFT_ROUTING_FILE: docs/ROUTING.md
           DRIFT_CONTRACTS_FILE: .github/LiteLLM_router_contracts.yaml
-          REMOVALS_MAX_ENTRIES: '5'
+          REMOVALS_MAX_ENTRIES: '10'
           REMOVALS_MAX_LINES: '200'
           # How many sheet values one pull request may rewrite and still merge itself. A catalogue
           # that turns wrong at once (a renamed field, a unit changed) rewrites many values with one

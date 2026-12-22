@@ -561,7 +561,11 @@ those newer versions, not with the latest alone, so that an older version an int
 goes as well. The margin is there because a provider gives what a tokenizer counts as an approximation, and a
 smaller gap tells nothing apart; thinking tokens, which no page states, do not count. Any other older version
 stays in the template commented out, its reason naming the version that replaces it, so that the drift run knows
-it and deletes it once its provider retires it. The pull request that routes a new latest version comments out
+it and deletes it once its provider retires it. When the version so named leaves the file, the drift run corrects the
+comment by itself in the ready pull request, by the same comparison, made on what the provider's catalogue states: it names
+the newest active version that gives everything the older one does, or routes the older one again where none does, and leaves
+to a person a comparison one fact is missing for (`REPLACEMENT_CATALOGUES` of `check_LiteLLM_model_drift.py` lists the
+providers whose catalogue states them all). The pull request that routes a new latest version comments out
 the one it replaces, or says why it keeps it. Different lines of one provider stay side by side: a router falls
 back to the next member when one model fails for a reason of its own, which `docs/ROUTING.md` says. The maintainer
 set it on 2026-11-25, and the comparison with every newer version on 2026-11-26.
@@ -613,7 +617,8 @@ its `model_name` or its id. Two cross-references are allowed, in these forms onl
 explains itself: an older version names the version that replaces it, `replaced by "<model_name>"`, and a model its
 provider redirects names its target as the provider's page puts it, `routes API requests to <id>`, `routes its
 requests to <id>`, `route to <id>`, or `names <id> as its replacement`; the same name elsewhere in that comment is a
-mention again. `CROSS_REFERENCE_FORMS` of `check_LiteLLM_model_drift.py` holds those forms, and its plain offline
+mention again. A deletion that takes the version an older one names leaves that comment to the next run where the run knows
+it will correct it, and to a person otherwise. `CROSS_REFERENCE_FORMS` of `check_LiteLLM_model_drift.py` holds those forms, and its plain offline
 run deletes every model of the template alone, with the run's own code, and fails wherever something would be left
 to read, in the template, `docs/ROUTING.md`, the router contracts or the compose check: a line of those three files
 goes with a deleted entry only when it is that entry's own (a row that names it and no other, its mapping, its list
@@ -1094,11 +1099,11 @@ ruleset ask the same. Renaming a job or adding one therefore changes what gates 
 `workflows:` list of `dependabot-auto-merge.yml`, which matches on the workflow's `name:` and not on
 its file. So are the three pull requests the model-drift run opens, one to delete the models their provider
 has retired, one to correct the sheets of entries and the ready one that adds new models: the same workflow
-merges them, but only a deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most five entries,
+merges them, but only a deletion diff that adds no line to `templates/LiteLLM_config.yaml.j2`, deletes at most ten entries,
 takes nothing out of `docs/ROUTING.md`, the router contracts and the compose check but whole lines that each name an
 entry the template lost, adds, changes and moves nothing in them, and leaves nothing for a person to read, a sheet diff that changes nothing but the value of
 sheet lines of that template, at most ten of them, and leaves nothing for a person to read, and an addition
-diff that only puts lines into the template, whole entries with no cap on their number (the maintainer's choice of
+diff that only puts lines into the template, or corrects the comment of an older version that names a version no longer there, whole entries with no cap on their number (the maintainer's choice of
 2026-12-06), each copied from an entry of the same provider that the file already holds, their cascade slots wherever the figures rank them, and the matching rows of
 `docs/ROUTING.md` and of the compose check, the called-by-name rows of a specialised model a person kept
 included, and leaves nothing for a person to read, each beside
@@ -1240,7 +1245,7 @@ the role.
    member from one router of a time ladder to another of the same ladder (the three public routers, or their three
    private twins), since the rules write each of its members in one of them only, which the maintainer accepted with
    the time limits on 2026-12-14. The
-   counts and the lines below are the template's alone. For a deletion: no line added to the template, five
+   counts and the lines below are the template's alone. For a deletion: no line added to the template, ten
    entries and two hundred lines at most, every deleted line a
    whole entry, a cascade slot of one deleted in the same diff, a comment or a blank line, a head
    that contains all of `main`, and every check the ruleset names, `sign-off` included. Loosen any of
@@ -1271,7 +1276,11 @@ the role.
    as they do for every pull request, and it blanks the cells they write in a new row), is main with lines put in and
    none changed or moved, and none removed but the block of an
    entry the run itself wrote as uncallable, when the head writes the active entry of the same name and model in
-   its place (a re-activation, whose line counts GitHub's must bear out); entries with no cap on their number, each a
+   its place (a re-activation, whose line counts GitHub's must bear out), or that of an older version whose comment names,
+   as what replaces it, a name no entry of `main` has: it may be active again the same way, or its comment alone may become
+   the one line the builder writes, naming an active chat entry of the same provider that `main` holds, which routes nothing
+   (the gate reads the names, the block and the entry in the two files, and leaves the comparison of the two versions to the
+   job that reads the catalogue); entries with no cap on their number, each a
    block the builder writes line for line, copied from the entry it follows (its prefix, `api_base`, key or
    credential, headers and data group are that entry's, so no new provider, address or credential can come in,
    bar the data group of a commented-out one after a commented-out entry that carries none, which routes nothing,

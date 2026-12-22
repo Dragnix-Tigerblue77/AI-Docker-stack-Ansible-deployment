@@ -664,6 +664,12 @@ the places a deletion may have made false:
   lines of a commented-out entry are YAML and not prose, and of a "drift-ignore:" line only the
   reason is: the provider/id it sets aside may end in the id of another provider's model.
 
+One kind of mention leaves that list: a comment that names a deleted model as the version that replaces another entry,
+when the next run corrects it by itself in the ready pull request (AN OLDER VERSION WHOSE REPLACEMENT IS GONE, below). That
+is established by the plan the next run follows, made on the file as the deletions leave it (followed_mentions), and
+the body then lists the comment under a heading of its own, which does not hold the merge. Where the plan has no
+answer, the comment stays under "À relire".
+
 That list is what the tool can find, not everything a deletion may have made false. It does not
 see a heading that names a provider none of whose entries is left ("Cerebras & Groq" over the
 Groq entries alone), nor a provider-qualified mention ("distinct from Groq's qwen3.8-27b") of an
@@ -946,6 +952,25 @@ model this cannot propose -- of a spelling the file is not written with, of a pr
 past the cap, or one whose body would be too long -- is listed, with the reason and its entry to
 complete, in the body of the pull request of the models to verify, and in the summary.
 
+AN OLDER VERSION WHOSE REPLACEMENT IS GONE. An older version of a line stays commented out under a reason that names the
+version that replaces it. When no entry of the file has that name any more, active or commented out, the reason is false,
+and the ready pull request corrects it (replacement_plan), from the file alone, whatever run deleted the entry:
+
+* it is "repointed" when an active version of the same line, newer than it, gives everything it gives: at least its
+  window, images and tool calls where it has them, and prices it does not undercut by 10 % for a prompt of any length
+  it takes. The newest such version is named, in one line of a fixed text (REPOINTED_NOTE), and the lines of the
+  entry stay as they are;
+* it is re-activated when no such version covers it, on the terms of a NEW model: listed free by its provider, a known
+  route, a sheet, a slot and rows, and a file that reads back;
+* it is left to a person, with the reason in the summary and in the body of the pull request of the models to
+  verify, when a fact is missing: the version named is not a newer one of the same line by its name, the catalogue was
+  not read or no longer lists the model, or states no window, price, image input or tool calls for one of the two.
+
+The line is the name of the entry without its version (versioned_line), a size or a tier being part of it, since the
+id of a version that is gone went with its entry. Only a comment that opens as that of an older version, that is
+the entry's alone and that names no other entry is touched, and only for a provider whose catalogue states all the
+comparison asks (REPLACEMENT_CATALOGUES).
+
 What no entry is made of rides on the body of the pull request it concerns (carried_sections), which
 notifies the people it is assigned to: a commented-out model free again on OpenRouter on the ready one
 (on the one to verify when no ready one is opened), the NEW models no pull request proposes on the
@@ -1140,6 +1165,7 @@ import collections
 import copy
 import csv
 import datetime
+import decimal
 import functools
 import html
 import http.client
@@ -1620,6 +1646,8 @@ CLOUDFLARE_FAMILY_USAGES = (("@cf/cloudflare/clef", "decision"), ("@cf/cloudflar
 # "dependabot-auto-merge.yml" lets the pull request merge itself only when the body has no section
 # of this title, and "check_auto_merge_gate.py" holds the two to the same text.
 REVIEW_HEADING = "## À relire"
+# The title of the section that lists the comments the next run corrects by itself, which asks nobody to read.
+FOLLOWED_HEADING = "## Commentaires que la prochaine exécution corrige"
 # What the gate of "dependabot-auto-merge.yml" asks of the files generated with the template, in the bodies of the
 # two pull requests it merges: said once, since it is the same for both.
 GENERATED_FILES_CONDITION = (
@@ -2612,7 +2640,7 @@ def safe_text(value, limit=80):
 
 def new_catalogue():
     return {"members": set(), "candidates": {}, "usages": {}, "notices": {}, "aliases": {}, "unsafe": 0,
-            "not_deprecated": set(), "sheets": {}, "cards": {}}
+            "not_deprecated": set(), "sheets": {}, "cards": {}, "terms": {}}
 
 
 def offer(catalogue, identifier, label="", usage=CHAT):
@@ -2650,6 +2678,23 @@ def sheet_of(window=None, output=None, vision=None):
     if isinstance(vision, bool):
         sheet["supports_vision"] = vision
     return sheet
+
+
+PRICE_TEXT = re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,18})?")
+
+
+def price_steps(price, tiers=None):
+    """What a catalogue asks for a token, as [(prompt length it starts at, price)], or None where it states no price this
+    reads: its one price, or the price of each length of prompt where it gives "tiers", the first of which may leave out that
+    it starts at 0. A price is a decimal text, since a number would have lost the digits a margin is read on."""
+    steps = [(0, price)] if tiers is None else [
+        (tier.get("min", 0), tier.get("cost")) if isinstance(tier, dict) else (None, None)
+        for tier in (tiers if isinstance(tiers, list) else [None])]
+    if (not steps or any(isinstance(start, bool) or not isinstance(start, int) or not isinstance(cost, str)
+                         or not PRICE_TEXT.fullmatch(cost) for start, cost in steps)
+            or steps[0][0] != 0 or any(one[0] >= other[0] for one, other in zip(steps, steps[1:]))):
+        return None
+    return [(start, decimal.Decimal(cost)) for start, cost in steps]
 
 
 def takes_images(modalities):
@@ -2998,6 +3043,13 @@ def read_vercel(pages):
         record_sheet(catalogue, (identifier,), sheet_of(model.get("context_window"), model.get("max_tokens"),
                                                         takes_images(modalities.get("input"))))
         catalogue["cards"][identifier] = (model.get("description"), model.get("tags"))
+        # What an older version is compared with a newer one on, beside the sheet (REPLACEMENT_CATALOGUES).
+        pricing = model.get("pricing") if isinstance(model.get("pricing"), dict) else {}
+        parameters = model.get("supported_parameters")
+        catalogue["terms"][identifier] = {
+            "tools": "tools" in parameters if isinstance(parameters, list) else None,
+            "input": price_steps(pricing.get("input"), pricing.get("input_tiers")),
+            "output": price_steps(pricing.get("output"), pricing.get("output_tiers"))}
         retired = model.get("deprecated_at")
         date = retirement_date(retired / 1000) if isinstance(retired, (int, float)) \
             and not isinstance(retired, bool) else None
@@ -4252,6 +4304,12 @@ def known_ids(entries, provider):
     return found
 
 
+def listed_free(provider, catalogue, identifier):
+    """Whether the catalogue that offers "identifier" states that it is free."""
+    return ((provider in FREE_READABLE and identifier not in catalogue.get("priced_listed", ()))
+            or identifier in catalogue.get("free_listed", ()))
+
+
 def diff(provider, catalogue, active, commented, ignored):
     """The findings for one provider: dicts with a "kind", an "id" and what explains it."""
     members = catalogue["members"]
@@ -4294,8 +4352,7 @@ def diff(provider, catalogue, active, commented, ignored):
             continue
         findings.append({"kind": "new", "id": identifier, "label": label,
                          "usage": catalogue.get("usages", {}).get(identifier, CHAT),
-                         "free": (provider in FREE_READABLE and identifier not in catalogue.get("priced_listed", ()))
-                                 or identifier in catalogue.get("free_listed", ()),
+                         "free": listed_free(provider, catalogue, identifier),
                          "priced": identifier in catalogue.get("priced_listed", ()),
                          **({"run_only": True} if identifier in catalogue.get("run_only", ()) else {}),
                          **({"limits": catalogue["limits"][identifier]}
@@ -4500,18 +4557,53 @@ def rank_new_models(result, template):
     """One row per NEW chat model: what the ranking source says of it and where it would go. A model of
     another usage is no language model, so the ranking of language models has nothing to say of it."""
     ranking = result["rankings"]
-    rows = []
     if ranking["status"] != "read":
-        return rows
+        return []
+    return [ranking_row(report["name"], finding["id"], finding.get("label", ""), ranking, template)
+            for report in result["providers"] for finding in report["findings"]
+            if finding["kind"] == "new" and finding["usage"] == CHAT]
+
+
+def ranking_row(provider, identifier, label, ranking, template):
+    """What a ranking that was read says of one chat model, and where it would go."""
+    model, how = match_ranking(provider, identifier, label, ranking["models"])
+    return {"provider": provider, "id": identifier, "model": model, "how": how,
+            "places": suggest_places(model, template, ranking["models"]) if model else {}}
+
+
+def rank_replaced_models(text, result, template):
+    """The same rows for the commented-out models whose comment names a version the file no longer has, which may be routed
+    again (replacement_plan)."""
+    ranking = result["rankings"]
+    if ranking["status"] != "read":
+        return []
+    return [ranking_row(step["provider"], step["id"], facts["label"], ranking, template)
+            for step in replaced_versions(text)
+            for facts in [result["standing"].get(step["provider"], {}).get(step["id"])] if facts is not None]
+
+
+def standing_facts(result, template, catalogues):
+    """{provider: {id: facts}} of the models the file holds and the catalogue lists, for each provider of
+    REPLACEMENT_CATALOGUES whose every source was read: what an older version is compared with a newer one on, None for what
+    the catalogue does not state, and whether it is offered free, with nothing announced against it."""
+    standing = {}
     for report in result["providers"]:
-        for finding in report["findings"]:
-            if finding["kind"] != "new" or finding["usage"] != CHAT:
+        name = report["name"]
+        if name not in REPLACEMENT_CATALOGUES or report["status"] != "read":
+            continue
+        catalogue = catalogues[name]
+        standing[name] = {}
+        for identifier in {**known_ids(template["active"], name), **known_ids(template["commented"], name)}:
+            if identifier not in catalogue["members"]:
                 continue
-            model, how = match_ranking(report["name"], finding["id"], finding.get("label", ""),
-                                       ranking["models"])
-            rows.append({"provider": report["name"], "id": finding["id"], "model": model, "how": how,
-                         "places": suggest_places(model, template, ranking["models"]) if model else {}})
-    return rows
+            sheet, terms = catalogue["sheets"].get(identifier, {}), catalogue["terms"].get(identifier, {})
+            standing[name][identifier] = {
+                "label": catalogue["candidates"].get(identifier, ""), "usage": catalogue["usages"].get(identifier),
+                "sheet": dict(sheet), "window": sheet.get("max_input_tokens"), "images": sheet.get("supports_vision"),
+                "tools": terms.get("tools"), "input": terms.get("input"), "output": terms.get("output"),
+                "free": (identifier in catalogue["candidates"] and identifier not in catalogue["notices"]
+                         and listed_free(name, catalogue, identifier))}
+    return standing
 
 
 # ------------------------------------------------------------------------------------------------
@@ -4801,8 +4893,11 @@ def run_online(text, environment, opener, today):
                             for report in result["providers"] if report["name"] in catalogues
                             for finding in report["findings"]
                             if finding["kind"] == "new" and finding["id"] in catalogues[report["name"]]["sheets"]}
+    # What each catalogue of REPLACEMENT_CATALOGUES states of the models the file holds (replacement_plan).
+    result["standing"] = standing_facts(result, template, catalogues)
     result["rankings"] = read_rankings(opener, environment, today)
     result["ranked"] = rank_new_models(result, template)
+    result["ranked_again"] = rank_replaced_models(text, result, template)
     return result
 
 
@@ -10552,6 +10647,7 @@ def summary_body(result, config_name, link, snippets):
 
     out += sheets_section(result)
     out += proposals_section(result)
+    out += replacements_section(result)
     out += ranking_section(result)
     out += contracts_section(result)
 
@@ -10626,7 +10722,7 @@ def summary_body(result, config_name, link, snippets):
         out.append("Entrées actives d'aucun catalogue lu ici : %s."
                    % ", ".join("`%s`" % model for model in result["unattributed"]))
         out.append("")
-    if not left_outside_pull_requests(result):
+    if not left_outside_pull_requests(result) and not replacements_left(result):
         out += ["Aucune dérive.", ""]
     return "\n".join(out) + "\n"
 
@@ -10840,6 +10936,21 @@ def render_pr_body(result, link=None):
             lines.append("- `%s`, ligne %d (%s) : cite `%s`, supprimé." % (
                 item["file"], item["line"], code_span(item["first"]), safe_text(item["subject"], 120)))
         out += capped(lines) + [""]
+
+    followed = sorted(((finding, item) for _, finding in applied for item in finding["removal"].get("followed", ())),
+                      key=lambda row: row[1]["line"])
+    if followed:
+        # Not the section that asks for a reading: the next run corrects these by itself, or says that it cannot.
+        out += [FOLLOWED_HEADING, "",
+                "Le commentaire de ces entrées commentées dit qu'un modèle supprimé ici les remplace. Il n'y a rien à lire "
+                "ici : une fois cette pull request fusionnée, la prochaine exécution le corrige dans la pull request des "
+                "modèles prêts, d'après le catalogue lu aujourd'hui. Si ce catalogue change d'ici là, elle dit dans son "
+                "résumé ce qu'elle laisse à une personne.", ""]
+        out += capped(["- ligne %d (%s) : cite `%s`, supprimé ; `%s` %s." % (
+            item["line"], code_span(item["first"]), safe_text(item["subject"] or "", 120), item["step"]["name"],
+            "sera dit remplacé par `%s`" % item["step"]["repoint"] if item["step"]["repoint"] else
+            "sera remis en service, aucune version plus récente de sa lignée ne donnant tout ce qu'il donne")
+            for _, item in followed]) + [""]
 
     if refused:
         out += ["## Non supprimé par le workflow", "",
@@ -11149,7 +11260,11 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html",
                    "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models", "typhoon": "api.opentyphoon.ai/v1/models", "moondream": "moondream.ai/pricing",
                    "sealion": "docs.sea-lion.ai/overview/readme/faq.md", "inpherio": "inpherio.co.uk/free-models"}
-# Of those, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
+# The providers whose catalogue states everything an older version is compared with a newer one on (standing_facts): the
+# window, the images, the tool calls and the prices, which its reader records in "sheets" and in "terms". The comment of an
+# older version is pointed at another one under this address and the day, and for no other provider.
+REPLACEMENT_CATALOGUES = {"vercel": "ai-gateway.vercel.sh/v1/models"}
+# Of the providers of FREE_CATALOGUES, the ones whose free ids all end in a suffix: OpenRouter's ":free". Kilo flags a model free and
 # spells some of them without it ("reflection/beam-free", "stealth/glyph-cluster"), and Requesty prices them at 0
 # under ids that say nothing of it, so no suffix is asked.
 FREE_SUFFIX = {"openrouter": ":free", "bazaarlink": ":free"}
@@ -11431,7 +11546,12 @@ SHEET_COUNT_LIMIT = 999_999_999_999
 
 # The keys an item of an addition may carry beside its provider, its id and its name.
 ITEM_KEYS = {"id", "name", "provider", "usage", "sheet", "paid", "limits", "unmeasured", "uncallable", "reactivate",
-             "verified", "dropped", "specialised"}
+             "repoint", "verified", "dropped", "specialised"}
+# What an item that re-activates an entry may carry, by its mark: True for one this run wrote as uncallable, REPLACED for an
+# older chat model whose comment names a version the file no longer has, which is written as any ready model is.
+REPLACED = "replaced"
+REACTIVATED_ITEM_KEYS = {True: {"id", "name", "provider", "usage", "reactivate"},
+                         REPLACED: {"id", "name", "provider", "reactivate", "sheet", "unmeasured"}}
 # What a specialised item may carry beside its kind: it is a chat entry with no slot, and nothing else but, in the ready pull
 # request, the decision of the person who kept it.
 SPECIALISED_ITEM_KEYS = {"id", "name", "provider", "specialised", "sheet", "limits", "verified"}
@@ -11486,6 +11606,256 @@ def addition_decision_fits(item):
     return True
 
 
+# How the comment of an older version opens, and the one name it gives the version that replaces it.
+REPLACED_OPENING = re.compile(r"Served, but not routed to: an older (?:version|snapshot) of ")
+REPLACED_BY = re.compile(r'replaced by "([^"]*)"')
+# The comment this run writes in place of one whose version the file no longer has: it says what replacement_plan compared
+# and nothing else, and opens like any comment of an older version, so that it is followed in its turn.
+REPOINTED_NOTE = re.compile(
+    r"  # Served, but not routed to: an older version of its line, replaced by \"([a-z0-9]+(?:-[a-z0-9]+)*)\", which has at "
+    r"least its context window, image input and tool calls, at prices this one undercuts by less than 10 % "
+    r"\(([a-z0-9./-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.")
+
+
+def repointed_note(provider, name, date):
+    """The line REPOINTED_NOTE matches, for the active entry "name" of "provider"."""
+    return ('  # Served, but not routed to: an older version of its line, replaced by "%s", which has at least its context '
+            "window, image input and tool calls, at prices this one undercuts by less than 10 %% (%s, read %s by the drift run)."
+            % (name, REPLACEMENT_CATALOGUES[provider], date))
+
+
+def replaced_comment(lines, entries, entry):
+    """(the first line of the comment above a commented-out "entry", the name it says replaces it) when the comment is that
+    of an older version, whole and its own, and the file has no entry of that name, active or commented out; None otherwise.
+    Its own means after a blank line and with nothing right after the entry that it could speak of as well; a comment that
+    holds a "drift-ignore:" line or the name of another entry says more than this, and is a person's."""
+    first = entry["start"]
+    while first > 0 and ADDITION_COMMENT_RUN.match(lines[first - 1]) and not ADDITION_ENTRY.fullmatch(lines[first - 1]):
+        first -= 1
+    if entry["last"] != entry["end"] or first == 0 or lines[first - 1] != "":
+        return None
+    prose = " ".join(line[3:].strip() for line in lines[first:entry["start"]])
+    replaced = REPLACED_BY.findall(prose)
+    others = {each["name"] for each in entries if each is not entry}
+    if (not REPLACED_OPENING.match(prose) or "drift-ignore" in prose or len(replaced) != 1 or replaced[0] in others | {entry["name"]}
+            or entry["name"] in others or others & {word.strip(".") for word in WORD.findall(prose)}):
+        return None
+    return first, replaced[0]
+
+
+# A part of a name that ends in digits and is a precision, not a version.
+PRECISION_WORD = re.compile(r"(?:fp|bf|int|q)[0-9]+")
+
+
+def versioned_line(provider, name):
+    """(line, version, day) of a model by the name of its entry, or None where it has no version or not the suffix of its
+    provider: the line is the name without its numbers, so that a size (70b) or a tier (flash, codex) stays part of it, the
+    version is those numbers, and the day the snapshot that a number of four digits or more opens."""
+    suffix = NAME_SUFFIXES.get(provider, "")
+    if not name.endswith(suffix):
+        return None
+    line, version, day = [], [], []
+    for word in name[:len(name) - len(suffix)].split("-"):
+        letters = re.fullmatch(r"([a-z]*)([0-9]+)", word)
+        if letters is None or PRECISION_WORD.fullmatch(word):
+            line.append(word)
+            continue
+        if letters.group(1):
+            line.append(letters.group(1))
+        (day if day or len(letters.group(2)) >= 4 else version).append(letters.group(2))
+    return (tuple(line), tuple(int(number) for number in version), tuple(day)) if version else None
+
+
+def newer_version(provider, name, other):
+    """Whether the model named "name" is a newer version than the one named "other", of the same line: True, False where it
+    is an older one, or None where they are of two lines or the names do not tell. A snapshot is newer than the version it is
+    of, and two snapshots are told apart only by days that hold a year."""
+    one, two = versioned_line(provider, name), versioned_line(provider, other)
+    if one is None or two is None or one[0] != two[0]:
+        return None
+    if one[1] != two[1]:
+        return one[1] > two[1]
+    if not one[2] or not two[2]:
+        return None if one[2] == two[2] else bool(one[2])
+    dated = [re.fullmatch(r"20[0-9]{2}(?:0[1-9]|1[0-2])[0-9]{2}", "".join(day)) for day in (one[2], two[2])]
+    return "".join(one[2]) > "".join(two[2]) if all(dated) and one[2] != two[2] else None
+
+
+def undercuts(older, newer, window):
+    """Whether a price, as price_steps() gives it, is at least 10 % lower than another for a prompt of some length the
+    "window" of the older model takes."""
+    def at(steps, length):
+        return [cost for start, cost in steps if start <= length][-1]
+    return any(at(older, start) < at(newer, start) and 10 * at(older, start) <= 9 * at(newer, start)
+               for start, _ in older + newer if start < window)
+
+
+def gives_everything(newer, older):
+    """Whether what a catalogue states of a newer model covers all it states of an older one (standing_facts), or None where
+    it does not state it all: the window, the images, the tool calls, and prices the older one does not undercut by 10 %."""
+    if any(facts is None or facts["usage"] not in (CHAT, *CHAT_LIKE_USAGES) or not facts["free"] or any(
+            facts[key] is None for key in ("window", "images", "tools", "input", "output")) for facts in (newer, older)):
+        return None
+    return (newer["window"] >= older["window"] and newer["images"] >= older["images"] and newer["tools"] >= older["tools"]
+            and not any(undercuts(older[key], newer[key], older["window"]) for key in ("input", "output")))
+
+
+def replaced_versions(text):
+    """[{"entry", "first", "gone", "name", "provider", "id"}] of the commented-out entries whose comment names, as the
+    version that replaces them, a model the file no longer has. The provider and the id are None where they are not read."""
+    lines = text.split("\n")
+    entries = addition_entries(lines) or []
+    found = []
+    for entry in entries:
+        comment = replaced_comment(lines, entries, entry) if entry["commented"] else None
+        if comment is not None:
+            provider, identifier = attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None, None)
+            found.append({"entry": entry, "first": comment[0], "gone": comment[1], "name": entry["name"],
+                          "provider": provider, "id": identifier})
+    return found
+
+
+def replacement_plan(text, result, companions=None, lookup=None):
+    """replaced_versions(), each with what this run does of it: "repoint", the newest active version that gives everything
+    the older one does, "reactivate" when none does and the older one can be written as a ready addition is, or neither, and
+    then "why", in French, for the person it is left to. No fact is guessed: one the catalogue does not state leaves the
+    comment as it is."""
+    entries = addition_entries(text.split("\n")) or []
+    steps = replaced_versions(text)
+    for step in steps:
+        step.update({"repoint": None, "reactivate": None, "why": None})
+        provider, name = step["provider"], step["name"]
+        if provider not in REPLACEMENT_CATALOGUES:
+            step["why"] = "le catalogue de ce fournisseur ne donne pas tout ce que la comparaison demande"
+            continue
+        if "mode" in step["entry"]["fields"]:
+            step["why"] = "seuls les modèles de conversation se comparent ainsi"
+            continue
+        if newer_version(provider, step["gone"], name) is not True:
+            step["why"] = "d'après leurs noms, `%s` n'est pas une version plus récente de la même lignée" % step["gone"]
+            continue
+        standing = (result.get("standing") or {}).get(provider)
+        if standing is None:
+            step["why"] = "le catalogue de %s n'a pas été lu en entier" % PROVIDER_LABELS[provider]
+            continue
+        own = standing.get(step["id"])
+        if own is None:
+            step["why"] = "le catalogue de %s ne liste plus `%s`" % (PROVIDER_LABELS[provider], step["id"])
+            continue
+        line, verdicts = versioned_line(provider, name)[0], {}
+        for entry in entries:
+            each, identifier = attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None, None)
+            version = versioned_line(provider, entry["name"])
+            if entry["commented"] or each != provider or "mode" in entry["fields"] or version is None or version[0] != line:
+                continue
+            newer = newer_version(provider, entry["name"], name)
+            if newer is not False:
+                verdicts[entry["name"]] = (version[1:], gives_everything(standing.get(identifier), own) if newer else None)
+        covering = [(version, other) for other, (version, covers) in verdicts.items() if covers]
+        if covering:
+            step["repoint"] = max(covering)[1]
+            continue
+        unknown = sorted(other for other, (_, covers) in verdicts.items() if covers is None)
+        if unknown:
+            step["why"] = ("la comparaison avec %s est incomplète : un fait que le catalogue ne donne pas, une gratuité perdue "
+                           "ou deux noms qui ne disent pas lequel est le plus récent" % ", ".join("`%s`" % each for each in unknown))
+            continue
+        step["why"] = reactivation_refusal(text, entries, step, own, result, companions, lookup)
+        if step["why"] is None:
+            step["reactivate"] = replaced_finding(step, own, result)
+    return steps
+
+
+def replaced_finding(step, own, result):
+    """The finding of an older version routed again, which propose_additions carries like that of a ready model."""
+    return {"id": step["id"], "usage": CHAT, "kind": "reactivated", "reactivated": REPLACED, "gone": step["gone"],
+            "missing": [], "label": own["label"], "sheet": own["sheet"], "free": True,
+            "unmeasured": is_unmeasured(result, step["provider"], step["id"])}
+
+
+def replaced_item(provider, name, finding):
+    """The item of the ready pull request that routes an older version again."""
+    item = {"provider": provider, "id": finding["id"], "name": name, "reactivate": REPLACED}
+    if addition_sheet_fits(finding["sheet"]):
+        item["sheet"] = dict(finding["sheet"])
+    if finding["unmeasured"]:
+        item["unmeasured"] = True
+    return item
+
+
+def replacement_candidates(text, result, companions=None, lookup=None):
+    """[(report, finding, name)] of what replacement_plan makes of the file as main has it, for the ready pull request, the plan
+    being kept in the result: what no pull request carries in the end is said by replacements_left()."""
+    reports = {report["name"]: report for report in result["providers"]}
+    result["replaced"] = replacement_plan(text, result, companions, lookup)
+    for step in result["replaced"]:
+        step["finding"] = step["reactivate"] or (step["repoint"] and {
+            "id": step["id"], "usage": CHAT, "kind": "repointed", "repointed": step["repoint"], "gone": step["gone"], "missing": []})
+    return [(reports[step["provider"]], step["finding"], step["name"]) for step in result["replaced"] if step["finding"]]
+
+
+def replacements_left(result):
+    """One line, in French, per comment that names a version the file no longer has and that no pull request of this run
+    corrects, with why."""
+    out = []
+    for step in result.get("replaced") or ():
+        finding = step["finding"] or {}
+        if not finding.get("proposed"):
+            out.append("- `%s` (ligne %d) dit être remplacé par `%s`, qui n'est plus dans le fichier : %s." % (
+                step["name"], step["first"] + 1, safe_text(step["gone"], 80), finding.get("unproposed") or step["why"]))
+    return out
+
+
+def replacements_section(result):
+    """The section that lists replacements_left(), for the summary and for the pull request of the models to verify."""
+    left = replacements_left(result)
+    if not left:
+        return []
+    return ["## Commentaires à corriger à la main", "",
+            "Le commentaire de ces entrées commentées nomme, comme version qui les remplace, un modèle que le fichier n'a plus, et "
+            "l'exécution n'a pas tout ce qu'il lui faut pour le corriger seule : une personne nomme la version qui les remplace, ou "
+            "remet l'entrée en service.", ""] + capped(left) + [""]
+
+
+def followed_mentions(text, result, companions=None, lookup=None):
+    """Move out of what a person has to read ("review") each line of a comment that names a deleted model as the version that
+    replaces another, where the same plan, made on the file as the deletions leave it, says the next run corrects that
+    comment by itself. The plan is the one propose_additions follows, so that nothing is promised that it would not do."""
+    corrected = {}
+    for step in replacement_plan(text, result, companions, lookup):
+        if step["repoint"] or step["reactivate"]:
+            corrected.update({number + 1: step for number in range(step["first"], step["entry"]["start"])})
+    for report in result["providers"]:
+        for finding in report["findings"]:
+            removal = finding.get("removal") or {}
+            if removal.get("status") != "applied":
+                continue
+            followed = [item for item in removal["review"] if item["why"] == "mention" and all(
+                number in corrected and corrected[number]["gone"] == item["subject"]
+                for number in range(item["line"], item["last"] + 1))]
+            removal["review"] = [item for item in removal["review"] if item not in followed]
+            removal["followed"] = [dict(item, step=corrected[item["line"]]) for item in followed]
+
+
+def reactivation_refusal(text, entries, step, own, result, companions, lookup):
+    """Why an older version no active one covers is not written as a ready addition, in French, or None: the conditions are
+    those of a NEW model, and it is built alone and read back."""
+    provider = step["provider"]
+    if not own["free"]:
+        return "le catalogue de %s ne le dit pas gratuit, ou annonce son retrait" % PROVIDER_LABELS[provider]
+    if own["usage"] not in (CHAT, *CHAT_LIKE_USAGES):
+        return "d'après sa fiche ou son identifiant, ce n'est pas un modèle de conversation"
+    if any(entry["name"] != step["name"] and attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) == (
+            provider, step["id"]) for entry in entries):
+        return "une autre entrée appelle déjà ce modèle"
+    finding = replaced_finding(step, own, result)
+    missing = missing_facts(result, provider, finding, entries, lookup)
+    if missing:
+        return " ; ".join(sentence for _, sentence in missing)
+    problem = addition_set(text, result["date"], "ready", [replaced_item(provider, step["name"], finding)], companions)[2]
+    return None if problem is None else "le fichier que la pull request porterait ne se relit pas : %s" % code_span(problem)
+
+
 def build_additions(text, date, kind, items):
     """(the file with the entries of "items" added, None), or (None, why not), refusing whatever the
     builder of the workflow refuses: the two must give the same text, and the selftest of
@@ -11513,6 +11883,7 @@ def build_additions(text, date, kind, items):
     slots = {}
     terms = {}
     deleted = set()
+    rewritten = {}
     for item in items:
         if not isinstance(item, dict) or not {"id", "name", "provider"} <= set(item) <= ITEM_KEYS or (
                 "sheet" in item and "usage" in item):
@@ -11530,9 +11901,13 @@ def build_additions(text, date, kind, items):
             return None, "an item's uncallable reason is not one plain line"
         if "uncallable" in item and (kind != "ready" or set(item) - {"id", "name", "provider", "usage", "uncallable"}):
             return None, "an uncallable addition goes in the ready pull request, and only there, with no more than its usage"
-        if "reactivate" in item and (item["reactivate"] is not True or kind != "ready"
-                                     or set(item) - {"id", "name", "provider", "usage", "reactivate"}):
-            return None, "a reactivated model goes in the ready pull request, and only there, with no more than its usage"
+        if "reactivate" in item and (not (item["reactivate"] is True or item["reactivate"] == REPLACED) or kind != "ready"
+                                     or set(item) - REACTIVATED_ITEM_KEYS[item["reactivate"]]):
+            return None, ("a reactivated model goes in the ready pull request, and only there, with no more than its usage, or "
+                          "the sheet and the mark of a ready model for an older version whose replacement is gone")
+        if "repoint" in item and (kind != "ready" or set(item) != {"id", "name", "provider", "repoint"} or not (
+                isinstance(item["repoint"], str) and ADDITION_NAME.fullmatch(item["repoint"]))):
+            return None, "a comment is pointed at another version in the ready pull request, and only there, with nothing else"
         if "limits" in item and not addition_limits_fit(item["limits"]):
             return None, "an item's limits are not the requests and tokens per minute and per day its provider's page states"
         if "unmeasured" in item and (item["unmeasured"] is not True or kind != "ready"):
@@ -11563,16 +11938,34 @@ def build_additions(text, date, kind, items):
                 or not ADDITION_NAME.fullmatch(name)):
             return None, "a name is not spelt like the file's"
         old = None
-        if "reactivate" in item:
+        if "reactivate" in item or "repoint" in item:
             old = next((entry for entry in entries if entry["commented"] and entry["name"] == name
-                        and entry["fields"].get("model") == addition_model(provider, identifier, usage)), None)
+                        and entry["fields"].get("model") == addition_model(provider, identifier, usage)
+                        and (attribute(entry["fields"]["model"], entry["fields"].get("api_base")) or (None,))[0] == provider), None)
             if old is None:
-                return None, "the template holds no commented-out entry of that name and model to re-activate"
-            if (old["start"] < 2 or lines[old["start"] - 2] != "" or not UNCALLABLE_NOTE.fullmatch(lines[old["start"] - 1])):
-                return None, "the entry %s is not one this run wrote as uncallable" % name
+                return None, "the template holds no commented-out entry of that name, model and provider to re-activate or to point elsewhere"
             if name in names:
                 return None, "the name %s is already another item's" % name
-            deleted.update(range(old["start"] - 2, old["end"] + 1))
+            replaced = replaced_comment(lines, entries, old) if "mode" not in old["fields"] else None
+            if item.get("reactivate") is True:
+                if old["start"] < 2 or lines[old["start"] - 2] != "" or not UNCALLABLE_NOTE.fullmatch(lines[old["start"] - 1]):
+                    return None, "the entry %s is not one this run wrote as uncallable" % name
+                deleted.update(range(old["start"] - 2, old["end"] + 1))
+            elif replaced is None:
+                return None, "the comment of the chat model %s does not name a version the template no longer has" % name
+            elif "reactivate" in item:
+                deleted.update(range(replaced[0] - 1, old["end"] + 1))
+            else:
+                if provider not in REPLACEMENT_CATALOGUES:
+                    return None, "a comment is pointed at another version only where the catalogue states what the two give"
+                if not any(not entry["commented"] and entry["name"] == item["repoint"] and "mode" not in entry["fields"]
+                           and (attribute(entry["fields"].get("model"), entry["fields"].get("api_base")) or (None,))[0] == provider
+                           for entry in entries):
+                    return None, "the comment of %s would name no active chat model of its provider" % name
+                deleted.update(range(replaced[0], old["start"]))
+                rewritten[replaced[0]] = repointed_note(provider, item["repoint"], date)
+                names.add(name)
+                continue
         elif name in words or name in names:
             return None, "the name %s is already a word of the template or another item's" % name
         names.add(name)
@@ -11645,7 +12038,9 @@ def build_additions(text, date, kind, items):
     out = []
     for index, line in enumerate(lines):
         out += before.get(index, []) if index else []
-        if index not in deleted:
+        if index in rewritten:
+            out.append(rewritten[index])
+        elif index not in deleted:
             out.append(line)
         out += after.get(index, [])
     out += before.get(len(lines), [])
@@ -11703,6 +12098,8 @@ def addition_slots(text, items):
     entries = addition_entries(lines) or []
     slotted = []
     for item in items:
+        if "repoint" in item:
+            continue
         usage = item.get("usage", CHAT)
         anchor = addition_anchor([entry for entry in entries if entry["name"] != item["name"] or "reactivate" not in item],
                                  item["provider"], usage, item.get("specialised"))
@@ -11951,7 +12348,9 @@ def addition_set(text, date, kind, items, companions):
 def addition_problem(text, new_text, items):
     """Why the file with the entries added does not read back as the file plus those entries, or
     None. It must render, break no offline rule the file did not already break, hold exactly the
-    entries of the file and the proposed ones, and hold every cascade as it was."""
+    entries of the file and the proposed ones, and hold every cascade as it was. A comment pointed at another version
+    changes none of it."""
+    items = [item for item in items if "repoint" not in item]
     before, old_problems = read_template(text)
     after, problems = read_template(new_text)
     if after is None:
@@ -12328,10 +12727,11 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                         continue
                 # A person confirms the kind, which the card or the id only suggests.
                 candidates["to_verify" if finding["missing"] or to_confirm else "ready"].append((report, finding, name))
-    candidates["ready"] += reactivations(text, entries, result, lookup)
-    # The models an entry routes come before those written commented out, paid or uncallable, so that a batch of the second
-    # never pushes one of the first past the cap: those wait a run, and would route nothing meanwhile. The sort is stable.
-    candidates["ready"].sort(key=lambda each: bool(each[1].get("paid") or each[1].get("uncallable")))
+    candidates["ready"] += reactivations(text, entries, result, lookup) + replacement_candidates(text, result, companions, lookup)
+    # The models an entry routes come before what routes nothing, paid, uncallable or a comment pointed at another version,
+    # so that a batch of the second never pushes one of the first past the cap: those wait a run, and would route nothing
+    # meanwhile. The sort is stable.
+    candidates["ready"].sort(key=lambda each: bool(each[1].get("paid") or each[1].get("uncallable") or each[1].get("repointed")))
     # A person's decision is not capped out by the models the run found.
     candidates["ready"] = decided + candidates["ready"]
 
@@ -12346,6 +12746,12 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
             for report, finding, name in chosen:
                 if finding.get("decided"):
                     items.append(decided_item(report, finding, name, finding["decided"], result))
+                    continue
+                if finding.get("repointed"):
+                    items.append({"provider": report["name"], "id": finding["id"], "name": name, "repoint": finding["repointed"]})
+                    continue
+                if finding.get("reactivated") == REPLACED:
+                    items.append(replaced_item(report["name"], name, finding))
                     continue
                 item = {"provider": report["name"], "id": finding["id"], "name": name}
                 sheet = sheets.get("%s/%s" % (report["name"], finding["id"]))
@@ -12411,6 +12817,7 @@ def propose_additions(text, result, link=None, companions=None, lookup=None, dec
                 proposals[kind]["body"] = body
                 break
     result["proposals"] = {kind: len(proposals[kind]["items"]) for kind in PROPOSAL_KINDS}
+    result["repointed"] = sum(1 for item in proposals["ready"]["items"] if "repoint" in item)
     return proposals
 
 
@@ -12442,7 +12849,7 @@ def carried_sections(result, kind, back, snippets):
     """What the addition pull request of "kind" carries beside its entries, in French: the commented-out
     models free again on OpenRouter, in the pull request "back" names,
     and, in the one of the models to verify, every NEW model no pull request proposes, with why and the
-    entry to complete."""
+    entry to complete, and the comments this run could not correct (replacements_section)."""
     out = []
     returning = [(report, finding) for report in result["providers"] for finding in report["findings"]
                  if finding["kind"] == "back"]
@@ -12465,7 +12872,7 @@ def carried_sections(result, kind, back, snippets):
                     " Coller l'entrée telle quelle l'active ; la clé et l'`api_base` sont ceux de la "
                     "plupart des entrées existantes du même fournisseur." if snippets else ""), ""]
         out += capped([new_model_line(report, finding, snippets, taken) for report, finding in left]) + [""]
-    return out
+    return out + (replacements_section(result) if kind == "to_verify" else [])
 
 
 def write_ordered(folder, prefix, ordering, template_text, routing_text, scores_text):
@@ -12564,16 +12971,21 @@ def proposals_section(result):
     counts = result.get("proposals")
     if not counts or not any(counts.values()):
         return []
+    repointed = result.get("repointed", 0)
     out = ["## Ajouts proposés par pull request", "",
            "Les nouveaux modèles ne sont plus listés ici : chacun est proposé, avec son entrée, par l'une de "
-           "deux pull requests que le workflow tient à jour et que rien ne fusionne seul.", ""]
+           "deux pull requests que le workflow tient à jour, celle des modèles prêts se fusionnant seule sous ses conditions.", ""]
     for kind, text in (("ready", "prêts, dont l'exécution sait tout ce qu'un ajout demande"),
                        ("to_verify", "à vérifier, en brouillon, avec pour chacun l'information qui manque "
                                      "et comment l'obtenir")):
         if counts.get(kind):
             link = branch_link(PROPOSAL_BRANCHES[kind])
-            out.append("- %s : %s%s." % (text, count_phrase(counts[kind], "modèle", "modèles"),
-                                        " ([la pull request](%s))" % link if link else ""))
+            corrected = repointed if kind == "ready" else 0
+            what = [count_phrase(count, *words) for count, words in (
+                (counts[kind] - corrected, ("modèle", "modèles")),
+                (corrected, ("commentaire d'une version plus ancienne corrigé", "commentaires de versions plus anciennes corrigés")))
+                if count]
+            out.append("- %s : %s%s." % (text, " et ".join(what), " ([la pull request](%s))" % link if link else ""))
     return out + [""]
 
 
@@ -12586,7 +12998,7 @@ def figures_text(model, how, certain=False):
 
 
 def ranked_row(result, provider, identifier):
-    return next((row for row in result.get("ranked") or []
+    return next((row for row in (result.get("ranked") or []) + (result.get("ranked_again") or [])
                  if (row["provider"], row["id"]) == (provider, identifier)), None)
 
 
@@ -12787,8 +13199,14 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             "LiteLLM ne sait pas l'appeler, %s%s" % (item["uncallable"], (" (LiteLLM %s)" % version) if version else "")
             for item in items or () if item.get("paid") or item.get("uncallable")}
     paid_chosen = [each for each in chosen if each[2] in paid]
-    chosen = [each for each in chosen if each[2] not in paid]
-    if ready and not chosen:
+    repointed = [each for each in chosen if each[1].get("repointed")]
+    replaced = [each for each in chosen if each[1].get("reactivated") == REPLACED]
+    chosen = [each for each in chosen if each[2] not in paid and not each[1].get("repointed")]
+    if ready and not chosen and not paid_chosen:
+        out = ["Commentaires **corrigés**, **sans IA**, par `.github/workflows/LiteLLM_model_drift.yml`, %s. Aucun modèle n'est "
+               "ajouté ni routé : le commit ne change que le commentaire d'entrées déjà commentées, qui nommait, comme version "
+               "qui les remplace, un modèle que le fichier n'a plus." % run]
+    elif ready and not chosen:
         out = ["Ajouts **enregistrés comme payants ou non appelables**, proposés **sans IA** par "
                "`.github/workflows/LiteLLM_model_drift.yml`, %s. Aucun modèle ci-dessous n'est à décider : le "
                "fournisseur de chacun n'a pas d'offre gratuite pour son API (ce que dit sa ligne de "
@@ -12856,11 +13274,14 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                 "clé, son adresse, ses en-têtes et son groupe de données sont les siens), leurs places en queue d'une "
                 "cascade, et à côté, dans `docs/ROUTING.md` et `check_compose_template.py`, les lignes que ces places "
                 "demandent et, pour un modèle spécialisé qu'une personne a gardé, les deux qui le déclarent appelé par son "
-                "nom, sans une ligne de `main` changée ; qu'aucune section « À relire » n'y figure, que sa branche%s "
+                "nom, sans une ligne de `main` changée%s ; qu'aucune section « À relire » n'y figure, que sa branche%s "
                 "contient tout `main` et que les contrôles qu'il attend sont verts. Sinon elle attend tigerblue77. Une "
                 "entrée payante n'est qu'un commentaire et ne route rien ; une entrée active met un modèle que personne "
                 "n'a lu en queue de cascade : c'est le risque de la fusion automatique, que ces conditions bornent aux "
                 "fournisseurs que le fichier connaît, en queue ou par son nom." % (
+                    ", bar le commentaire d'une version plus ancienne dont la remplaçante n'est plus dans le fichier, pointé vers "
+                    "une entrée active du même fournisseur ou retiré avec l'entrée commentée qu'il remet en service"
+                    if repointed or replaced else "",
                     " (%s)" % code_span(branch) if branch else ""),
                 "",]
     else:
@@ -12898,12 +13319,14 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
     else:
         out += ["- **Rien à décider** : chaque entrée est commentée, sans cascade ni ligne dans `docs/ROUTING.md`, "
                 "et fusionnée telle quelle elle ne change rien de ce que sert la passerelle."]
-    out += ["- **Écarter un modèle** : remplacer son entrée et le commentaire au-dessus par une ligne "
-            "`# drift-ignore: <fournisseur>/<id> -- <raison>`%s, dans un commit sur cette branche. Une fois "
-            "fusionnée, le modèle n'est plus jamais proposé." % (
-                "" if ready else " ; celle qui est donnée plus bas est prête à coller"),
-            "- **Fermer sans fusionner ne décide rien** : la pull request revient à l'exécution suivante "
-            "avec les modèles que le fichier ne connaît toujours pas.",
+    if chosen or paid_chosen:
+        out += ["- **Écarter un modèle** : remplacer son entrée et le commentaire au-dessus par une ligne "
+                "`# drift-ignore: <fournisseur>/<id> -- <raison>`%s, dans un commit sur cette branche. Une fois "
+                "fusionnée, le modèle n'est plus jamais proposé." % (
+                    "" if ready else " ; celle qui est donnée plus bas est prête à coller")]
+    out += ["- **Fermer sans fusionner ne décide rien** : la pull request revient à l'exécution suivante "
+            "avec %s." % ("les modèles que le fichier ne connaît toujours pas" if chosen or paid_chosen else
+                          "les commentaires qui nomment toujours un modèle que le fichier n'a plus"),
             "",
             ] + (["## %s" % ("Modèle proposé" if len(chosen) == 1 else "Modèles proposés"), ""] if chosen else [])
     anchors = {}
@@ -12966,6 +13389,13 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                                SPECIALISED_USAGES[usage], decision["by"], decision["on"]))
             if decision:
                 out.append("- Gratuité : vérifiée par %s le %s, la veille ne pouvant pas la lire." % (decision["by"], decision["on"]))
+            elif finding.get("reactivated") == REPLACED:
+                out.append("- Gratuité : lue dans <https://%s>, le %s." % (FREE_CATALOGUES[provider], date))
+                out.append("- Remise en service : l'entrée était commentée comme une version plus ancienne que remplaçait `%s`, qui "
+                           "n'est plus dans le fichier, et d'après <https://%s>, lu le %s, aucune version active plus récente de sa "
+                           "lignée ne donne tout ce qu'elle donne. L'entrée active prend la place de l'entrée commentée et de son "
+                           "commentaire, avec les mêmes gardes qu'une entrée neuve." % (
+                               safe_text(finding["gone"], 80), REPLACEMENT_CATALOGUES[provider], date))
             elif finding.get("reactivated"):
                 out.append("- Réactivation : l'entrée était écrite commentée parce que LiteLLM refusait ce type de modèle chez "
                            "ce fournisseur ; %s a maintenant un traitement propre sous le préfixe `%s`, lu à cette exécution "
@@ -13051,6 +13481,16 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             out.append("- %s → %s : %s" % (
                 code_span(litellm_id(report["name"], finding["id"])[0], 220), code_span(name), paid[name]))
         out.append("")
+    if repointed:
+        out += ["## %s" % ("Commentaire corrigé" if len(repointed) == 1 else "Commentaires corrigés"), "",
+                "Chacune de ces entrées reste commentée : son commentaire nommait, comme version qui la remplace, un modèle que le "
+                "fichier n'a plus, et nomme maintenant la version active la plus récente de sa lignée qui donne au moins sa fenêtre "
+                "de contexte, ses images et ses appels d'outils, et dont elle n'est pas moins chère d'au moins 10 % par jeton, en "
+                "entrée ou en sortie, d'après le catalogue de son fournisseur, lu à cette exécution.", ""]
+        out += ["- %s (%s) : remplacé par `%s`, et non plus par `%s` (<https://%s>, lu le %s)." % (
+            code_span(name), code_span(litellm_id(report["name"], finding["id"])[0], 220), finding["repointed"],
+            safe_text(finding["gone"], 80), REPLACEMENT_CATALOGUES[report["name"]], date)
+            for report, finding, name in repointed] + [""]
     if not ready and (result.get("decided") or result.get("decision_notes")):
         out += ["## Décisions lues", "",
                 "Ce que le workflow a lu des réactions 👍 et 👎 aux commentaires de cette pull request à cette exécution.", ""]
@@ -13063,6 +13503,13 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
                                          + code.split(": ", 1)[-1]))
         out.append("")
     out += list(carried)
+    if not chosen and not paid_chosen:
+        out += ["## Comment elle évolue", "",
+                "Elle est refaite à chaque exécution depuis `main`, comme celle des modèles prêts qui portent une entrée active : "
+                "un modèle prêt trouvé d'ici là s'y ajoute, et un commentaire fusionné n'y revient que si la version qu'il nomme "
+                "quitte à son tour le fichier.",
+                "", PROPOSAL_SIGNATURE]
+        return "\n".join(out)
     if not chosen:
         out += ["## Comment elle évolue", "",
                 "Elle est refaite à chaque exécution depuis `main`, comme celle des modèles prêts qui portent une "
@@ -13110,8 +13557,8 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
 # own, and nothing but a person merges the other.
 ADDITIONS_MERGE_NOTE = {
     "ready": "It merges itself only if the gate finds nothing in it but whole entries copied from entries of providers "
-             "the file already has, their slots at the tail of a cascade and the rows they call for; otherwise a person "
-             "merges it.",
+             "the file already has, their slots at the tail of a cascade, the rows they call for and the comments of replaced "
+             "models pointed at an active entry of their provider; otherwise a person merges it.",
     "to_verify": "Nothing merges it but a person.",
 }
 
@@ -13119,7 +13566,17 @@ ADDITIONS_MERGE_NOTE = {
 def render_additions_commit(result, kind, chosen):
     """The commit that carries the proposed entries, in English like every commit here."""
     paid = [each for each in chosen if each[1].get("paid") or each[1].get("uncallable")]
-    chosen = [each for each in chosen if not (each[1].get("paid") or each[1].get("uncallable"))]
+    repointed = [each for each in chosen if each[1].get("repointed")]
+    chosen = [each for each in chosen if not (each[1].get("paid") or each[1].get("uncallable") or each[1].get("repointed"))]
+    corrected = ("" if not repointed else
+                 "The comment of %s named, as the version that replaces the model, one the list no longer holds, and now names the "
+                 "newest active version of its line that gives everything it gives by the provider's catalogue: %s." % (
+                     count_phrase(len(repointed), "commented-out entry", "commented-out entries, each,"),
+                     ", ".join(addition_model(report["name"], finding["id"]) for report, finding, _ in repointed)))
+    if kind == "ready" and not chosen and not paid:
+        return ("Point the comments of replaced LiteLLM models at the version that replaces them now\n\n"
+                + wrapped("%s Nothing else changes, and nothing is routed." % corrected) + "\n\n"
+                + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n")
     identifiers = ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                             for report, finding, _ in chosen)
     count = count_phrase(len(chosen), "model", "models")
@@ -13132,10 +13589,12 @@ def render_additions_commit(result, kind, chosen):
                      result["date"], count_phrase(len(paid), "model", "models"),
                      ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                                for report, finding, _ in paid)))
+        if corrected:
+            found += " " + corrected
         return subject + "\n\n" + wrapped(found) + "\n\n" + wrapped(ADDITIONS_MERGE_NOTE[kind]) + "\n"
     if kind == "ready":
         subject = "Propose the new LiteLLM models the drift check knows everything of (#346)"
-        found = ("The drift check found on %s %s the model list does not know and of which it holds "
+        found = ("The drift check found on %s %s the model list does not route to and of which it holds "
                  "every fact an addition needs: a free tier its provider's API or page states, and, for a model that is "
                  "no chat one, a route the file already serves through the provider (a kind with no router is "
                  "written in its own mode, in no cascade, and called by name). A chat model needs no figure: one "
@@ -13145,18 +13604,26 @@ def render_additions_commit(result, kind, chosen):
                  "of its usage, under a comment citing the catalogue and the day, "
                  "at the tail of its router's cascade: the places the pull request suggests are computed on a ranking that is "
                  "under revision." % (result["date"], count, identifiers))
-        again = [each for each in chosen if each[1].get("reactivated")]
+        again = [each for each in chosen if each[1].get("reactivated") is True]
         if again:
             found += (" It re-activates %s that an earlier run wrote commented out because LiteLLM's dispatch refused them "
                       "and that it now supports: %s." % (count_phrase(len(again), "model", "models"), ", ".join(
                           addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                           for report, finding, _ in again)))
+        replaced = [each for each in chosen if each[1].get("reactivated") == REPLACED]
+        if replaced:
+            found += (" It routes to %s again, commented out until now as an older version of a model the list no longer holds, "
+                      "since no newer active version of its line gives everything it gives: %s." % (
+                          count_phrase(len(replaced), "model", "models"),
+                          ", ".join(addition_model(report["name"], finding["id"]) for report, finding, _ in replaced)))
         if paid:
             found += (" It also records %s that cannot be routed to (their provider's API has no free tier, or LiteLLM does "
                       "not call that kind of model there), commented out and in no cascade: %s." % (
                           count_phrase(len(paid), "model", "models"),
                           ", ".join(addition_model(report["name"], finding["id"], entry_usage(finding["usage"]))
                                     for report, finding, _ in paid)))
+        if corrected:
+            found += " " + corrected
     else:
         subject = "Propose the new LiteLLM models a person has to check before adding (#346)"
         found = ("The drift check found on %s %s the model list does not know and of which at least "
@@ -13624,6 +14091,9 @@ def main(argv=None, opener=urllib_opener, environment=None):
                     target.write_bytes(companions[key].encode("utf-8"))
             result["removals"]["mentions"] = companions["mentions"]
             result["removals"]["companion_names"] = companions["removed"]
+            followed_mentions(new_text, result, main_companions and tuple(
+                companions[key] if companions[key] is not None else held
+                for key, held in zip(("routing", "compose"), main_companions)))
             # The figures follow the template in the same pull request, and lose those of the entries it lost.
             written = scores(new_text) if scores else None
             if written is not None:

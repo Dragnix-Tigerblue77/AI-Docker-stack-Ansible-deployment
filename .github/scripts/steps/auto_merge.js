@@ -142,10 +142,14 @@ function removalsPatchProblem(patch) {
 // have one row at the end of the section of the entries called by name and one at the end of
 // LITELLM_CALLED_BY_NAME, each saying only what the builder says of such a model kept on that day. At least
 // one entry or one model set aside, and no cap on either. A commented-out entry may also follow an active one
-// (a paid model, or one LiteLLM cannot call, under the comment of its own), and a commented-out entry the run
-// wrote as uncallable may be re-activated: its blank line, comment and whole block are the only lines of the base
-// that may be missing, and the active entry of the same name and model, with its slot, takes their place.
-// Returns { problem } or { entries: [{ name, commented, windowless, kept, chat }], slots, removed, delta } (how many
+// (a paid model, or one LiteLLM cannot call, under the comment of its own). The lines of the base that may be missing
+// are of commented-out entries of two kinds, both read in the base alone: one the run wrote as uncallable, and an older
+// chat model whose own comment names, as the version that replaces it, a model the base has no entry of. Either may be
+// re-activated: its blank line, its comment and its whole block go, and the active entry of the same name, model and
+// mode, with its slot, takes their place. The comment of the second may instead become the one line ADD_NOTE_REPOINTED,
+// which names an active chat entry of the same provider, whose catalogue it cites; the entry under it stays as it is, and
+// that line routes nothing. An active entry of the base never goes, so the one it names is in the head as well.
+// Returns { problem } or { entries: [{ name, commented, windowless, kept, chat }], slots, twinSlots, removed, delta } (how many
 // lines of the base are gone, and by how many lines the file grew; "kept" is the day of the note of a person's
 // decision above the entry, or null, and "chat" says that it has no mode).
 // The same block stands in no other workflow: only the gate asks it. "check_drift_publish_guard.py" holds its
@@ -162,6 +166,11 @@ const ADD_NOTE_PAID = /^  # Not routed to: proposed by the drift run on [0-9]{4}
 const ADD_NOTE_VERIFIED = /^  # Verified by [!-~]{1,100} on ([0-9]{4}-[0-9]{2}-[0-9]{2}): [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200}\.$/;
 const ADD_ASIDE = /^  # drift-ignore: [a-z][a-z0-9]{0,30}\/(?!.*[{}])[!-~]{1,200} -- set aside by (?:a person|[A-Za-z0-9-]{1,39}) on [0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const ADD_NOTE_UNCALLABLE = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, LiteLLM cannot call it: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
+// The comment of an older version: how it opens, and the line the run writes in place of one whose version is gone, with the
+// name it gives and the catalogue it cites, which is that of the prefix of the entry's model.
+const ADD_REPLACED_OPENING = /^Served, but not routed to: an older (?:version|snapshot) of /;
+const ADD_NOTE_REPOINTED = /^  # Served, but not routed to: an older version of its line, replaced by "([a-z0-9]+(?:-[a-z0-9]+)*)", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
+const ADD_REPLACEMENT_CATALOGUES = { 'vercel_ai_gateway/': 'ai-gateway.vercel.sh/v1/models' };
 const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/|~)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
 const ADD_MODES = {
   embedding: 'Embeddings', audio_speech: 'TTS', audio_transcription: 'STT', evaluation: 'Decisions', extraction: 'Extraction',
@@ -266,6 +275,7 @@ const addBaseEntries = (lines) => {
       entry.last = at;
       at += 1;
     }
+    entry.end = entry.last;
     while (commented && at < end && /^  #( |$)/.test(lines[at])) {
       entry.last = at;
       at += 1;
@@ -273,7 +283,30 @@ const addBaseEntries = (lines) => {
     entry.uncallable = commented && index >= 2 && lines[index - 2] === '' && ADD_NOTE_UNCALLABLE.test(lines[index - 1]);
     entries.push(entry);
   }
+  for (const entry of entries) entry.replaced = addReplacedComment(lines, entries, entry);
   return entries;
+};
+// The first line of the comment of a commented-out chat entry that names, as the version that replaces it, a model "entries"
+// does not hold; null otherwise. That comment is whole and the entry's own (a blank line before it, no line of comment after the
+// entry, a name no other entry has), opens like that of an older version, and sets nothing aside and names no other entry.
+const addReplacedComment = (lines, entries, entry) => {
+  let first = entry.first;
+  while (first > 0 && /^  #( |$)/.test(lines[first - 1]) && !ADD_ENTRY.test(lines[first - 1])) first -= 1;
+  if (!entry.commented) return null;
+  if (entry.fields.mode !== undefined) return null;
+  if (entry.last !== entry.end) return null;
+  if (lines[first - 1] !== '') return null;
+  const prose = lines.slice(first, entry.first).map((line) => line.slice(3).trim()).join(' ');
+  if (!ADD_REPLACED_OPENING.test(prose)) return null;
+  if (prose.includes('drift-ignore')) return null;
+  const replaced = [...prose.matchAll(/replaced by "([^"]*)"/g)].map((m) => m[1]);
+  if (replaced.length !== 1) return null;
+  if (replaced[0] === entry.name) return null;
+  const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
+  if (others.has(entry.name)) return null;
+  if (others.has(replaced[0])) return null;
+  if ((prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\.+|\.+$/g, '')))) return null;
+  return first;
 };
 const additionsProblem = (baseText, newText) => {
   const fail = (problem) => ({ problem });
@@ -294,15 +327,20 @@ const additionsProblem = (baseText, newText) => {
   // The cascade of each slot, and the condition it is written under (null for none), in the order of "slots".
   const cascades = [];
   const slotConditions = [];
-  // The commented-out entries the run wrote as uncallable that the head holds an active entry of the same name for:
-  // the blocks it may take out, a blank line, a comment and the entry.
+  // The commented-out entries the run wrote as uncallable, or whose comment names a version that is gone, that the head
+  // holds an active entry of the same name for: the blocks it may take out, a blank line, a comment and the entry.
   const claimed = new Map();
   for (const old of bases) {
-    if (old.uncallable && after.includes(`  - model_name: ${old.name}`)) claimed.set(old.name, old);
+    if ((old.uncallable || old.replaced !== null) && after.includes(`  - model_name: ${old.name}`)) claimed.set(old.name, old);
   }
   const gone = new Set();
-  for (const old of claimed.values()) for (let index = old.first - 2; index <= old.last; index += 1) gone.add(index);
+  for (const old of claimed.values()) for (let index = (old.replaced ?? old.first - 1) - 1; index <= old.last; index += 1) gone.add(index);
   const reactivated = new Set();
+  // The comments that may be pointed at another version, by their first line in the base, and how many lines those that
+  // are lose.
+  const stale = new Map(bases.filter((old) => old.replaced !== null).map((old) => [old.replaced, old]));
+  let repointed = 0;
+  let unsaid = 0;
   let asides = 0;
   const isNewName = (name) => ADD_NAME.test(name) && name.length <= 80 && (!words.has(name) || claimed.has(name));
 
@@ -315,7 +353,8 @@ const additionsProblem = (baseText, newText) => {
     const name = head[2];
     if (!isNewName(name) || entries.some((each) => each.name === name)) return { problem: `the name ${name.slice(0, 80)} is no new name spelt like the file's` };
     const old = claimed.get(name) ?? null;
-    if (old !== null && commented) return { problem: `${name} is the name of an entry this run wrote as uncallable, and is written again commented out` };
+    if (old !== null && commented) return { problem: `${name} is the name of a commented-out entry this takes out, and is written again commented out` };
+    if (old !== null && !ADD_NOTE_FREE.test(note)) return { problem: `the comment above ${name} is not the one the builder writes for a free model, which an entry that is active again has` };
     if (anchor.uncallable) return { problem: `${name} follows an entry this run wrote as uncallable` };
     if (!commented && anchor.commented) return { problem: `${name} is active after an entry that is commented out` };
     if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
@@ -354,6 +393,7 @@ const additionsProblem = (baseText, newText) => {
     }
     const base = take(' {4}api_base: "([^"\\n]+)"');
     if ((base ? base[1] : undefined) !== anchor.fields.api_base) return { problem: `the api_base of ${name} differs from the one of the entry it follows` };
+    if (old !== null && (base ? base[1] : undefined) !== old.fields.api_base) return { problem: `the api_base of ${name} is not the one of the entry it re-activates` };
     const address = base ? base[1] : '';
     if ((old === null && baseModels.has(`${model[1]}\u0000${address}`)) || entries.some((each) => each.model === model[1] && each.address === address)) return { problem: `the model of ${name} is already an entry` };
     const key = take(' {4}api_key: "([a-z][a-z0-9-]{0,63})"');
@@ -372,6 +412,7 @@ const additionsProblem = (baseText, newText) => {
       }
     }
     for (const field of ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens']) take(` {4}${field}: [1-9][0-9]{0,11}`);
+    if (old !== null && own.mode !== old.fields.mode) return { problem: `${name} is not of the mode of the entry it re-activates` };
     if (own.mode !== undefined && !Object.hasOwn(ADD_MODES, own.mode)) return { problem: `${name} has a mode the template does not know` };
     const wanted = own.mode === undefined ? 'LLM' : ADD_MODES[own.mode];
     // A commented-out entry written by hand may carry no groups at all: one the builder writes after it routes nothing,
@@ -451,6 +492,20 @@ const additionsProblem = (baseText, newText) => {
       continue;
     }
     while (gone.has(at)) at += 1;
+    const old = stale.get(at);
+    const pointed = old === undefined || line === before[at] ? null : ADD_NOTE_REPOINTED.exec(line);
+    if (pointed) {
+      const prefix = `${(old.fields.model ?? '').split('/')[0]}/`;
+      if (pointed[2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return fail(`the comment of ${old.name} cites a catalogue that is not the one of its provider`);
+      const target = bases.find((each) => each.name === pointed[1]);
+      if (target === undefined || target.commented) return fail(`the comment of ${old.name} names ${pointed[1].slice(0, 80)}, which is no active entry of the base`);
+      if (target.fields.mode !== undefined || !(target.fields.model ?? '').startsWith(prefix) || target.fields.api_base !== old.fields.api_base) return fail(`the comment of ${old.name} names ${pointed[1].slice(0, 80)}, which is not a chat entry of its provider`);
+      repointed += 1;
+      unsaid += old.first - at;
+      at = old.first;
+      index += 1;
+      continue;
+    }
     if (at < before.length && line === before[at]) {
       at += 1;
       index += 1;
@@ -460,8 +515,8 @@ const additionsProblem = (baseText, newText) => {
   }
   while (gone.has(at)) at += 1;
   if (at !== before.length) return fail('a line of the base is changed, moved or missing');
-  if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a block this run wrote as uncallable is taken out and not written again as an active entry');
-  if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');
+  if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a commented-out block is taken out and not written again as an active entry');
+  if (entries.length === 0 && asides === 0 && repointed === 0) return fail('it adds no entry, sets no model aside and points no comment at another version');
   const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
   // A slot in the private twin of a router ("Auto-<router>-private") is the one second slot an entry may have: the twin holds
   // the router's "Private-Data" members alone, so an entry of that group given a slot in a router whose twin the base has is
@@ -492,7 +547,7 @@ const additionsProblem = (baseText, newText) => {
   const fictionSlots = new Set(slots.filter((name, position) => cascades[position] === ADD_FICTION_CASCADE));
   if ([...fictionSlots].some((name) => groupOf.get(name) !== ADD_FICTION_GROUP)) return fail('a slot of the cascade of Auto-Fiction names an entry that is not in the group Fiction');
   if (entries.some((each) => !each.commented && each.group === ADD_FICTION_GROUP && !fictionSlots.has(each.name))) return fail('an active entry of the group Fiction has no slot in the cascade of Auto-Fiction');
-  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, twinSlots: twins, removed: gone.size, delta: after.length - before.length };
+  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, twinSlots: twins, removed: gone.size + unsaid, delta: after.length - before.length };
 };
 
 // What an addition may write in the two files beside the template, read whole: only lines of the shape the builder
