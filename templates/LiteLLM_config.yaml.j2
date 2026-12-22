@@ -9070,8 +9070,7 @@ model_list:
   # refuse a request that is not streamed.
   #
   # The credit is one quota for all of Anthropic's models, so only the latest version of each of its lines (Fable, Opus,
-  # Sonnet, Haiku) is routed, in the order of Epoch AI's capabilities index (read 2026-11-25), converted and estimated
-  # like the other entries it places; the older versions it still serves are commented out below them, each with the
+  # Sonnet, Haiku) is routed; the older versions it still serves are commented out below them, each with the
   # version that replaces it, and the models it does not serve to an organisation like this one are the "drift-ignore"
   # lines.
   # The prices are a million tokens' on "platform.claude.com/docs/en/about-claude/pricing", read the same day.
@@ -9080,8 +9079,8 @@ model_list:
   # drift-ignore: anthropic/claude-mythos-5-1 -- served only to an organisation that one of Anthropic's verification programmes has verified, per "platform.claude.com/docs/en/models/mythos-5-1/overview" (read 2026-11-25); the same model as Claude Fable 5.1, routed below
   # drift-ignore: anthropic/claude-mythos-5 -- served only to an organisation that one of Anthropic's verification programmes has verified, per "platform.claude.com/docs/en/models/mythos-5/overview" (read 2026-11-25); the same model as Claude Fable 5, routed below
   # drift-ignore: anthropic/claude-mythos-preview -- deprecated since 2026-06-09 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and a deprecated model is closed to new adopters per the Models API reference ("platform.claude.com/docs/en/api/models/list", read the same day)
-  # drift-ignore: anthropic/claude-opus-4-5-20251101 -- deprecated on 2026-11-23 and to be retired on 2027-01-22 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and a deprecated model is closed to new adopters per the Models API reference ("platform.claude.com/docs/en/api/models/list", read the same day); Claude Opus 5.5, routed below, is the replacement Anthropic names
-  # drift-ignore: anthropic/claude-sonnet-4-5-20250929 -- deprecated on 2026-09-30 and to be retired on 2026-11-30 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and closed to new adopters per the Models API reference; Claude Sonnet 5.5, routed below, is the replacement Anthropic names
+  # drift-ignore: anthropic/claude-opus-4-5-20251101 -- deprecated on 2026-11-23 and to be retired on 2027-01-22 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and a deprecated model is closed to new adopters per the Models API reference ("platform.claude.com/docs/en/api/models/list", read the same day); Claude Opus 5.6, routed below, is the replacement Anthropic names
+  # drift-ignore: anthropic/claude-sonnet-4-5-20250929 -- deprecated on 2026-09-30 and to be retired on 2026-11-30 per "platform.claude.com/docs/en/about-claude/model-deprecations" (read 2026-11-25), and closed to new adopters per the Models API reference; Claude Sonnet 5.6, routed below, is the replacement Anthropic names
 
   # Claude Fable 5.2, Anthropic's model for demanding reasoning and long agentic work, thinking always on and at its
   # "high" effort by default: Epoch AI's capabilities index 173.4 (read 2026-11-25), the highest of these. 8 USD a million tokens in, 40 out (pricing page, read the same day), and 0.20 for a cache read.
@@ -9099,31 +9098,35 @@ model_list:
       stream_timeout: 600
       timeout: 600
 
-  # Claude Opus 5.5, the model Anthropic tells to start with, thinking always on and at its "medium" effort by default:
-  # capabilities index 168.67. 4 USD in, 20 out.
-  - model_name: claude-opus-5-5-anthropic
+  # Claude Opus 5.6, the model Anthropic tells to start with, thinking always on and at its "medium" effort by default:
+  # Artificial Analysis's intelligence index 59 at that effort. 4 USD in, 20 out, and 0.20 for a cache read (pricing
+  # page, read 2026-12-22, like the index). It is one of the models Anthropic serves only with 30 days of retention
+  # ("platform.claude.com/docs/en/manage-claude/api-and-data-retention", read the same day), which is the standard
+  # retention of a Claude API organisation.
+  - model_name: claude-opus-5-6-anthropic
     model_info:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 1000000
       max_output_tokens: 128000
       supports_vision: true
     litellm_params:
-      model: anthropic/claude-opus-5-5
+      model: anthropic/claude-opus-5-6
       litellm_credential_name: "anthropic-console"
       cache_control:
         type: ephemeral
       stream_timeout: 600
       timeout: 600
 
-  # Claude Sonnet 5.5, thinking on by default at its "high" effort: capabilities index 166.6. 2 USD in, 10 out.
-  - model_name: claude-sonnet-5-5-anthropic
+  # Claude Sonnet 5.6, thinking always on and at its "medium" effort by default: Artificial Analysis's intelligence index
+  # 49 at that effort. 2 USD in, 10 out, and 0.10 for a cache read (pricing page, read 2026-12-22, like the index).
+  - model_name: claude-sonnet-5-6-anthropic
     model_info:
       access_groups: ["LLM", "Private-Data"]
       max_input_tokens: 1000000
       max_output_tokens: 128000
       supports_vision: true
     litellm_params:
-      model: anthropic/claude-sonnet-5-5
+      model: anthropic/claude-sonnet-5-6
       litellm_credential_name: "anthropic-console"
       cache_control:
         type: ephemeral
@@ -9164,59 +9167,79 @@ model_list:
   #     model: anthropic/claude-fable-5
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-5-anthropic", which the
-  # capabilities index places higher (156.33 to 164.72 for the older versions, against 168.67) and which costs 4 USD in
-  # and 20 out against 5 and 25 (read 2026-11-25). One quota for every model: only the latest of a line is routed,
-  # unless an older one gives what it does not, which this one does not.
+  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-6-anthropic", which has the
+  # same window, takes images and tools like it, costs the same 4 USD in, 20 out and 0.20 for a cache read (models and
+  # pricing pages), and which Artificial Analysis's intelligence index places higher at the "medium" effort both have by
+  # default, 59 against 45 (all read 2026-12-22). One quota for every model: only the latest of a line is routed, unless
+  # an older one gives what it does not, which this one does not.
+  # - model_name: claude-opus-5-5-anthropic
+  #   litellm_params:
+  #     model: anthropic/claude-opus-5-5
+  #     litellm_credential_name: "anthropic-console"
+
+  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-6-anthropic", which has the
+  # same window, takes images and tools like it, and costs 4 USD in and 20 out against 5 and 25 (models and pricing
+  # pages, read 2026-12-22). One quota for every model: only the latest of a line is routed, unless an older one gives
+  # what it does not, which this one does not.
   # - model_name: claude-opus-5-anthropic
   #   litellm_params:
   #     model: anthropic/claude-opus-5
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-5-anthropic", which the
-  # capabilities index places higher (156.33 to 164.72 for the older versions, against 168.67) and which costs 4 USD in
-  # and 20 out against 5 and 25 (read 2026-11-25). One quota for every model: only the latest of a line is routed,
-  # unless an older one gives what it does not, which this one does not.
+  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-6-anthropic", which has the
+  # same window, takes images and tools like it, and costs 4 USD in and 20 out against 5 and 25 (models and pricing
+  # pages, read 2026-12-22). One quota for every model: only the latest of a line is routed, unless an older one gives
+  # what it does not, which this one does not.
   # - model_name: claude-opus-4-8-anthropic
   #   litellm_params:
   #     model: anthropic/claude-opus-4-8
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-5-anthropic", which the
-  # capabilities index places higher (156.33 to 164.72 for the older versions, against 168.67) and which costs 4 USD in
-  # and 20 out against 5 and 25 (read 2026-11-25). One quota for every model: only the latest of a line is routed,
-  # unless an older one gives what it does not, which this one does not.
+  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-6-anthropic", which has the
+  # same window, takes images and tools like it, and costs 4 USD in and 20 out against 5 and 25 (models and pricing
+  # pages, read 2026-12-22). One quota for every model: only the latest of a line is routed, unless an older one gives
+  # what it does not, which this one does not.
   # - model_name: claude-opus-4-7-anthropic
   #   litellm_params:
   #     model: anthropic/claude-opus-4-7
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-5-anthropic", which the
-  # capabilities index places higher (156.33 to 164.72 for the older versions, against 168.67) and which costs 4 USD in
-  # and 20 out against 5 and 25 (read 2026-11-25). It keeps the tokenizer of the models before Claude 4.7, which the
-  # pricing page says count about 30 % fewer tokens for the same text: it then costs about 4 % less than Opus 5.5 for
-  # the same text, short of the 10 % that keeps an older version routed. One quota for every model: only the latest of a
-  # line is routed, unless an older one gives what it does not, which this one does not.
+  # Served, but not routed to: an older version of the Opus line, replaced by "claude-opus-5-6-anthropic", which has the
+  # same window, takes images and tools like it, and costs 4 USD in and 20 out against 5 and 25 (models and pricing
+  # pages, read 2026-12-22). It keeps the tokenizer of the models before Claude 4.7, which the pricing page says count
+  # about 30 % fewer tokens for the same text: it then costs about 4 % less than Opus 5.6 for the same text, short of
+  # the 10 % that keeps an older version routed. One quota for every model: only the latest of a line is routed, unless
+  # an older one gives what it does not, which this one does not.
   # - model_name: claude-opus-4-6-anthropic
   #   litellm_params:
   #     model: anthropic/claude-opus-4-6
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Sonnet line, replaced by "claude-sonnet-5-5-anthropic", which the
-  # capabilities index places higher (152.85 and 156.9 for the older versions, against 166.6) and which costs no more:
-  # Sonnet 5 at the same 2 USD in and 10 out, Sonnet 4.6 at 3 and 15, which the tokens it saves with the tokenizer of the
-  # models before Claude 4.7 (about 30 % fewer for the same text) do not make up for (read 2026-11-25). One quota for
-  # every model: only the latest of a line is routed.
+  # Served, but not routed to: an older version of the Sonnet line, replaced by "claude-sonnet-5-6-anthropic", which has
+  # the same window, takes images and tools like it, costs the same 2 USD in, 10 out and 0.10 for a cache read (models
+  # and pricing pages), and which Artificial Analysis's intelligence index places higher at the effort each has by
+  # default, 49 at "medium" against 38 at "high" (all read 2026-12-22). One quota for every model: only the latest of a
+  # line is routed, unless an older one gives what it does not, which this one does not.
+  # - model_name: claude-sonnet-5-5-anthropic
+  #   litellm_params:
+  #     model: anthropic/claude-sonnet-5-5
+  #     litellm_credential_name: "anthropic-console"
+
+  # Served, but not routed to: an older version of the Sonnet line, replaced by "claude-sonnet-5-6-anthropic", which has
+  # the same window, takes images and tools like it, and costs no more: Sonnet 5 at the same 2 USD in and 10 out, Sonnet
+  # 4.6 at 3 and 15, which the tokens it saves with the tokenizer of the models before Claude 4.7 (about 30 % fewer for
+  # the same text) do not make up for (models and pricing pages, read 2026-12-22). One quota for every model: only the
+  # latest of a line is routed.
   # - model_name: claude-sonnet-5-anthropic
   #   litellm_params:
   #     model: anthropic/claude-sonnet-5
   #     litellm_credential_name: "anthropic-console"
 
-  # Served, but not routed to: an older version of the Sonnet line, replaced by "claude-sonnet-5-5-anthropic", which the
-  # capabilities index places higher (152.85 and 156.9 for the older versions, against 166.6) and which costs no more:
-  # Sonnet 5 at the same 2 USD in and 10 out, Sonnet 4.6 at 3 and 15, which the tokens it saves with the tokenizer of the
-  # models before Claude 4.7 (about 30 % fewer for the same text) do not make up for (read 2026-11-25). One quota for
-  # every model: only the latest of a line is routed.
+  # Served, but not routed to: an older version of the Sonnet line, replaced by "claude-sonnet-5-6-anthropic", which has
+  # the same window, takes images and tools like it, and costs no more: Sonnet 5 at the same 2 USD in and 10 out, Sonnet
+  # 4.6 at 3 and 15, which the tokens it saves with the tokenizer of the models before Claude 4.7 (about 30 % fewer for
+  # the same text) do not make up for (models and pricing pages, read 2026-12-22). One quota for every model: only the
+  # latest of a line is routed.
   # - model_name: claude-sonnet-4-6-anthropic
   #   litellm_params:
   #     model: anthropic/claude-sonnet-4-6
@@ -11913,8 +11936,8 @@ router_settings:
 {% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
         - claude-fable-5-2-anthropic
-        - claude-opus-5-5-anthropic
-        - claude-sonnet-5-5-anthropic
+        - claude-opus-5-6-anthropic
+        - claude-sonnet-5-6-anthropic
         - claude-haiku-5-5-anthropic
 {% endfilter %}
 {% endif %}

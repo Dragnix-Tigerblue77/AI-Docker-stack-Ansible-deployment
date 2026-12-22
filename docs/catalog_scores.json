@@ -21,17 +21,11 @@
    "epoch_eci": 160.05,
    "epoch_code_position": 34.01
   },
-  "claude-opus-5-5-anthropic": {
-   "aa_index": 45.0,
-   "aa_first_answer_seconds": 12.75,
-   "epoch_eci": 168.29,
-   "epoch_code_position": 13.85
+  "claude-opus-5-6-anthropic": {
+   "aa_index": 59.0
   },
-  "claude-sonnet-5-5-anthropic": {
-   "aa_index": 38.0,
-   "aa_first_answer_seconds": 10.19,
-   "epoch_eci": 165.92,
-   "epoch_code_position": 25.49
+  "claude-sonnet-5-6-anthropic": {
+   "aa_index": 49.0
   },
   "command-a-vercel": {
    "aa_first_answer_seconds": 5.38,
@@ -717,8 +711,8 @@
  "creators": {
   "claude-fable-5-2-anthropic": "Anthropic",
   "claude-haiku-5-5-anthropic": "Anthropic",
-  "claude-opus-5-5-anthropic": "Anthropic",
-  "claude-sonnet-5-5-anthropic": "Anthropic",
+  "claude-opus-5-6-anthropic": "Anthropic",
+  "claude-sonnet-5-6-anthropic": "Anthropic",
   "command-a-vercel": "Cohere",
   "deepseek-r1-vercel": "DeepSeek",
   "deepseek-v3-1-vercel": "deepseek",
