@@ -9137,6 +9137,28 @@ model_list:
       stream_timeout: 600
       timeout: 600
 
+  # Proposed by the drift run on 2026-12-22: its free tier on Anthropic is not verified yet.
+  - model_name: claude-opus-5-6-anthropic
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      supports_vision: true
+    litellm_params:
+      model: anthropic/claude-opus-5-6
+      litellm_credential_name: "anthropic-console"
+
+  # Proposed by the drift run on 2026-12-22: its free tier on Anthropic is not verified yet.
+  - model_name: claude-sonnet-5-6-anthropic
+    model_info:
+      access_groups: ["LLM", "Private-Data"]
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      supports_vision: true
+    litellm_params:
+      model: anthropic/claude-sonnet-5-6
+      litellm_credential_name: "anthropic-console"
+
   # Served, but not routed to: an older version of the Fable line, replaced by "claude-fable-5-2-anthropic", which Epoch
   # AI's capabilities index places higher (164.18 for Fable 5 and 167.06 for Fable 5.1, against 173.4) and which costs
   # less, 8 USD in and 40 out against 10 and 50 (read 2026-11-25). The credit is one quota for every model of the
@@ -11907,6 +11929,8 @@ router_settings:
         - claude-opus-5-5-anthropic
         - claude-sonnet-5-5-anthropic
         - claude-haiku-5-5-anthropic
+        - claude-opus-5-6-anthropic
+        - claude-sonnet-5-6-anthropic
 {% endfilter %}
 {% endif %}
 

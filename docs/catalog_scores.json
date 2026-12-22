@@ -1,8 +1,8 @@
 {
- "artificial_analysis_read": "2026-12-21",
- "epoch_read": "2026-12-21",
- "lmarena_read": "2026-12-21",
- "artificial_analysis_speech_read": "2026-12-21",
+ "artificial_analysis_read": "2026-12-22",
+ "epoch_read": "2026-12-22",
+ "lmarena_read": "2026-12-22",
+ "artificial_analysis_speech_read": "2026-12-22",
  "thresholds": {
   "code": 83.13,
   "flash": 5.66,
@@ -11,25 +11,25 @@
  "entries": {
   "claude-fable-5-2-anthropic": {
    "aa_index": 58.0,
-   "aa_first_answer_seconds": 22.41,
+   "aa_first_answer_seconds": 21.43,
    "epoch_eci": 172.11,
    "epoch_code_position": 9.58
   },
   "claude-haiku-5-5-anthropic": {
    "aa_index": 22.0,
-   "aa_first_answer_seconds": 9.45,
+   "aa_first_answer_seconds": 9.14,
    "epoch_eci": 160.05,
    "epoch_code_position": 34.01
   },
   "claude-opus-5-5-anthropic": {
    "aa_index": 45.0,
-   "aa_first_answer_seconds": 13.18,
+   "aa_first_answer_seconds": 12.75,
    "epoch_eci": 168.29,
    "epoch_code_position": 13.85
   },
   "claude-sonnet-5-5-anthropic": {
    "aa_index": 38.0,
-   "aa_first_answer_seconds": 10.37,
+   "aa_first_answer_seconds": 10.19,
    "epoch_eci": 165.92,
    "epoch_code_position": 25.49
   },
@@ -117,7 +117,7 @@
    "lmarena_rating": 1416.1
   },
   "gemini-3-5-flash-lite": {
-   "aa_first_answer_seconds": 4.35,
+   "aa_first_answer_seconds": 4.49,
    "epoch_eci": 145.57,
    "lmarena_rating": 1435.06
   },
@@ -154,7 +154,7 @@
   },
   "gemini-4-hydrogen": {
    "aa_index": 50.0,
-   "aa_first_answer_seconds": 36.43,
+   "aa_first_answer_seconds": 36.19,
    "epoch_eci": 165.64,
    "epoch_code_position": 13.08,
    "lmarena_rating": 1505.99
@@ -203,7 +203,7 @@
    "lmarena_rating": 1443.21
   },
   "gemma-4-31b-requesty": {
-   "aa_first_answer_seconds": 27.98,
+   "aa_first_answer_seconds": 28.15,
    "epoch_eci": 145.89
   },
   "glm-4-5-air-vercel": {
@@ -232,14 +232,14 @@
   },
   "glm-5-3-flash-axforge": {
    "aa_index": 26.0,
-   "aa_first_answer_seconds": 86.71,
+   "aa_first_answer_seconds": 81.57,
    "epoch_eci": 153.45,
    "epoch_code_position": 68.38,
    "lmarena_rating": 1469.37
   },
   "glm-5-3-flash-nvidia": {
    "aa_index": 26.0,
-   "aa_first_answer_seconds": 86.71,
+   "aa_first_answer_seconds": 81.57,
    "epoch_eci": 153.45,
    "epoch_code_position": 68.38,
    "lmarena_rating": 1469.37
@@ -367,34 +367,34 @@
   },
   "inkling-2-mini-axforge": {
    "aa_index": 19.0,
-   "aa_first_answer_seconds": 52.45,
+   "aa_first_answer_seconds": 56.52,
    "epoch_eci": 151.02,
    "lmarena_rating": 1346.6
   },
   "inkling-2-mini-nvidia": {
    "aa_index": 19.0,
-   "aa_first_answer_seconds": 52.45,
+   "aa_first_answer_seconds": 56.52,
    "epoch_eci": 151.02,
    "lmarena_rating": 1346.6
   },
   "inkling-2-mini-vercel": {
    "aa_index": 19.0,
-   "aa_first_answer_seconds": 52.45,
+   "aa_first_answer_seconds": 56.52,
    "epoch_eci": 151.02,
    "lmarena_rating": 1346.6
   },
   "inkling-2-small-nvidia": {
    "aa_index": 28.0,
-   "aa_first_answer_seconds": 32.99,
+   "aa_first_answer_seconds": 31.12,
    "lmarena_rating": 1401.65
   },
   "inkling-2-small-vercel": {
    "aa_index": 28.0,
-   "aa_first_answer_seconds": 32.99,
+   "aa_first_answer_seconds": 31.12,
    "lmarena_rating": 1401.65
   },
   "kimi-k2-7-code-vercel": {
-   "aa_first_answer_seconds": 21.54,
+   "aa_first_answer_seconds": 21.18,
    "epoch_eci": 151.0,
    "epoch_code_position": 74.12
   },
@@ -405,7 +405,7 @@
    "aa_image_elo": 1177.0
   },
   "lfm-3-1-7b-free": {
-   "aa_first_answer_seconds": 7.68
+   "aa_first_answer_seconds": 8.63
   },
   "ling-3-0-flash-vercel": {
    "aa_first_answer_seconds": 3.77
@@ -415,27 +415,27 @@
    "lmarena_rating": 1186.62
   },
   "llama-3-3-70b-cloudflare": {
-   "aa_first_answer_seconds": 1.66,
+   "aa_first_answer_seconds": 1.67,
    "epoch_eci": 126.6,
    "lmarena_rating": 1274.34
   },
   "llama-3-3-70b-vercel": {
-   "aa_first_answer_seconds": 1.66,
+   "aa_first_answer_seconds": 1.67,
    "epoch_eci": 126.6,
    "lmarena_rating": 1274.34
   },
   "llama-4-maverick-vercel": {
-   "aa_first_answer_seconds": 1.07,
+   "aa_first_answer_seconds": 1.08,
    "epoch_eci": 132.26,
    "lmarena_rating": 1287.33
   },
   "llama-4-scout-17b-16e-instruct-cloudflare": {
-   "aa_first_answer_seconds": 1.12,
+   "aa_first_answer_seconds": 1.1,
    "epoch_eci": 128.24,
    "lmarena_rating": 1279.14
   },
   "llama-4-scout-vercel": {
-   "aa_first_answer_seconds": 1.12,
+   "aa_first_answer_seconds": 1.1,
    "epoch_eci": 128.24,
    "lmarena_rating": 1279.14
   },
@@ -454,11 +454,11 @@
    "aa_image_elo": 1206.0
   },
   "mimo-v2-6-flash-axforge": {
-   "aa_first_answer_seconds": 35.64,
+   "aa_first_answer_seconds": 35.55,
    "lmarena_rating": 1450.99
   },
   "mimo-v2-6-flash-vercel": {
-   "aa_first_answer_seconds": 35.64,
+   "aa_first_answer_seconds": 35.55,
    "lmarena_rating": 1450.99
   },
   "minimax-m2-5-vercel": {
@@ -467,17 +467,17 @@
    "lmarena_rating": 1359.26
   },
   "minimax-m3-1-flash-nvidia": {
-   "aa_first_answer_seconds": 48.73
+   "aa_first_answer_seconds": 46.54
   },
   "minimax-m3-1-flash-vercel": {
-   "aa_first_answer_seconds": 48.73
+   "aa_first_answer_seconds": 46.54
   },
   "mistral-large-3-vercel": {
    "aa_first_answer_seconds": 2.73,
    "lmarena_rating": 1428.66
   },
   "mistral-medium-3-5-vercel": {
-   "aa_first_answer_seconds": 24.68,
+   "aa_first_answer_seconds": 25.76,
    "epoch_eci": 139.69,
    "lmarena_rating": 1420.71
   },
@@ -491,64 +491,64 @@
    "epoch_eci": 156.34
   },
   "muse-spark-open-vercel": {
-   "aa_first_answer_seconds": 9.69,
+   "aa_first_answer_seconds": 9.96,
    "epoch_eci": 155.22
   },
   "nemotron-3-5-lightning-axforge": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-bazaarlink": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-free": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-kilo": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-nvidia": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-requesty": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-lightning-vercel": {
-   "aa_first_answer_seconds": 9.99
+   "aa_first_answer_seconds": 11.47
   },
   "nemotron-super-vl-free": {
    "aa_index": 13.0,
-   "aa_first_answer_seconds": 7.76
+   "aa_first_answer_seconds": 7.36
   },
   "nemotron-super-vl-kilo": {
    "aa_index": 13.0,
-   "aa_first_answer_seconds": 7.76
+   "aa_first_answer_seconds": 7.36
   },
   "nemotron-super-vl-nvidia": {
    "aa_index": 13.0,
-   "aa_first_answer_seconds": 7.76
+   "aa_first_answer_seconds": 7.36
   },
   "nemotron-super-vl-vercel": {
    "aa_index": 13.0,
-   "aa_first_answer_seconds": 7.76
+   "aa_first_answer_seconds": 7.36
   },
   "nemotron-ultra-free": {
-   "aa_first_answer_seconds": 9.52,
+   "aa_first_answer_seconds": 8.68,
    "epoch_eci": 146.83
   },
   "nemotron-ultra-kilo": {
-   "aa_first_answer_seconds": 9.52,
+   "aa_first_answer_seconds": 8.68,
    "epoch_eci": 146.83
   },
   "nemotron-ultra-nvidia": {
-   "aa_first_answer_seconds": 9.52,
+   "aa_first_answer_seconds": 8.68,
    "epoch_eci": 146.83
   },
   "nemotron-ultra-requesty": {
-   "aa_first_answer_seconds": 9.52,
+   "aa_first_answer_seconds": 8.68,
    "epoch_eci": 146.83
   },
   "nemotron-ultra-vercel": {
-   "aa_first_answer_seconds": 9.52,
+   "aa_first_answer_seconds": 8.68,
    "epoch_eci": 146.83
   },
   "nova-lite-vercel": {
@@ -583,11 +583,11 @@
    "epoch_code_position": 89.74
   },
   "omniroute-cfp-llama-3-3-70b": {
-   "aa_first_answer_seconds": 1.66,
+   "aa_first_answer_seconds": 1.67,
    "epoch_eci": 126.6
   },
   "omniroute-cfp-llama-4-scout": {
-   "aa_first_answer_seconds": 1.12,
+   "aa_first_answer_seconds": 1.1,
    "epoch_eci": 128.24
   },
   "phi-4-axforge": {
@@ -652,10 +652,10 @@
    "epoch_eci": 150.74
   },
   "qwen3-8-flash-next-axforge": {
-   "aa_first_answer_seconds": 63.47
+   "aa_first_answer_seconds": 60.92
   },
   "qwen3-coder-next-vercel": {
-   "aa_first_answer_seconds": 1.48
+   "aa_first_answer_seconds": 1.56
   },
   "qwen3-next-80b-a3b-instruct-vercel": {
    "aa_first_answer_seconds": 0.89,
@@ -703,14 +703,14 @@
   },
   "solar-mini-4-5-kilo": {
    "aa_index": 23.0,
-   "aa_first_answer_seconds": 20.64
+   "aa_first_answer_seconds": 21.26
   },
   "step-3-7-flash-vercel": {
    "aa_first_answer_seconds": 15.98
   },
   "step-5-preview-nvidia": {
    "aa_index": 36.0,
-   "aa_first_answer_seconds": 25.48,
+   "aa_first_answer_seconds": 23.83,
    "lmarena_rating": 1442.56
   }
  },
@@ -868,16 +868,16 @@
    "claude-fable-5-1-low": {"name": "Claude Fable 5.1 (Low, Default Fallback)", "creator": "Anthropic", "aa_first_answer_seconds": 3.12, "aa_tokens_per_second": 82.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-01"},
    "claude-fable-5-1-medium": {"name": "Claude Fable 5.1 (Medium, Default Fallback)", "creator": "Anthropic", "aa_first_answer_seconds": 3.8, "aa_tokens_per_second": 81.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-01"},
    "claude-fable-5-1-xhigh": {"name": "Claude Fable 5.1 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_first_answer_seconds": 38.78, "aa_tokens_per_second": 86.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-01"},
-   "claude-fable-5-2": {"name": "Claude Fable 5.2 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 62.0, "aa_first_answer_seconds": 238.51, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
-   "claude-fable-5-2-high": {"name": "Claude Fable 5.2 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 58.0, "aa_first_answer_seconds": 22.41, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
-   "claude-fable-5-2-low": {"name": "Claude Fable 5.2 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 51.0, "aa_first_answer_seconds": 10.48, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
-   "claude-fable-5-2-medium": {"name": "Claude Fable 5.2 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 54.0, "aa_first_answer_seconds": 11.8, "aa_tokens_per_second": 108.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
-   "claude-fable-5-2-xhigh": {"name": "Claude Fable 5.2 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 59.0, "aa_first_answer_seconds": 67.8, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
-   "claude-haiku-5-5": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "max", "aa_index": 34.0, "aa_first_answer_seconds": 170.88, "aa_tokens_per_second": 259.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
-   "claude-haiku-5-5-high": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "high", "aa_index": 26.0, "aa_first_answer_seconds": 18.06, "aa_tokens_per_second": 231.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
-   "claude-haiku-5-5-low": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "low", "aa_index": 17.0, "aa_first_answer_seconds": 4.62, "aa_tokens_per_second": 228.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
-   "claude-haiku-5-5-medium": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "medium", "aa_index": 22.0, "aa_first_answer_seconds": 9.45, "aa_tokens_per_second": 229.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
-   "claude-haiku-5-5-xhigh": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "xhigh", "aa_index": 31.0, "aa_first_answer_seconds": 43.65, "aa_tokens_per_second": 241.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
+   "claude-fable-5-2": {"name": "Claude Fable 5.2 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 62.0, "aa_first_answer_seconds": 230.0, "aa_tokens_per_second": 109.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
+   "claude-fable-5-2-high": {"name": "Claude Fable 5.2 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 58.0, "aa_first_answer_seconds": 21.43, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
+   "claude-fable-5-2-low": {"name": "Claude Fable 5.2 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 51.0, "aa_first_answer_seconds": 9.51, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
+   "claude-fable-5-2-medium": {"name": "Claude Fable 5.2 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 54.0, "aa_first_answer_seconds": 11.26, "aa_tokens_per_second": 108.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
+   "claude-fable-5-2-xhigh": {"name": "Claude Fable 5.2 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 59.0, "aa_first_answer_seconds": 63.29, "aa_tokens_per_second": 110.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-09"},
+   "claude-haiku-5-5": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "max", "aa_index": 34.0, "aa_first_answer_seconds": 166.99, "aa_tokens_per_second": 260.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
+   "claude-haiku-5-5-high": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "high", "aa_index": 26.0, "aa_first_answer_seconds": 17.56, "aa_tokens_per_second": 230.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
+   "claude-haiku-5-5-low": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "low", "aa_index": 17.0, "aa_first_answer_seconds": 4.42, "aa_tokens_per_second": 228.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
+   "claude-haiku-5-5-medium": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "medium", "aa_index": 22.0, "aa_first_answer_seconds": 9.14, "aa_tokens_per_second": 230.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
+   "claude-haiku-5-5-xhigh": {"name": "Claude Haiku 5.5", "creator": "Anthropic", "level": "xhigh", "aa_index": 31.0, "aa_first_answer_seconds": 42.7, "aa_tokens_per_second": 242.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-10-07"},
    "claude-instant": {"name": "Claude Instant", "creator": "Anthropic", "release": "2023-03-14"},
    "claude-opus-4-5": {"name": "Claude Opus 4.5", "creator": "Anthropic", "level": "non-reasoning", "aa_first_answer_seconds": 2.07, "aa_tokens_per_second": 62.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2025-11-24"},
    "claude-opus-4-5-thinking": {"name": "Claude Opus 4.5", "creator": "Anthropic", "level": "reasoning", "aa_first_answer_seconds": 14.61, "aa_tokens_per_second": 62.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2025-11-24"},
@@ -887,11 +887,16 @@
    "claude-opus-4-7-non-reasoning": {"name": "Claude Opus 4.7 (Non-reasoning, High)", "creator": "Anthropic", "aa_first_answer_seconds": 1.27, "aa_tokens_per_second": 78.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-04-16"},
    "claude-opus-4-8": {"name": "Claude Opus 4.8", "creator": "Anthropic", "level": "max", "aa_first_answer_seconds": 27.8, "aa_tokens_per_second": 87.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-05-28"},
    "claude-opus-5": {"name": "Claude Opus 5", "creator": "Anthropic", "level": "max", "aa_first_answer_seconds": 20.72, "aa_tokens_per_second": 82.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-07-24"},
-   "claude-opus-5-5": {"name": "Claude Opus 5.5 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 55.0, "aa_first_answer_seconds": 350.21, "aa_tokens_per_second": 119.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
-   "claude-opus-5-5-high": {"name": "Claude Opus 5.5 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 48.0, "aa_first_answer_seconds": 23.97, "aa_tokens_per_second": 109.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
-   "claude-opus-5-5-low": {"name": "Claude Opus 5.5 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 32.0, "aa_first_answer_seconds": 5.16, "aa_tokens_per_second": 109.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
-   "claude-opus-5-5-medium": {"name": "Claude Opus 5.5 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 45.0, "aa_first_answer_seconds": 13.18, "aa_tokens_per_second": 111.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
-   "claude-opus-5-5-xhigh": {"name": "Claude Opus 5.5 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 54.0, "aa_first_answer_seconds": 68.77, "aa_tokens_per_second": 113.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-5": {"name": "Claude Opus 5.5 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 55.0, "aa_first_answer_seconds": 332.98, "aa_tokens_per_second": 119.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-5-high": {"name": "Claude Opus 5.5 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 48.0, "aa_first_answer_seconds": 22.59, "aa_tokens_per_second": 110.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-5-low": {"name": "Claude Opus 5.5 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 32.0, "aa_first_answer_seconds": 4.9, "aa_tokens_per_second": 109.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-5-medium": {"name": "Claude Opus 5.5 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 45.0, "aa_first_answer_seconds": 12.75, "aa_tokens_per_second": 111.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-5-xhigh": {"name": "Claude Opus 5.5 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 54.0, "aa_first_answer_seconds": 65.88, "aa_tokens_per_second": 113.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-22"},
+   "claude-opus-5-6": {"name": "Claude Opus 5.6 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 65.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-12-21"},
+   "claude-opus-5-6-high": {"name": "Claude Opus 5.6 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 61.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-12-21"},
+   "claude-opus-5-6-low": {"name": "Claude Opus 5.6 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 59.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-12-21"},
+   "claude-opus-5-6-medium": {"name": "Claude Opus 5.6 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 59.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-12-21"},
+   "claude-opus-5-6-xhigh": {"name": "Claude Opus 5.6 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 62.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-12-21"},
    "claude-opus-5-high": {"name": "Claude Opus 5", "creator": "Anthropic", "level": "high", "aa_first_answer_seconds": 8.4, "aa_tokens_per_second": 82.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-07-24"},
    "claude-opus-5-low": {"name": "Claude Opus 5", "creator": "Anthropic", "level": "low", "aa_first_answer_seconds": 1.99, "aa_tokens_per_second": 80.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-07-24"},
    "claude-opus-5-medium": {"name": "Claude Opus 5", "creator": "Anthropic", "level": "medium", "aa_first_answer_seconds": 3.49, "aa_tokens_per_second": 79.0, "aa_price_input": 5.0, "aa_price_output": 25.0, "release": "2026-07-24"},
@@ -900,11 +905,16 @@
    "claude-sonnet-4-6-adaptive": {"name": "Claude Sonnet 4.6", "creator": "Anthropic", "level": "max", "aa_first_answer_seconds": 85.57, "aa_tokens_per_second": 60.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-02-17"},
    "claude-sonnet-4-6-non-reasoning-low-effort": {"name": "Claude Sonnet 4.6 (Non-reasoning, Low)", "creator": "Anthropic", "aa_first_answer_seconds": 1.07, "aa_tokens_per_second": 55.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-02-17"},
    "claude-sonnet-5": {"name": "Claude Sonnet 5", "creator": "Anthropic", "level": "max", "aa_first_answer_seconds": 98.73, "aa_tokens_per_second": 107.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-06-30"},
-   "claude-sonnet-5-5": {"name": "Claude Sonnet 5.5 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 52.0, "aa_first_answer_seconds": 249.88, "aa_tokens_per_second": 153.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
-   "claude-sonnet-5-5-high": {"name": "Claude Sonnet 5.5 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 38.0, "aa_first_answer_seconds": 10.37, "aa_tokens_per_second": 142.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
-   "claude-sonnet-5-5-low": {"name": "Claude Sonnet 5.5 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 23.0, "aa_first_answer_seconds": 2.6, "aa_tokens_per_second": 133.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
-   "claude-sonnet-5-5-medium": {"name": "Claude Sonnet 5.5 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 28.0, "aa_first_answer_seconds": 4.59, "aa_tokens_per_second": 143.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
-   "claude-sonnet-5-5-xhigh": {"name": "Claude Sonnet 5.5 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 46.0, "aa_first_answer_seconds": 26.91, "aa_tokens_per_second": 142.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-5": {"name": "Claude Sonnet 5.5 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 52.0, "aa_first_answer_seconds": 236.8, "aa_tokens_per_second": 153.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-5-high": {"name": "Claude Sonnet 5.5 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 38.0, "aa_first_answer_seconds": 10.19, "aa_tokens_per_second": 141.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-5-low": {"name": "Claude Sonnet 5.5 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 23.0, "aa_first_answer_seconds": 2.79, "aa_tokens_per_second": 133.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-5-medium": {"name": "Claude Sonnet 5.5 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 28.0, "aa_first_answer_seconds": 4.77, "aa_tokens_per_second": 141.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-5-xhigh": {"name": "Claude Sonnet 5.5 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 46.0, "aa_first_answer_seconds": 26.01, "aa_tokens_per_second": 140.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-28"},
+   "claude-sonnet-5-6": {"name": "Claude Sonnet 5.6 (Max, Default Fallback)", "creator": "Anthropic", "aa_index": 59.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-12-21"},
+   "claude-sonnet-5-6-high": {"name": "Claude Sonnet 5.6 (High, Default Fallback)", "creator": "Anthropic", "aa_index": 54.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-12-21"},
+   "claude-sonnet-5-6-low": {"name": "Claude Sonnet 5.6 (Low, Default Fallback)", "creator": "Anthropic", "aa_index": 46.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-12-21"},
+   "claude-sonnet-5-6-medium": {"name": "Claude Sonnet 5.6 (Medium, Default Fallback)", "creator": "Anthropic", "aa_index": 49.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-12-21"},
+   "claude-sonnet-5-6-xhigh": {"name": "Claude Sonnet 5.6 (Xhigh, Default Fallback)", "creator": "Anthropic", "aa_index": 57.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-12-21"},
    "claude-sonnet-5-high": {"name": "Claude Sonnet 5", "creator": "Anthropic", "level": "high", "aa_first_answer_seconds": 9.32, "aa_tokens_per_second": 108.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-06-30"},
    "claude-sonnet-5-low": {"name": "Claude Sonnet 5", "creator": "Anthropic", "level": "low", "aa_first_answer_seconds": 1.23, "aa_tokens_per_second": 100.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-06-30"},
    "claude-sonnet-5-medium": {"name": "Claude Sonnet 5", "creator": "Anthropic", "level": "medium", "aa_first_answer_seconds": 1.97, "aa_tokens_per_second": 105.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-06-30"},
@@ -939,9 +949,9 @@
    "gemini-2-5-pro-03-25": {"name": "Gemini 2.5 Pro Preview (Mar' 25)", "creator": "Google", "release": "2025-03-25"},
    "gemini-2-5-pro-05-06": {"name": "Gemini 2.5 Pro Preview (May' 25)", "creator": "Google", "aa_price_input": 1.25, "aa_price_output": 10.0, "release": "2025-05-06"},
    "gemini-3-1-flash-lite-preview": {"name": "Gemini 3.1 Flash-Lite", "creator": "Google", "aa_first_answer_seconds": 3.03, "aa_tokens_per_second": 323.0, "aa_price_input": 0.25, "aa_price_output": 1.5, "release": "2026-03-03"},
-   "gemini-3-1-pro-preview": {"name": "Gemini 3.1 Pro Preview", "creator": "Google", "aa_first_answer_seconds": 13.85, "aa_tokens_per_second": 122.0, "aa_price_input": 2.0, "aa_price_output": 12.0, "release": "2026-02-19"},
+   "gemini-3-1-pro-preview": {"name": "Gemini 3.1 Pro Preview", "creator": "Google", "aa_first_answer_seconds": 13.89, "aa_tokens_per_second": 123.0, "aa_price_input": 2.0, "aa_price_output": 12.0, "release": "2026-02-19"},
    "gemini-3-5-flash": {"name": "Gemini 3.5 Flash", "creator": "Google", "level": "high", "aa_first_answer_seconds": 12.71, "aa_tokens_per_second": 168.0, "aa_price_input": 1.5, "aa_price_output": 9.0, "release": "2026-05-19"},
-   "gemini-3-5-flash-lite": {"name": "Gemini 3.5 Flash-Lite", "creator": "Google", "aa_first_answer_seconds": 4.35, "aa_tokens_per_second": 326.0, "aa_price_input": 0.3, "aa_price_output": 2.5, "release": "2026-07-21"},
+   "gemini-3-5-flash-lite": {"name": "Gemini 3.5 Flash-Lite", "creator": "Google", "aa_first_answer_seconds": 4.49, "aa_tokens_per_second": 333.0, "aa_price_input": 0.3, "aa_price_output": 2.5, "release": "2026-07-21"},
    "gemini-3-5-flash-medium": {"name": "Gemini 3.5 Flash", "creator": "Google", "level": "medium", "aa_first_answer_seconds": 10.43, "aa_tokens_per_second": 147.0, "aa_price_input": 1.5, "aa_price_output": 9.0, "release": "2026-05-19"},
    "gemini-3-5-flash-minimal": {"name": "Gemini 3.5 Flash", "creator": "Google", "level": "minimal", "aa_first_answer_seconds": 3.1, "aa_tokens_per_second": 143.0, "aa_price_input": 1.5, "aa_price_output": 9.0, "release": "2026-05-19"},
    "gemini-3-6-flash": {"name": "Gemini 3.6 Flash", "creator": "Google", "level": "high", "aa_first_answer_seconds": 11.45, "aa_tokens_per_second": 156.0, "aa_price_input": 0.75, "aa_price_output": 3.75, "release": "2026-07-21"},
@@ -956,24 +966,24 @@
    "gemini-3-flash-reasoning": {"name": "Gemini 3 Flash Preview", "creator": "Google", "level": "reasoning", "aa_first_answer_seconds": 5.1, "aa_tokens_per_second": 205.0, "aa_price_input": 0.5, "aa_price_output": 3.0, "release": "2025-12-17"},
    "gemini-3-pro": {"name": "Gemini 3 Pro Preview", "creator": "Google", "level": "high", "aa_price_input": 2.0, "aa_price_output": 12.0, "release": "2025-11-18"},
    "gemini-3-pro-low": {"name": "Gemini 3 Pro Preview", "creator": "Google", "level": "low", "aa_price_input": 2.0, "aa_price_output": 12.0, "release": "2025-11-18"},
-   "gemini-4-argon": {"name": "Gemini 4 Argon", "creator": "Google", "level": "high", "aa_first_answer_seconds": 65.35, "aa_tokens_per_second": 93.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-30"},
-   "gemini-4-argon-medium": {"name": "Gemini 4 Argon", "creator": "Google", "level": "medium", "aa_first_answer_seconds": 25.3, "aa_tokens_per_second": 90.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-30"},
-   "gemini-4-carbon": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "high", "aa_index": 55.0, "aa_first_answer_seconds": 63.08, "aa_tokens_per_second": 94.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
-   "gemini-4-carbon-low": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "low", "aa_index": 50.0, "aa_first_answer_seconds": 6.84, "aa_tokens_per_second": 78.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
-   "gemini-4-carbon-medium": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "medium", "aa_index": 53.0, "aa_first_answer_seconds": 27.51, "aa_tokens_per_second": 93.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
-   "gemini-4-hydrogen": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "xhigh", "aa_index": 50.0, "aa_first_answer_seconds": 36.43, "aa_tokens_per_second": 212.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
-   "gemini-4-hydrogen-high": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "high", "aa_index": 47.0, "aa_first_answer_seconds": 13.81, "aa_tokens_per_second": 197.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
-   "gemini-4-hydrogen-low": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "low", "aa_index": 22.0, "aa_first_answer_seconds": 5.63, "aa_tokens_per_second": 185.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
-   "gemini-4-hydrogen-medium": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "medium", "aa_index": 36.0, "aa_first_answer_seconds": 9.57, "aa_tokens_per_second": 199.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
-   "gemini-4-neon": {"name": "Gemini 4 Neon", "creator": "Google", "level": "xhigh", "aa_index": 59.0, "aa_first_answer_seconds": 54.7, "aa_tokens_per_second": 131.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
-   "gemini-4-neon-high": {"name": "Gemini 4 Neon", "creator": "Google", "level": "high", "aa_index": 57.0, "aa_first_answer_seconds": 27.28, "aa_tokens_per_second": 127.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
-   "gemini-4-neon-low": {"name": "Gemini 4 Neon", "creator": "Google", "level": "low", "aa_index": 39.0, "aa_first_answer_seconds": 14.58, "aa_tokens_per_second": 123.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
-   "gemini-4-neon-medium": {"name": "Gemini 4 Neon", "creator": "Google", "level": "medium", "aa_index": 51.0, "aa_first_answer_seconds": 19.49, "aa_tokens_per_second": 128.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
-   "gemini-helium": {"name": "Gemini Helium", "creator": "Google", "level": "xhigh", "aa_index": 55.0, "aa_first_answer_seconds": 26.23, "aa_tokens_per_second": 243.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
-   "gemini-helium-high": {"name": "Gemini Helium", "creator": "Google", "level": "high", "aa_index": 50.0, "aa_first_answer_seconds": 14.15, "aa_tokens_per_second": 248.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
-   "gemini-helium-low": {"name": "Gemini Helium", "creator": "Google", "level": "low", "aa_index": 25.0, "aa_first_answer_seconds": 3.02, "aa_tokens_per_second": 218.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
-   "gemini-helium-medium": {"name": "Gemini Helium", "creator": "Google", "level": "medium", "aa_index": 40.0, "aa_first_answer_seconds": 6.54, "aa_tokens_per_second": 242.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
-   "gemini-helium-minimal": {"name": "Gemini Helium", "creator": "Google", "level": "minimal", "aa_index": 21.0, "aa_first_answer_seconds": 2.63, "aa_tokens_per_second": 225.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
+   "gemini-4-argon": {"name": "Gemini 4 Argon", "creator": "Google", "level": "high", "aa_first_answer_seconds": 64.59, "aa_tokens_per_second": 93.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-30"},
+   "gemini-4-argon-medium": {"name": "Gemini 4 Argon", "creator": "Google", "level": "medium", "aa_first_answer_seconds": 26.02, "aa_tokens_per_second": 89.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-09-30"},
+   "gemini-4-carbon": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "high", "aa_index": 55.0, "aa_first_answer_seconds": 62.88, "aa_tokens_per_second": 91.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
+   "gemini-4-carbon-low": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "low", "aa_index": 50.0, "aa_first_answer_seconds": 6.8, "aa_tokens_per_second": 79.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
+   "gemini-4-carbon-medium": {"name": "Gemini 4 Carbon", "creator": "Google", "level": "medium", "aa_index": 53.0, "aa_first_answer_seconds": 26.1, "aa_tokens_per_second": 90.0, "aa_price_input": 4.0, "aa_price_output": 20.0, "release": "2026-10-28"},
+   "gemini-4-hydrogen": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "xhigh", "aa_index": 50.0, "aa_first_answer_seconds": 36.19, "aa_tokens_per_second": 212.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
+   "gemini-4-hydrogen-high": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "high", "aa_index": 47.0, "aa_first_answer_seconds": 13.04, "aa_tokens_per_second": 197.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
+   "gemini-4-hydrogen-low": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "low", "aa_index": 22.0, "aa_first_answer_seconds": 6.08, "aa_tokens_per_second": 187.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
+   "gemini-4-hydrogen-medium": {"name": "Gemini 4 Hydrogen", "creator": "Google", "level": "medium", "aa_index": 36.0, "aa_first_answer_seconds": 9.65, "aa_tokens_per_second": 200.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-11-12"},
+   "gemini-4-neon": {"name": "Gemini 4 Neon", "creator": "Google", "level": "xhigh", "aa_index": 59.0, "aa_first_answer_seconds": 53.86, "aa_tokens_per_second": 130.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
+   "gemini-4-neon-high": {"name": "Gemini 4 Neon", "creator": "Google", "level": "high", "aa_index": 57.0, "aa_first_answer_seconds": 26.34, "aa_tokens_per_second": 127.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
+   "gemini-4-neon-low": {"name": "Gemini 4 Neon", "creator": "Google", "level": "low", "aa_index": 39.0, "aa_first_answer_seconds": 14.27, "aa_tokens_per_second": 123.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
+   "gemini-4-neon-medium": {"name": "Gemini 4 Neon", "creator": "Google", "level": "medium", "aa_index": 51.0, "aa_first_answer_seconds": 19.67, "aa_tokens_per_second": 128.0, "aa_price_input": 3.0, "aa_price_output": 15.0, "release": "2026-11-18"},
+   "gemini-helium": {"name": "Gemini Helium", "creator": "Google", "level": "xhigh", "aa_index": 55.0, "aa_first_answer_seconds": 25.18, "aa_tokens_per_second": 241.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
+   "gemini-helium-high": {"name": "Gemini Helium", "creator": "Google", "level": "high", "aa_index": 50.0, "aa_first_answer_seconds": 13.82, "aa_tokens_per_second": 247.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
+   "gemini-helium-low": {"name": "Gemini Helium", "creator": "Google", "level": "low", "aa_index": 25.0, "aa_first_answer_seconds": 3.06, "aa_tokens_per_second": 218.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
+   "gemini-helium-medium": {"name": "Gemini Helium", "creator": "Google", "level": "medium", "aa_index": 40.0, "aa_first_answer_seconds": 6.79, "aa_tokens_per_second": 242.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
+   "gemini-helium-minimal": {"name": "Gemini Helium", "creator": "Google", "level": "minimal", "aa_index": 21.0, "aa_first_answer_seconds": 2.64, "aa_tokens_per_second": 222.0, "aa_price_input": 1.5, "aa_price_output": 7.5, "release": "2026-12-18"},
    "gemma-3-12b": {"name": "Gemma 3 12B Instruct", "creator": "Google", "aa_first_answer_seconds": 1.81, "aa_tokens_per_second": 79.0, "aa_price_input": 0.0, "aa_price_output": 0.0, "release": "2025-03-12"},
    "gemma-3-1b": {"name": "Gemma 3 1B Instruct", "creator": "Google", "aa_price_input": 0.0, "aa_price_output": 0.0, "release": "2025-03-13"},
    "gemma-3-270m": {"name": "Gemma 3 270M", "creator": "Google", "release": "2025-08-14"},
@@ -984,10 +994,10 @@
    "gemma-3n-e4b-preview-0520": {"name": "Gemma 3n E4B Instruct Preview (May '25)", "creator": "Google", "release": "2025-05-20"},
    "gemma-4-12b": {"name": "Gemma 4 12B", "creator": "Google", "level": "reasoning", "release": "2026-06-03"},
    "gemma-4-12b-non-reasoning": {"name": "Gemma 4 12B", "creator": "Google", "level": "non-reasoning", "release": "2026-06-03"},
-   "gemma-4-26b-a4b": {"name": "Gemma 4 26B A4B", "creator": "Google", "level": "reasoning", "aa_first_answer_seconds": 23.87, "aa_tokens_per_second": 120.0, "aa_price_input": 0.08, "aa_price_output": 0.3, "release": "2026-04-02"},
-   "gemma-4-26b-a4b-non-reasoning": {"name": "Gemma 4 26B A4B", "creator": "Google", "level": "non-reasoning", "aa_first_answer_seconds": 1.35, "aa_tokens_per_second": 100.0, "aa_price_input": 0.12, "aa_price_output": 0.37, "release": "2026-04-02"},
-   "gemma-4-31b": {"name": "Gemma 4 31B", "creator": "Google", "level": "reasoning", "aa_first_answer_seconds": 27.98, "aa_tokens_per_second": 35.0, "aa_price_input": 0.0, "aa_price_output": 0.0, "release": "2026-04-02"},
-   "gemma-4-31b-non-reasoning": {"name": "Gemma 4 31B", "creator": "Google", "level": "non-reasoning", "aa_first_answer_seconds": 3.5, "aa_tokens_per_second": 83.0, "aa_price_input": 0.15, "aa_price_output": 0.4, "release": "2026-04-02"},
+   "gemma-4-26b-a4b": {"name": "Gemma 4 26B A4B", "creator": "Google", "level": "reasoning", "aa_first_answer_seconds": 24.21, "aa_tokens_per_second": 119.0, "aa_price_input": 0.08, "aa_price_output": 0.3, "release": "2026-04-02"},
+   "gemma-4-26b-a4b-non-reasoning": {"name": "Gemma 4 26B A4B", "creator": "Google", "level": "non-reasoning", "aa_first_answer_seconds": 1.35, "aa_tokens_per_second": 99.0, "aa_price_input": 0.12, "aa_price_output": 0.37, "release": "2026-04-02"},
+   "gemma-4-31b": {"name": "Gemma 4 31B", "creator": "Google", "level": "reasoning", "aa_first_answer_seconds": 28.15, "aa_tokens_per_second": 35.0, "aa_price_input": 0.0, "aa_price_output": 0.0, "release": "2026-04-02"},
+   "gemma-4-31b-non-reasoning": {"name": "Gemma 4 31B", "creator": "Google", "level": "non-reasoning", "aa_first_answer_seconds": 3.32, "aa_tokens_per_second": 84.0, "aa_price_input": 0.15, "aa_price_output": 0.4, "release": "2026-04-02"},
    "gemma-4-e2b": {"name": "Gemma 4 E2B", "creator": "Google", "level": "reasoning", "release": "2026-04-02"},
    "gemma-4-e2b-non-reasoning": {"name": "Gemma 4 E2B", "creator": "Google", "level": "non-reasoning", "release": "2026-04-02"},
    "gemma-4-e4b": {"name": "Gemma 4 E4B", "creator": "Google", "level": "reasoning", "release": "2026-04-03"},
@@ -1017,7 +1027,7 @@
    "gpt-5-2-codex": {"name": "GPT-5.2 Codex", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 39.78, "aa_tokens_per_second": 91.0, "aa_price_input": 1.75, "aa_price_output": 14.0, "release": "2025-12-11"},
    "gpt-5-2-medium": {"name": "GPT-5.2", "creator": "OpenAI", "level": "medium", "aa_first_answer_seconds": 4.52, "aa_tokens_per_second": 72.0, "aa_price_input": 1.75, "aa_price_output": 14.0, "release": "2025-12-11"},
    "gpt-5-2-non-reasoning": {"name": "GPT-5.2", "creator": "OpenAI", "level": "non-reasoning", "aa_first_answer_seconds": 1.13, "aa_tokens_per_second": 66.0, "aa_price_input": 1.75, "aa_price_output": 14.0, "release": "2025-12-11"},
-   "gpt-5-3-codex": {"name": "GPT-5.3 Codex", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 35.91, "aa_tokens_per_second": 97.0, "aa_price_input": 1.75, "aa_price_output": 14.0, "release": "2026-02-05"},
+   "gpt-5-3-codex": {"name": "GPT-5.3 Codex", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 36.23, "aa_tokens_per_second": 96.0, "aa_price_input": 1.75, "aa_price_output": 14.0, "release": "2026-02-05"},
    "gpt-5-4": {"name": "GPT-5.4", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 78.99, "aa_tokens_per_second": 83.0, "aa_price_input": 2.5, "aa_price_output": 15.0, "release": "2026-03-05"},
    "gpt-5-4-low": {"name": "GPT-5.4", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 2.46, "aa_tokens_per_second": 76.0, "aa_price_input": 2.5, "aa_price_output": 15.0, "release": "2026-03-05"},
    "gpt-5-4-mini": {"name": "GPT-5.4 mini", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 93.96, "aa_tokens_per_second": 192.0, "aa_price_input": 0.75, "aa_price_output": 4.5, "release": "2026-03-17"},
@@ -1031,7 +1041,7 @@
    "gpt-5-5": {"name": "GPT-5.5", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 22.15, "aa_tokens_per_second": 90.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-04-23"},
    "gpt-5-5-high": {"name": "GPT-5.5", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 12.19, "aa_tokens_per_second": 84.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-04-23"},
    "gpt-5-5-instant-05-26": {"name": "GPT-5.5 Instant (May 2026)", "creator": "OpenAI", "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-05-05"},
-   "gpt-5-5-instant-06-26": {"name": "GPT-5.5 Instant (June 2026)", "creator": "OpenAI", "aa_first_answer_seconds": 1.33, "aa_tokens_per_second": 145.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-06-25"},
+   "gpt-5-5-instant-06-26": {"name": "GPT-5.5 Instant (June 2026)", "creator": "OpenAI", "aa_first_answer_seconds": 1.33, "aa_tokens_per_second": 144.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-06-25"},
    "gpt-5-5-low": {"name": "GPT-5.5", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 1.8, "aa_tokens_per_second": 72.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-04-23"},
    "gpt-5-5-medium": {"name": "GPT-5.5", "creator": "OpenAI", "level": "medium", "aa_first_answer_seconds": 3.18, "aa_tokens_per_second": 81.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-04-23"},
    "gpt-5-5-non-reasoning": {"name": "GPT-5.5", "creator": "OpenAI", "level": "non-reasoning", "aa_first_answer_seconds": 1.4, "aa_tokens_per_second": 74.0, "aa_price_input": 5.0, "aa_price_output": 30.0, "release": "2026-04-23"},
@@ -1070,39 +1080,40 @@
    "gpt-6-1-sol-low": {"name": "GPT-6.1 Sol", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 2.55, "aa_tokens_per_second": 44.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-29"},
    "gpt-6-1-sol-medium": {"name": "GPT-6.1 Sol", "creator": "OpenAI", "level": "medium", "aa_first_answer_seconds": 4.21, "aa_tokens_per_second": 46.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-29"},
    "gpt-6-1-sol-xhigh": {"name": "GPT-6.1 Sol", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 57.95, "aa_tokens_per_second": 46.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-29"},
-   "gpt-6-1-terra": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "max", "aa_index": 47.0, "aa_first_answer_seconds": 208.0, "aa_tokens_per_second": 61.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
-   "gpt-6-1-terra-high": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "high", "aa_index": 38.0, "aa_first_answer_seconds": 12.1, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
-   "gpt-6-1-terra-low": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "low", "aa_index": 25.0, "aa_first_answer_seconds": 2.77, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
-   "gpt-6-1-terra-medium": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "medium", "aa_index": 34.0, "aa_first_answer_seconds": 5.49, "aa_tokens_per_second": 56.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
-   "gpt-6-1-terra-non-reasoning": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "non-reasoning", "aa_index": 28.0, "aa_first_answer_seconds": 2.11, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
-   "gpt-6-1-terra-xhigh": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "xhigh", "aa_index": 41.0, "aa_first_answer_seconds": 37.26, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "max", "aa_index": 47.0, "aa_first_answer_seconds": 201.05, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra-high": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "high", "aa_index": 38.0, "aa_first_answer_seconds": 11.72, "aa_tokens_per_second": 58.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra-low": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "low", "aa_index": 25.0, "aa_first_answer_seconds": 2.79, "aa_tokens_per_second": 59.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra-medium": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "medium", "aa_index": 34.0, "aa_first_answer_seconds": 5.43, "aa_tokens_per_second": 55.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra-non-reasoning": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "non-reasoning", "aa_index": 28.0, "aa_first_answer_seconds": 2.44, "aa_tokens_per_second": 57.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
+   "gpt-6-1-terra-xhigh": {"name": "GPT-6.1 Terra", "creator": "OpenAI", "level": "xhigh", "aa_index": 41.0, "aa_first_answer_seconds": 36.76, "aa_tokens_per_second": 57.0, "aa_price_input": 1.0, "aa_price_output": 5.0, "release": "2026-10-26"},
    "gpt-6-2-astra": {"name": "GPT-6.2 Astra", "creator": "OpenAI", "level": "max", "aa_first_answer_seconds": 113.34, "aa_tokens_per_second": 58.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-17"},
    "gpt-6-2-astra-high": {"name": "GPT-6.2 Astra", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 7.7, "aa_tokens_per_second": 57.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-17"},
    "gpt-6-2-astra-low": {"name": "GPT-6.2 Astra", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 2.89, "aa_tokens_per_second": 52.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-17"},
    "gpt-6-2-astra-medium": {"name": "GPT-6.2 Astra", "creator": "OpenAI", "level": "medium", "aa_first_answer_seconds": 2.42, "aa_tokens_per_second": 53.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-17"},
    "gpt-6-2-astra-xhigh": {"name": "GPT-6.2 Astra", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 23.27, "aa_tokens_per_second": 52.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-11-17"},
-   "gpt-6-2-sol": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "max", "aa_index": 54.0, "aa_first_answer_seconds": 96.65, "aa_tokens_per_second": 68.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
-   "gpt-6-2-sol-high": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "high", "aa_index": 51.0, "aa_first_answer_seconds": 11.82, "aa_tokens_per_second": 69.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
-   "gpt-6-2-sol-low": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "low", "aa_index": 36.0, "aa_first_answer_seconds": 1.73, "aa_tokens_per_second": 65.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
-   "gpt-6-2-sol-medium": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "medium", "aa_index": 48.0, "aa_first_answer_seconds": 3.01, "aa_tokens_per_second": 69.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
-   "gpt-6-2-sol-xhigh": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "xhigh", "aa_index": 52.0, "aa_first_answer_seconds": 39.52, "aa_tokens_per_second": 70.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
-   "gpt-6-3-astra": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "max", "aa_index": 61.0, "aa_first_answer_seconds": 157.96, "aa_tokens_per_second": 55.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
-   "gpt-6-3-astra-high": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "high", "aa_index": 58.0, "aa_first_answer_seconds": 13.15, "aa_tokens_per_second": 57.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
-   "gpt-6-3-astra-low": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "low", "aa_index": 39.0, "aa_first_answer_seconds": 2.11, "aa_tokens_per_second": 55.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
-   "gpt-6-3-astra-medium": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "medium", "aa_index": 54.0, "aa_first_answer_seconds": 3.14, "aa_tokens_per_second": 57.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
-   "gpt-6-3-astra-persistent": {"name": "GPT-6.3 Astra (Persistent)", "creator": "OpenAI", "aa_first_answer_seconds": 207.45, "aa_tokens_per_second": 57.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
-   "gpt-6-3-astra-xhigh": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "xhigh", "aa_index": 59.0, "aa_first_answer_seconds": 42.94, "aa_tokens_per_second": 54.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-2-sol": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "max", "aa_index": 54.0, "aa_first_answer_seconds": 93.34, "aa_tokens_per_second": 66.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
+   "gpt-6-2-sol-high": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "high", "aa_index": 51.0, "aa_first_answer_seconds": 11.45, "aa_tokens_per_second": 68.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
+   "gpt-6-2-sol-low": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "low", "aa_index": 36.0, "aa_first_answer_seconds": 1.7, "aa_tokens_per_second": 64.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
+   "gpt-6-2-sol-medium": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "medium", "aa_index": 48.0, "aa_first_answer_seconds": 2.93, "aa_tokens_per_second": 68.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
+   "gpt-6-2-sol-xhigh": {"name": "GPT-6.2 Sol", "creator": "OpenAI", "level": "xhigh", "aa_index": 52.0, "aa_first_answer_seconds": 38.73, "aa_tokens_per_second": 68.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-11-17"},
+   "gpt-6-3-astra": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "max", "aa_index": 61.0, "aa_first_answer_seconds": 150.19, "aa_tokens_per_second": 54.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-3-astra-default-system-prompt": {"name": "GPT-6.3 Astra (Max, Default System Prompt)", "creator": "OpenAI", "release": "2026-12-11"},
+   "gpt-6-3-astra-high": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "high", "aa_index": 58.0, "aa_first_answer_seconds": 12.43, "aa_tokens_per_second": 56.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-3-astra-low": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "low", "aa_index": 39.0, "aa_first_answer_seconds": 2.08, "aa_tokens_per_second": 54.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-3-astra-medium": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "medium", "aa_index": 54.0, "aa_first_answer_seconds": 3.1, "aa_tokens_per_second": 56.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-3-astra-persistent": {"name": "GPT-6.3 Astra (Persistent)", "creator": "OpenAI", "aa_first_answer_seconds": 200.51, "aa_tokens_per_second": 55.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
+   "gpt-6-3-astra-xhigh": {"name": "GPT-6.3 Astra", "creator": "OpenAI", "level": "xhigh", "aa_index": 59.0, "aa_first_answer_seconds": 40.03, "aa_tokens_per_second": 53.0, "aa_price_input": 8.0, "aa_price_output": 40.0, "release": "2026-12-11"},
    "gpt-6-astra": {"name": "GPT-6 Astra", "creator": "OpenAI", "level": "max", "aa_first_answer_seconds": 107.62, "aa_tokens_per_second": 63.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-03"},
    "gpt-6-astra-high": {"name": "GPT-6 Astra", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 21.1, "aa_tokens_per_second": 63.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-03"},
    "gpt-6-astra-low": {"name": "GPT-6 Astra", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 2.38, "aa_tokens_per_second": 60.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-03"},
    "gpt-6-astra-medium": {"name": "GPT-6 Astra", "creator": "OpenAI", "level": "medium", "aa_first_answer_seconds": 3.5, "aa_tokens_per_second": 66.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-03"},
    "gpt-6-astra-xhigh": {"name": "GPT-6 Astra", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 47.71, "aa_tokens_per_second": 61.0, "aa_price_input": 10.0, "aa_price_output": 50.0, "release": "2026-09-03"},
-   "gpt-6-luna": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "max", "aa_index": 24.0, "aa_first_answer_seconds": 61.28, "aa_tokens_per_second": 143.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
-   "gpt-6-luna-high": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "high", "aa_index": 19.0, "aa_first_answer_seconds": 9.37, "aa_tokens_per_second": 131.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
-   "gpt-6-luna-low": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "low", "aa_index": 9.0, "aa_first_answer_seconds": 1.94, "aa_tokens_per_second": 121.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
-   "gpt-6-luna-medium": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "medium", "aa_index": 16.0, "aa_first_answer_seconds": 4.75, "aa_tokens_per_second": 130.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
-   "gpt-6-luna-non-reasoning": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "non-reasoning", "aa_index": 9.0, "aa_first_answer_seconds": 1.62, "aa_tokens_per_second": 114.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
-   "gpt-6-luna-xhigh": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "xhigh", "aa_index": 21.0, "aa_first_answer_seconds": 15.42, "aa_tokens_per_second": 131.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "max", "aa_index": 24.0, "aa_first_answer_seconds": 57.72, "aa_tokens_per_second": 141.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna-high": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "high", "aa_index": 19.0, "aa_first_answer_seconds": 8.84, "aa_tokens_per_second": 131.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna-low": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "low", "aa_index": 9.0, "aa_first_answer_seconds": 1.96, "aa_tokens_per_second": 120.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna-medium": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "medium", "aa_index": 16.0, "aa_first_answer_seconds": 4.55, "aa_tokens_per_second": 129.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna-non-reasoning": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "non-reasoning", "aa_index": 9.0, "aa_first_answer_seconds": 1.52, "aa_tokens_per_second": 115.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
+   "gpt-6-luna-xhigh": {"name": "GPT-6 Luna", "creator": "OpenAI", "level": "xhigh", "aa_index": 21.0, "aa_first_answer_seconds": 14.62, "aa_tokens_per_second": 129.0, "aa_price_input": 0.1, "aa_price_output": 0.5, "release": "2026-09-22"},
    "gpt-6-sol": {"name": "GPT-6 Sol", "creator": "OpenAI", "level": "max", "aa_first_answer_seconds": 27.61, "aa_tokens_per_second": 129.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
    "gpt-6-sol-daybreak-blue": {"name": "GPT-6 Sol (Daybreak Blue, max)", "creator": "OpenAI", "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
    "gpt-6-sol-high": {"name": "GPT-6 Sol", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 4.26, "aa_tokens_per_second": 120.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
@@ -1110,10 +1121,10 @@
    "gpt-6-sol-medium": {"name": "GPT-6 Sol", "creator": "OpenAI", "level": "medium", "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
    "gpt-6-sol-non-reasoning": {"name": "GPT-6 Sol", "creator": "OpenAI", "level": "non-reasoning", "aa_first_answer_seconds": 1.27, "aa_tokens_per_second": 112.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
    "gpt-6-sol-xhigh": {"name": "GPT-6 Sol", "creator": "OpenAI", "level": "xhigh", "aa_first_answer_seconds": 13.07, "aa_tokens_per_second": 119.0, "aa_price_input": 2.0, "aa_price_output": 10.0, "release": "2026-09-22"},
-   "gpt-oss-120b": {"name": "gpt-oss-120b", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 8.26, "aa_tokens_per_second": 244.0, "aa_price_input": 0.15, "aa_price_output": 0.6, "release": "2025-08-05"},
-   "gpt-oss-120b-low": {"name": "gpt-oss-120b", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 1.51, "aa_tokens_per_second": 200.0, "aa_price_input": 0.13, "aa_price_output": 0.59, "release": "2025-08-05"},
-   "gpt-oss-20b": {"name": "gpt-oss-20b", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 19.07, "aa_tokens_per_second": 199.0, "aa_price_input": 0.05, "aa_price_output": 0.22, "release": "2025-08-05"},
-   "gpt-oss-20b-low": {"name": "gpt-oss-20b", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 1.42, "aa_tokens_per_second": 179.0, "aa_price_input": 0.07, "aa_price_output": 0.3, "release": "2025-08-05"},
+   "gpt-oss-120b": {"name": "gpt-oss-120b", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 8.18, "aa_tokens_per_second": 244.0, "aa_price_input": 0.15, "aa_price_output": 0.6, "release": "2025-08-05"},
+   "gpt-oss-120b-low": {"name": "gpt-oss-120b", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 1.52, "aa_tokens_per_second": 201.0, "aa_price_input": 0.13, "aa_price_output": 0.59, "release": "2025-08-05"},
+   "gpt-oss-20b": {"name": "gpt-oss-20b", "creator": "OpenAI", "level": "high", "aa_first_answer_seconds": 18.51, "aa_tokens_per_second": 200.0, "aa_price_input": 0.05, "aa_price_output": 0.22, "release": "2025-08-05"},
+   "gpt-oss-20b-low": {"name": "gpt-oss-20b", "creator": "OpenAI", "level": "low", "aa_first_answer_seconds": 1.43, "aa_tokens_per_second": 179.0, "aa_price_input": 0.07, "aa_price_output": 0.3, "release": "2025-08-05"},
    "o1": {"name": "o1", "creator": "OpenAI", "aa_price_input": 15.0, "aa_price_output": 60.0, "release": "2024-12-05"},
    "o1-mini": {"name": "o1-mini", "creator": "OpenAI", "release": "2024-09-12"},
    "o1-preview": {"name": "o1-preview", "creator": "OpenAI", "aa_price_input": 16.5, "aa_price_output": 66.0, "release": "2024-09-12"},
