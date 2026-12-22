@@ -1875,13 +1875,13 @@
     },
     "Auto-Flash": {
      "best": 19.7,
-     "median": 11.17,
-     "members": 59
+     "median": 10.8,
+     "members": 60
     },
     "Auto-Flash-Lite": {
      "best": 3.36,
      "median": 0.0,
-     "members": 124
+     "members": 123
     },
     "Auto-Flash-Lite-private": {
      "best": 3.36,
@@ -1910,7 +1910,7 @@
     },
     "Auto-Pro": {
      "best": 50.0,
-     "median": 26.84,
+     "median": 27.44,
      "members": 35
     },
     "Auto-Pro-private": {
@@ -1937,7 +1937,7 @@
    "models": 629,
    "providers": 22,
    "routers": 19,
-   "scores": 193,
+   "scores": 194,
    "unfigured": 1
   }
  }

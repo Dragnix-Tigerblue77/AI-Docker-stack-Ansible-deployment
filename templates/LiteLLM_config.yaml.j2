@@ -11204,6 +11204,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - mistral-large-3-vercel
         - qwen3-next-80b-a3b-instruct-vercel
+        - muse-glimmer-1-5-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -11225,7 +11226,6 @@ router_settings:
         - gemini-3-flash-preview
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - minimax-m2-5-vercel
         - inkling-2-mini-vercel
 {% endif %}
 {% if has.AxForge %}
@@ -11309,6 +11309,9 @@ router_settings:
 {% endif %}
 {% if has.NVIDIA %}
         - gemma-3-4b-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - minimax-m2-5-vercel
 {% endif %}
         - qwen3-8-27b-ovh
 {% if has.Vercel_AI_Gateway %}
@@ -11613,9 +11616,6 @@ router_settings:
         - lfm-3-1-7b-kilo
         - intellect-4-kilo
         - beam-contributor-kilo
-{% if has.Vercel_AI_Gateway %}
-        - muse-glimmer-1-5-vercel
-{% endif %}
 {% if has.Gemini %}
         - gemini-4-helium
 {% endif %}

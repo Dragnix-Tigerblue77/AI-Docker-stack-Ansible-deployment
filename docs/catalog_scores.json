@@ -463,6 +463,7 @@
   },
   "minimax-m2-5-vercel": {
    "aa_first_answer_seconds": 19.24,
+   "epoch_eci": 145.67,
    "lmarena_rating": 1359.26
   },
   "minimax-m3-1-flash-nvidia": {
@@ -485,6 +486,9 @@
   },
   "muse-ember-vercel": {
    "epoch_eci": 158.07
+  },
+  "muse-glimmer-1-5-vercel": {
+   "epoch_eci": 156.34
   },
   "muse-spark-open-vercel": {
    "aa_first_answer_seconds": 9.69,
