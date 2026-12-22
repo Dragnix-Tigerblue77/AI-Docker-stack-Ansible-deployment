@@ -7754,6 +7754,15 @@ model_list:
       model: vercel_ai_gateway/meta/muse-glimmer-1.5
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Not routed to: proposed by the drift run on 2026-12-22, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-22).
+  # - model_name: gpt-live-1-2-vercel
+  #   model_info:
+  #     mode: realtime
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/openai/gpt-live-1.2
+  #     litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-21, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/speech, where LiteLLM sends it (read 2026-12-21).
   # - model_name: voxtral-mini-tts-3-1-vercel
   #   model_info:
