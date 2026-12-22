@@ -578,13 +578,13 @@ Les modèles de jeu de rôle routés d'Aion Labs, puis ceux de MegaNova, et eux 
 
 ### `Auto-Paid`
 
-La dernière version de chaque gamme d'Anthropic et elles seules, du meilleur indice de capacités d'Epoch AI au moins bon ; les versions plus anciennes sont commentées dans le gabarit, avec celle qui les remplace. Chaque demande est payée sur le même crédit : une fois dépensé, chacun répond par un refus, et la cascade n'a plus de membre. Chaque entrée demande la mise en cache automatique du début de la demande, qui coûte 1,25 fois le prix d'entrée à l'écriture et 0,1 fois ou moins à chaque lecture dans les cinq minutes, et attend dix minutes : Artificial Analysis mesure jusqu'à 334 s avant le premier mot (Claude Opus 5.5 au niveau le plus haut). Les prix sont ceux de la page des tarifs d'Anthropic, lue le 2026-11-25.
+La dernière version de chaque gamme d'Anthropic et elles seules, du meilleur indice au moins bon ; les versions plus anciennes sont commentées dans le gabarit, avec celle qui les remplace. Chaque demande est payée sur le même crédit : une fois dépensé, chacun répond par un refus, et la cascade n'a plus de membre. Chaque entrée demande la mise en cache automatique du début de la demande, qui coûte 1,25 fois le prix d'entrée à l'écriture et 0,1 fois ou moins à chaque lecture dans les cinq minutes, et attend dix minutes : Artificial Analysis mesure jusqu'à 334 s avant le premier mot (Claude Opus 5.5 au niveau le plus haut). Les prix sont ceux de la page des tarifs d'Anthropic, lue le 2026-12-22.
 
 | Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 (tête) | `claude-fable-5-2-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (8 $ / 40 $ le million) | défaut du fournisseur (high, réflexion toujours active) | 58,0 | 21,43 s | indice AA 58,0, 21,43 s avant le premier mot |
-| 2 | `claude-opus-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (4 $ / 20 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 45,0 | 12,75 s | indice AA 45,0, 12,75 s avant le premier mot |
-| 3 | `claude-sonnet-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (2 $ / 10 $ le million) | défaut du fournisseur (high, réflexion active par défaut) | 38,0 | 10,19 s | indice AA 38,0, 10,19 s avant le premier mot |
+| 2 | `claude-opus-5-6-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (4 $ / 20 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 59,0 | — | indice AA 59,0 |
+| 3 | `claude-sonnet-5-6-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (2 $ / 10 $ le million) | défaut du fournisseur (medium, réflexion toujours active) | 49,0 | — | indice AA 49,0 |
 | 4 | `claude-haiku-5-5-anthropic` | ![Anthropic][badge-Anthropic] | au jeton, sur le crédit du compte (0,10 $ / 0,50 $ le million jusqu'à 100 000 jetons de demande, cinq fois plus au-delà) | défaut du fournisseur (medium, réflexion active par défaut) | 22,0 | 9,14 s | indice AA 22,0, 9,14 s avant le premier mot |
 
 ### `Auto-Rerank`

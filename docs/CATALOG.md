@@ -65,10 +65,10 @@ Les totaux sont calculés comme si la pile tournait 24 h sur 24 : une limite par
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Requêtes gratuites par jour"
-    x-axis "du 29/11/2026 au 21/12/2026, un point par jour" 1 --> 23
+    x-axis "du 29/11/2026 au 22/12/2026, un point par jour" 1 --> 24
     y-axis "requêtes par jour" 0 --> 900000
-    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 755360, 765660, 765660, 765660, 765660, 765660, 765660, 765660, 765660, 765660]
-    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 692700, 703000, 703000, 703000, 703000, 703000, 703000, 703000, 703000, 703000]
+    line [208775, 238575, 238575, 238575, 241455, 241455, 241455, 242475, 242475, 242475, 242475, 242475, 242475, 755360, 765660, 765660, 765660, 765660, 765660, 765660, 765660, 765660, 765660, 765660]
+    line [143975, 143975, 143975, 143975, 146855, 146855, 146855, 184875, 184875, 184875, 184875, 184875, 184875, 692700, 703000, 703000, 703000, 703000, 703000, 703000, 703000, 703000, 703000, 703000]
 ```
 
 La courbe bleue est le maximum, l'orange sa part garantie.
@@ -77,10 +77,10 @@ La courbe bleue est le maximum, l'orange sa part garantie.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Jetons gratuits par jour, en millions"
-    x-axis "du 29/11/2026 au 21/12/2026, un point par jour" 1 --> 23
+    x-axis "du 29/11/2026 au 22/12/2026, un point par jour" 1 --> 24
     y-axis "millions de jetons par jour" 500 --> 5000
-    line [2293.27, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.52, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72]
-    line [936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.41, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61]
+    line [2293.27, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2294.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.47, 2366.52, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72, 4461.72]
+    line [936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 936.55, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.36, 1010.41, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61, 3105.61]
 ```
 
 La courbe bleue est le maximum, l'orange sa part garantie.
@@ -175,9 +175,9 @@ Ces groupes s'ajoutent au groupe du type : une entrée qui en porte un est aussi
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Lignes des deux tableaux des groupes"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "groupes" 10 --> 35
-    line [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 25, 25, 25, 25, 25, 29, 29, 29, 29, 31, 31, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32]
+    line [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 25, 25, 25, 25, 25, 29, 29, 29, 29, 31, 31, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32]
 ```
 
 </details>
@@ -217,9 +217,9 @@ Un routeur est un nom que le client écrit et derrière lequel LiteLLM essaie le
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Routeurs"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "routeurs" 2 --> 22
-    line [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 9, 11, 11, 12, 12, 12, 12, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 19, 19, 19, 19, 19, 19]
+    line [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 9, 11, 11, 12, 12, 12, 12, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 19, 19, 19, 19, 19, 19, 19]
 ```
 
 </details>
@@ -287,19 +287,19 @@ Cette entrée n'a pas de cascade : le routeur qu'elle choisit a la sienne.
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Pro"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "membres" 0 --> 40
-    line [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 25, 25, 27, 36, 36, 36, 36, 37, 37, 37, 36, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 34, 34, 36, 37, 37, 37, 35]
+    line [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 25, 25, 27, 36, 36, 36, 36, 37, 37, 37, 36, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 34, 34, 36, 37, 37, 37, 35, 35]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Pro"
-    x-axis "du 02/12/2026 au 21/12/2026, un point par jour" 1 --> 20
+    x-axis "du 02/12/2026 au 22/12/2026, un point par jour" 1 --> 21
     y-axis "indice d'intelligence" 20 --> 60
-    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 50]
-    line [26.1, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 27, 27, 27.5, 27.89, 27.89, 27.89, 27.44]
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 50, 50]
+    line [26.1, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 26.5, 27, 27, 27.5, 27.89, 27.89, 27.89, 27.44, 27.44]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -384,19 +384,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "membres" 0 --> 160
-    line [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 41, 42, 55, 146, 138, 138, 138, 111, 111, 109, 108, 104, 104, 104, 104, 104, 102, 102, 102, 99, 100, 100, 100, 99, 99, 72, 73, 73, 73, 60]
+    line [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 41, 42, 55, 146, 138, 138, 138, 111, 111, 109, 108, 104, 104, 104, 104, 104, 102, 102, 102, 99, 100, 100, 100, 99, 99, 72, 73, 73, 73, 60, 60]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash"
-    x-axis "du 02/12/2026 au 21/12/2026, un point par jour" 1 --> 20
+    x-axis "du 02/12/2026 au 22/12/2026, un point par jour" 1 --> 21
     y-axis "indice d'intelligence" 0 --> 60
-    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 20.08, 20.08, 20.08, 20.08, 19.7]
-    line [13.6, 13.39, 13.39, 14, 14, 13.18, 13.79, 13.79, 13.79, 14, 14, 13.98, 13.98, 13.6, 13.6, 8.83, 8.83, 8.83, 8.83, 10.8]
+    line [51, 51, 51, 51, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 54, 20.08, 20.08, 20.08, 20.08, 19.7, 19.7]
+    line [13.6, 13.39, 13.39, 14, 14, 13.18, 13.79, 13.79, 13.79, 14, 14, 13.98, 13.98, 13.6, 13.6, 8.83, 8.83, 8.83, 8.83, 10.8, 10.8]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -542,19 +542,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Flash-Lite"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "membres" 0 --> 140
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111, 109, 109, 109, 123]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 9, 26, 34, 38, 72, 70, 70, 70, 74, 74, 74, 73, 73, 77, 77, 86, 88, 92, 94, 92, 90, 106, 102, 106, 105, 102, 111, 109, 109, 109, 123, 123]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-Lite"
-    x-axis "du 02/12/2026 au 21/12/2026, un point par jour" 1 --> 20
+    x-axis "du 02/12/2026 au 22/12/2026, un point par jour" 1 --> 21
     y-axis "indice d'intelligence" 0 --> 35
-    line [26.9, 27, 27, 27, 27, 27, 31, 31, 31, 31, 31, 31, 31, 31, 31, 2.43, 2.43, 2.43, 2.43, 3.36]
-    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0]
+    line [26.9, 27, 27, 27, 27, 27, 31, 31, 31, 31, 31, 31, 31, 31, 31, 2.43, 2.43, 2.43, 2.43, 3.36, 3.36]
+    line [6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -601,19 +601,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "membres" 5 --> 30
-    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 23, 24, 27, 27, 27, 27, 27, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 26, 26, 26, 25, 25, 25, 25, 25, 25, 25]
+    line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 23, 24, 27, 27, 27, 27, 27, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 26, 26, 26, 25, 25, 25, 25, 25, 25, 25, 25]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code"
-    x-axis "du 02/12/2026 au 21/12/2026, un point par jour" 1 --> 20
+    x-axis "du 02/12/2026 au 22/12/2026, un point par jour" 1 --> 21
     y-axis "position de code (%)" 0 --> 70
-    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08, 13.08, 13.08, 13.08]
-    line [42.42, 42.87, 42.87, 46.63, 46.63, 54.42, 47.08, 47.08, 47.08, 52.69, 52.92, 54.61, 54.61, 62.45, 62.45, 62.45, 62.45, 62.45, 62.45, 50.2]
+    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08, 13.08, 13.08, 13.08, 13.08]
+    line [42.42, 42.87, 42.87, 46.63, 46.63, 54.42, 47.08, 47.08, 47.08, 52.69, 52.92, 54.61, 54.61, 62.45, 62.45, 62.45, 62.45, 62.45, 62.45, 50.2, 50.2]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -652,19 +652,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Code-Agent"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "membres" 4 --> 22
-    line [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 17, 20, 20, 20, 20, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 17, 17, 17, 17, 17, 17, 17]
+    line [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 16, 17, 20, 20, 20, 20, 20, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 17, 17, 17, 17, 17, 17, 17, 17]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code-Agent"
-    x-axis "du 06/12/2026 au 21/12/2026, un point par jour" 1 --> 16
+    x-axis "du 06/12/2026 au 22/12/2026, un point par jour" 1 --> 17
     y-axis "position de code (%)" 0 --> 70
-    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08, 13.08, 13.08, 13.08]
-    line [46.16, 47.17, 47.08, 47.08, 47.08, 47.17, 47.17, 47.17, 47.17, 56.42, 57.18, 57.18, 57.18, 57.18, 57.18, 47.89]
+    line [10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 10.53, 12.79, 12.79, 13.08, 13.08, 13.08, 13.08, 13.08, 13.08]
+    line [46.16, 47.17, 47.08, 47.08, 47.08, 47.17, 47.17, 47.17, 47.17, 56.42, 57.18, 57.18, 57.18, 57.18, 57.18, 47.89, 47.89]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -689,19 +689,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-STT"
-    x-axis "du 22/11/2026 au 21/12/2026, un point par jour" 1 --> 30
+    x-axis "du 22/11/2026 au 22/12/2026, un point par jour" 1 --> 31
     y-axis "membres" 2 --> 7
-    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+    line [4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-STT"
-    x-axis "du 05/12/2026 au 21/12/2026, un point par jour" 1 --> 17
+    x-axis "du 05/12/2026 au 22/12/2026, un point par jour" 1 --> 18
     y-axis "taux d'erreur de mots (%)" 0 --> 3
-    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.18, 2.18, 2.18, 2.18, 2.18, 2.18, 2.14, 2.14, 2.14, 2.14, 2.14]
-    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.39, 2.39, 2.39, 2.39, 2.39, 2.39, 2.34, 2.34, 2.34, 2.34, 2.34]
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.18, 2.18, 2.18, 2.18, 2.18, 2.18, 2.14, 2.14, 2.14, 2.14, 2.14, 2.14]
+    line [0.03, 0.03, 0.03, 0.03, 0.03, 2.6, 2.39, 2.39, 2.39, 2.39, 2.39, 2.39, 2.34, 2.34, 2.34, 2.34, 2.34, 2.34]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -725,19 +725,19 @@ La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-TTS"
-    x-axis "du 22/11/2026 au 21/12/2026, un point par jour" 1 --> 30
+    x-axis "du 22/11/2026 au 22/12/2026, un point par jour" 1 --> 31
     y-axis "membres" 1 --> 5
-    line [2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+    line [2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-TTS"
-    x-axis "du 05/12/2026 au 21/12/2026, un point par jour" 1 --> 17
+    x-axis "du 05/12/2026 au 22/12/2026, un point par jour" 1 --> 18
     y-axis "note Elo" 1274 --> 1290
-    line [1286, 1286, 1286, 1284, 1284, 1286, 1286, 1286, 1286, 1286, 1286, 1286, 1287, 1286, 1286, 1286, 1287]
-    line [1276.5, 1276.5, 1276.5, 1276, 1276.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1278, 1278, 1278, 1278, 1278.5]
+    line [1286, 1286, 1286, 1284, 1284, 1286, 1286, 1286, 1286, 1286, 1286, 1286, 1287, 1286, 1286, 1286, 1287, 1287]
+    line [1276.5, 1276.5, 1276.5, 1276, 1276.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1277.5, 1278, 1278, 1278, 1278, 1278.5, 1278.5]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -793,9 +793,9 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Decision"
-    x-axis "du 23/11/2026 au 21/12/2026, un point par jour" 1 --> 29
+    x-axis "du 23/11/2026 au 22/12/2026, un point par jour" 1 --> 30
     y-axis "membres" 0 --> 40
-    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 33, 32, 32, 36, 35, 35, 35, 36]
+    line [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 14, 29, 31, 31, 31, 32, 32, 33, 32, 32, 36, 35, 35, 35, 36, 36]
 ```
 
 </details>
@@ -815,9 +815,9 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Extraction"
-    x-axis "du 23/11/2026 au 21/12/2026, un point par jour" 1 --> 29
+    x-axis "du 23/11/2026 au 22/12/2026, un point par jour" 1 --> 30
     y-axis "membres" 1 --> 3
-    line [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+    line [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
 ```
 
 </details>
@@ -847,9 +847,9 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Fiction"
-    x-axis "du 24/11/2026 au 21/12/2026, un point par jour" 1 --> 28
+    x-axis "du 24/11/2026 au 22/12/2026, un point par jour" 1 --> 29
     y-axis "membres" 2 --> 12
-    line [6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11]
+    line [6, 6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11]
 ```
 
 </details>
@@ -861,8 +861,8 @@ xychart-beta
 | Entrée | Fournisseur | Niveau | Indice | Délai | Remarque |
 | --- | --- | --- | --- | --- | --- |
 | `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 58,0 | 21,43 s | tête, appelée par l'alias |
-| `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 45,0 | 12,75 s | — |
-| `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : high | 38,0 | 10,19 s | — |
+| `claude-opus-5-6-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 59,0 | — | — |
+| `claude-sonnet-5-6-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 49,0 | — | — |
 | `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | défaut : medium | 22,0 | 9,14 s | — |
 
 <details>
@@ -872,19 +872,19 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Paid"
-    x-axis "du 26/11/2026 au 21/12/2026, un point par jour" 1 --> 26
+    x-axis "du 26/11/2026 au 22/12/2026, un point par jour" 1 --> 27
     y-axis "membres" 3 --> 5
-    line [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+    line [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Paid"
-    x-axis "du 02/12/2026 au 21/12/2026, un point par jour" 1 --> 20
+    x-axis "du 02/12/2026 au 22/12/2026, un point par jour" 1 --> 21
     y-axis "indice d'intelligence" 35 --> 65
-    line [61.9, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 58]
-    line [44.9, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 41.5]
+    line [61.9, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 58, 59]
+    line [44.9, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 41.5, 53.5]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -914,9 +914,9 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Rerank"
-    x-axis "du 30/11/2026 au 21/12/2026, un point par jour" 1 --> 22
+    x-axis "du 30/11/2026 au 22/12/2026, un point par jour" 1 --> 23
     y-axis "membres" 2 --> 11
-    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
 ```
 
 </details>
@@ -1078,19 +1078,19 @@ xychart-beta
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Image"
-    x-axis "du 03/12/2026 au 21/12/2026, un point par jour" 1 --> 19
+    x-axis "du 03/12/2026 au 22/12/2026, un point par jour" 1 --> 20
     y-axis "membres" 136 --> 145
-    line [137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 138, 138, 138, 144, 144, 144, 144, 144]
+    line [137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 137, 138, 138, 138, 144, 144, 144, 144, 144, 144]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image"
-    x-axis "du 03/12/2026 au 21/12/2026, un point par jour" 1 --> 19
+    x-axis "du 03/12/2026 au 22/12/2026, un point par jour" 1 --> 20
     y-axis "note Elo" 950 --> 1250
-    line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206]
-    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009, 989.81, 989.81, 989.81, 989.81]
+    line [1215, 1215, 1215, 1215, 1214, 1214, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206, 1206]
+    line [994.21, 994.21, 994.21, 994.21, 994.21, 1018, 985.91, 985.91, 1002, 1020, 1001, 1001, 1001, 1009, 1009, 989.81, 989.81, 989.81, 989.81, 989.81]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1113,19 +1113,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Membres de Auto-Image-Edit"
-    x-axis "du 03/12/2026 au 21/12/2026, un point par jour" 1 --> 19
+    x-axis "du 03/12/2026 au 22/12/2026, un point par jour" 1 --> 20
     y-axis "membres" 2 --> 4
-    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+    line [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Image-Edit"
-    x-axis "du 03/12/2026 au 21/12/2026, un point par jour" 1 --> 19
+    x-axis "du 03/12/2026 au 22/12/2026, un point par jour" 1 --> 20
     y-axis "note Elo" 900 --> 1100
-    line [1076, 1076, 1076, 1076, 1076, 1076, 1075, 1075, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072, 1072, 1072, 1073]
-    line [930, 930, 930, 930, 930, 931, 931, 931, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072, 1072, 1072, 1073]
+    line [1076, 1076, 1076, 1076, 1076, 1076, 1075, 1075, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072, 1072, 1072, 1073, 1073]
+    line [930, 930, 930, 930, 930, 931, 931, 931, 1075, 1075, 1075, 1075, 1074, 1074, 1074, 1072, 1072, 1072, 1073, 1073]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1159,19 +1159,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Pro-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "membres" 8 --> 13
-    line [9, 11, 12, 12, 12, 12]
+    line [9, 11, 12, 12, 12, 12, 12]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Pro-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "indice d'intelligence" 25 --> 60
-    line [54, 54, 54, 54, 54, 50]
-    line [28, 28, 27.94, 27.94, 27.94, 27.69]
+    line [54, 54, 54, 54, 54, 50, 50]
+    line [28, 28, 27.94, 27.94, 27.94, 27.69, 27.69]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1207,19 +1207,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Flash-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "membres" 13 --> 22
-    line [21, 16, 16, 16, 16, 14]
+    line [21, 16, 16, 16, 16, 14, 14]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "indice d'intelligence" 0 --> 60
-    line [54, 20.08, 20.08, 20.08, 20.08, 19]
-    line [21.41, 6.02, 6.02, 6.02, 6.02, 8.67]
+    line [54, 20.08, 20.08, 20.08, 20.08, 19, 19]
+    line [21.41, 6.02, 6.02, 6.02, 6.02, 8.67, 8.67]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1260,19 +1260,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Flash-Lite-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "membres" 15 --> 24
-    line [23, 17, 16, 16, 16, 20]
+    line [23, 17, 16, 16, 16, 20, 20]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Flash-Lite-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "indice d'intelligence" 0 --> 25
-    line [20, 0, 0, 0, 0, 3.36]
-    line [9, 0, 0, 0, 0, 0]
+    line [20, 0, 0, 0, 0, 3.36, 3.36]
+    line [9, 0, 0, 0, 0, 0, 0]
 ```
 
 La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une source mesure.
@@ -1307,19 +1307,19 @@ La courbe bleue est le meilleur membre, l'orange la médiane des membres qu'une 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Membres de Auto-Code-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "membres" 13 --> 15
-    line [14, 14, 14, 14, 14, 14]
+    line [14, 14, 14, 14, 14, 14, 14]
 ```
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000}}}%%
 xychart-beta
     title "Meilleur membre et médiane de Auto-Code-private"
-    x-axis "du 16/12/2026 au 21/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12"]
+    x-axis "du 16/12/2026 au 22/12/2026, un point par jour" ["16/12", "17/12", "18/12", "19/12", "20/12", "21/12", "22/12"]
     y-axis "position de code (%)" 0 --> 70
-    line [12.79, 13.08, 13.08, 13.08, 13.08, 13.08]
-    line [62.45, 62.45, 62.45, 62.45, 62.45, 50.2]
+    line [12.79, 13.08, 13.08, 13.08, 13.08, 13.08, 13.08]
+    line [62.45, 62.45, 62.45, 62.45, 62.45, 50.2, 50.2]
 ```
 
 La courbe bleue est le meilleur membre, le plus petit chiffre étant le meilleur, l'orange la médiane des membres qu'une source mesure.
@@ -1343,9 +1343,9 @@ Une entrée dont le modèle de configuration fixe un `reasoning_effort` et dont 
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées à niveau fixé sans délai mesuré"
-    x-axis "du 24/11/2026 au 21/12/2026, un point par jour" 1 --> 28
+    x-axis "du 24/11/2026 au 22/12/2026, un point par jour" 1 --> 29
     y-axis "entrées" 0 --> 18
-    line [15, 15, 15, 15, 15, 5, 5, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    line [15, 15, 15, 15, 15, 5, 5, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
 ```
 
 </details>
@@ -1390,9 +1390,9 @@ Les limites gratuites de chaque fournisseur, avec la page lue et le jour, sont d
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Fournisseurs"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "fournisseurs" 4 --> 24
-    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22]
+    line [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12, 13, 15, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22]
 ```
 
 </details>
@@ -1979,8 +1979,8 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 | `grok-imagine-image-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_edit` | `Image-Edit`, `Public-Data-Only` | `Auto-Image-Edit` | — | — | — | — | — | — |
 | `flux-kontext-max-edit-vercel` | ![Vercel AI Gateway](https://img.shields.io/badge/Vercel%20AI%20Gateway-000000) | `image_edit` | `Image-Edit`, `Public-Data-Only` | `Auto-Image-Edit` | — | — | — | — | — | — |
 | `claude-fable-5-2-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
-| `claude-opus-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
-| `claude-sonnet-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : high | 1 000 000 | 128 000 | — | — | — |
+| `claude-opus-5-6-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
+| `claude-sonnet-5-6-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
 | `claude-haiku-5-5-anthropic` | ![Anthropic](https://img.shields.io/badge/Anthropic-D97757) | chat | `LLM`, `Private-Data` | `Auto-Paid` | défaut : medium | 1 000 000 | 128 000 | — | — | — |
 | `omniroute-free-auto` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | chat | `LLM`, `Public-Data-Only` | `Auto-Flash` | — | — | — | — | — | — |
 | `omniroute-free-code` | ![OmniRoute](https://img.shields.io/badge/OmniRoute-E54D5E) | chat | `LLM`, `Public-Data-Only` | `Auto-Code` | — | — | — | — | — | — |
@@ -2157,9 +2157,9 @@ Une ligne par entrée de la liste des modèles, dans l'ordre du modèle. La fen�
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées de la liste des modèles"
-    x-axis "du 13/09/2026 au 21/12/2026, un point par jour" 1 --> 100
+    x-axis "du 13/09/2026 au 22/12/2026, un point par jour" 1 --> 101
     y-axis "entrées" 0 --> 700
-    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629, 629, 629, 629, 629]
+    line [58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 52, 45, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 35, 93, 108, 181, 329, 320, 320, 320, 488, 482, 480, 479, 504, 508, 507, 524, 532, 556, 571, 571, 558, 611, 605, 611, 606, 603, 629, 629, 629, 629, 629, 629]
 ```
 
 </details>
@@ -2364,8 +2364,8 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `grok-imagine-image-edit-vercel` | — | — | — | — | — | — | `Grok Imagine Image` | 1328,44 | — | 1073 |
 | `flux-kontext-max-edit-vercel` | — | — | — | — | — | — | `FLUX.1 Kontext [max]` | 1182,11 | — | — |
 | `claude-fable-5-2-anthropic` | `claude-fable-5-2-high` (`high`) | 58 | 21,43 | `Claude Fable 5.2` | 172,11 | 9,58 | — | — | — | — |
-| `claude-opus-5-5-anthropic` | `claude-opus-5-5-medium` (`medium`) | 45 | 12,75 | `Claude Opus 5.5` | 168,29 | 13,85 | — | — | — | — |
-| `claude-sonnet-5-5-anthropic` | `claude-sonnet-5-5-high` (`high`) | 38 | 10,19 | `Claude Sonnet 5.5` | 165,92 | 25,49 | — | — | — | — |
+| `claude-opus-5-6-anthropic` | `claude-opus-5-6-medium` (`medium`) | 59 | — | — | — | — | — | — | — | — |
+| `claude-sonnet-5-6-anthropic` | `claude-sonnet-5-6-medium` (`medium`) | 49 | — | — | — | — | — | — | — | — |
 | `claude-haiku-5-5-anthropic` | `claude-haiku-5-5-medium` (`medium`) | 22 | 9,14 | `Claude Haiku 5.5` | 160,05 | 34,01 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-120b` | `gpt-oss-120b` (`medium`) | — | — | `gpt-oss-120b` | 139,73 | 84,23 | — | — | — | — |
 | `omniroute-cfp-gpt-oss-20b` | `gpt-oss-20b` (`medium`) | — | — | `gpt-oss-20b` | 134,76 | 89,74 | — | — | — | — |
@@ -2386,9 +2386,9 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fd6, #e08a00"}}, "xyChart": {"width": 1000, "xAxis": {"showLabel": false}}}}%%
 xychart-beta
     title "Entrées du tableau des scores"
-    x-axis "du 24/11/2026 au 21/12/2026, un point par jour" 1 --> 28
+    x-axis "du 24/11/2026 au 22/12/2026, un point par jour" 1 --> 29
     y-axis "entrées" 40 --> 220
-    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 191, 191, 198, 198, 198, 194]
+    line [67, 154, 149, 149, 149, 148, 148, 148, 150, 178, 178, 183, 183, 183, 190, 190, 191, 186, 193, 191, 193, 192, 191, 191, 198, 198, 198, 194, 194]
 ```
 
 </details>
