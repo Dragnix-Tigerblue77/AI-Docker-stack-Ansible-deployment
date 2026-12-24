@@ -46,11 +46,17 @@
    "epoch_eci": 145.95,
    "lmarena_rating": 1420.13
   },
+  "deepseek-v4-1-flash-1017-vercel": {
+   "epoch_eci": 158.75
+  },
   "deepseek-v4-1-flash-axforge": {
    "epoch_eci": 156.66
   },
   "deepseek-v4-1-flash-ovh": {
    "epoch_eci": 158.75
+  },
+  "deepseek-v4-1-flash-vercel": {
+   "epoch_eci": 156.66
   },
   "flux-1-schnell-cloudflare": {
    "aa_image_elo": 743.0
@@ -154,6 +160,9 @@
    "epoch_eci": 165.63,
    "epoch_code_position": 13.13,
    "lmarena_rating": 1505.99
+  },
+  "gemini-helium": {
+   "epoch_eci": 166.72
   },
   "gemini-transcribe-1-gemini": {
    "aa_wer_index": 2.14
@@ -555,6 +564,9 @@
   },
   "nova-pro-vercel": {
    "aa_first_answer_seconds": 2.67
+  },
+  "o3-mini-vercel": {
+   "epoch_eci": 140.43
   },
   "omniroute-aihorde-flux-1-schnell-fp8-compact": {
    "aa_image_elo": 743.0

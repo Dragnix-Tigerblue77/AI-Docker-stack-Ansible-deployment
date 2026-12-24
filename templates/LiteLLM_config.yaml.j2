@@ -2723,7 +2723,7 @@ model_list:
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
       max_input_tokens: 1000000
-      max_output_tokens: 65536
+      max_output_tokens: 65000
       supports_vision: false
     litellm_params:
       model: openai/nvidia/nemotron-3.5-lightning:free
@@ -7563,7 +7563,7 @@ model_list:
   - model_name: hy4-flash-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
+      max_input_tokens: 262144
       max_output_tokens: 64000
       supports_vision: true
     litellm_params:
@@ -11334,6 +11334,7 @@ router_settings:
     - Auto-Pro:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+        - gemini-helium
 {% endif %}
 {% if has.NVIDIA %}
         - step-5-preview-nvidia
@@ -11353,6 +11354,7 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - mistral-large-3-vercel
+        - deepseek-v4-1-flash-1017-vercel
         - inkling-2-small-vercel
 {% endif %}
 {% if has.NVIDIA %}
@@ -11367,6 +11369,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - qwen3-next-80b-a3b-instruct-vercel
         - muse-glimmer-1-5-vercel
+        - deepseek-v4-1-flash-vercel
 {% endif %}
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
@@ -11540,6 +11543,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
+        - o3-mini-vercel
         - mistral-medium-3-5-vercel
 {% endif %}
 {% if has.OpenRouter %}
@@ -11767,11 +11771,6 @@ router_settings:
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
-{% endif %}
-{% if has.Gemini %}
-        - gemini-helium
-{% endif %}
-{% if has.OpenRouter %}
         - intellect-4-free
 {% endif %}
         - lfm-3-1-7b-kilo
@@ -11785,11 +11784,8 @@ router_settings:
 {% endif %}
         - particle-1-kilo
 {% if has.Vercel_AI_Gateway %}
-        - deepseek-v4-1-flash-vercel
-        - deepseek-v4-1-flash-1017-vercel
         - deepseek-v4-1-flash-1214-vercel
         - hy4-1-flash-vercel
-        - o3-mini-vercel
         - step-3-7-flash-vercel
 {% endif %}
         - omniroute-free-fast
@@ -12331,6 +12327,7 @@ router_settings:
     - Auto-Pro-private:
 {% if has.Gemini %}
         - gemini-4-hydrogen
+        - gemini-helium
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
@@ -12435,7 +12432,6 @@ router_settings:
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
 {% if has.Gemini %}
-        - gemini-helium
         - gemini-4-helium
 {% endif %}
 {% endfilter %}
