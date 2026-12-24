@@ -780,8 +780,8 @@ def addition(template, routing=None, compose=None, base=None, branch=None, autho
 # A newer version taking the place of an older one: a paid model, whose entry says so, and a free one.
 ANTHROPIC_PAGE = "platform.claude.com/docs/en/about-claude/pricing.md"
 SHARED = ["cache_control:", "  type: ephemeral", "timeout: 600"]
-REPLACING_NOTE = ('  # Paid, from the balance of its provider: it replaces "opus-5-5-anthropic" at prices no higher (%s, read '
-                  "2026-11-30 by the drift run)." % ANTHROPIC_PAGE)
+REPLACING_NOTE = ("  # Paid, from the balance of its provider, in the place of an older version of its line, at prices no higher "
+                  "(%s, read 2026-11-30 by the drift run)." % ANTHROPIC_PAGE)
 NO_HIGHER = "and asks no higher price for input, output or a cache read"
 HIGHER = "at a higher price a person accepted"
 VERIFIED = "  # Verified by tigerblue77 on 2026-11-30: anthropic/opus-5-6."
@@ -839,7 +839,7 @@ def newer_version_scenarios(add, refused):
         refused("replacement: " + label, head, needle, base=base if on is None else on)
 
     no("the older entry left active", with_entries(base, ("sonnet-5-5-anthropic", a_block(REPLACING_NOTE, claude("opus-5-6")))),
-       "does not name exactly")
+       "no entry is commented out for it")
     no("the older entry commented out under its own comment", paid_head(old_note="  # The strongest of its line."), "neither a line")
     no("a line of the older entry changed", paid_head(old_lines=["  # " + line[2:].replace("600", "900") for line in claude("opus-5-5")]),
        "line for line")
@@ -849,8 +849,6 @@ def newer_version_scenarios(add, refused):
        "not the one of a replaced model")
     no("a higher price with nobody asked", paid_head(old_note=replaced_note(price=HIGHER)), "no person's decision")
     no("a paid model under a free note", paid_head(note=FREE_NOTE), "does not say it is paid")
-    no("a note that names another entry than the one commented out",
-       paid_head(note=REPLACING_NOTE.replace("opus-5-5-", "opus-5-4-")), "does not name exactly")
     no("a note of a paid replacement that cites another catalogue", paid_head(note=REPLACING_NOTE.replace("about-claude/", "")),
        "cites another catalogue")
     no("a setting the others hold left out", paid_head(entry=claude("opus-5-6", settings=SHARED[:2])), "lacks a setting")
@@ -3417,8 +3415,8 @@ MUTATIONS = [
     ("a replaced entry names a new one", [("if (entry === undefined || !entry.chat) return", "if (entry === undefined) continue;\n    if (false) return")]),
     ("a new model is called the way the one it replaces is", [("|| entry.credential !== anchored.litellm_credential_name ||", "||")]),
     ("a higher price needs a person's note", [("if (higher && entry.kept === null) return", "if (false) return")]),
-    ("a replacing note names exactly what is commented out", [("if (entry.paidNote !== null && JSON.stringify(", "if (false && JSON.stringify(")]),
-    ("a paid replacement says it is paid", [("if (taken.length > 0 && entry.paidNote === null", "if (false && entry.paidNote === null")]),
+    ("a paid model is active only in the place of another", [("if (entry.paidNote && !took.has(entry.name)) return", "if (false) return")]),
+    ("a paid replacement says it is paid", [("if (took.has(entry.name) && !entry.paidNote &&", "if (false &&")]),
     ("a replacing note cites its provider's page", [("if (replacing && (!ADD_PAID_PREFIXES.includes(prefix) ||", "if (false && (")]),
     ("a new entry carries the settings the others share", [("if (after[cursor] !== lead + wanted.slice(2)) return", "if (false) return")]),
     ("the slot of a replaced member is gone", [("replacedNames.has(line.slice(10))) gone.add(index);", "false) gone.add(index);")]),

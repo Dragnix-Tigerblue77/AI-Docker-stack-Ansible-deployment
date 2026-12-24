@@ -157,7 +157,7 @@ function removalsPatchProblem(patch) {
 const ADD_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
 const ADD_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
 const ADD_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const ADD_NOTE_START = /^  # (?:(?:Proposed|Not routed to: proposed) by the drift run on |Verified by |Paid, from the balance of its provider: )/;
+const ADD_NOTE_START = /^  # (?:(?:Proposed|Not routed to: proposed) by the drift run on |Verified by |Paid, from the balance of its provider, )/;
 const ADD_NOTE_FREE = /^  # Proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}: listed free by "[A-Za-z0-9._\/?=-]+" that day\.$/;
 const ADD_NOTE_PAID = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, paid: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
 // A model a person kept by reacting to its comment on the pull request to verify carries this note instead, active
@@ -175,7 +175,7 @@ const ADD_REPLACEMENT_CATALOGUES = { 'vercel_ai_gateway/': 'ai-gateway.vercel.sh
 const ADD_PAID_PREFIXES = ['anthropic/'];
 // The comment above a new paid entry that takes the place of older ones with no person asked, and above each paid one
 // it takes the place of. A free one is replaced under ADD_NOTE_REPOINTED.
-const ADD_NOTE_REPLACING = /^  # Paid, from the balance of its provider: it (replaces "[a-z0-9]+(?:-[a-z0-9]+)*"(?: and replaces "[a-z0-9]+(?:-[a-z0-9]+)*")*) at prices no higher \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
+const ADD_NOTE_REPLACING = /^  # Paid, from the balance of its provider, in the place of an older version of its line, at prices no higher \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
 const ADD_NOTE_PAID_REPLACED = /^  # Served, but not routed to: an older version of its line, replaced by "([a-z0-9]+(?:-[a-z0-9]+)*)", which has at least its context window, longest answer, image input and tool calls, (and asks no higher price for input, output or a cache read|at a higher price a person accepted) \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
 // The settings of "litellm_params" a new entry never copies from the others of its provider.
 const ADD_UNCOPIED_SETTINGS = ['model', 'api_key', 'litellm_credential_name', 'api_base', 'extra_headers', 'max_retries', 'num_retries', 'retry_policy', 'allowed_openai_params', 'max_tokens', 'reasoning_effort', 'max_completion_tokens', 'rpm', 'tpm', 'rpd', 'tpd'];
@@ -359,7 +359,7 @@ const addOwnComment = (lines, entries, entry) => {
   const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
   for (const other of others) {
     const name = `(?<![A-Za-z0-9_.-])${other.replace(/[.]/g, '\\.')}(?![A-Za-z0-9_-])`;
-    prose = prose.replace(new RegExp(`replaced by "${name}"|replaces "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
+    prose = prose.replace(new RegExp(`replaced by "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
   }
   return (prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\.+|\.+$/g, ''))) ? null : first;
 };
@@ -504,10 +504,10 @@ const additionsProblem = (baseText, newText) => {
     const groupless = commented && anchor.commented && anchor.fields.data === undefined;
     if (!groupless && groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
     if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
-    if (replacing && (!ADD_PAID_PREFIXES.includes(prefix) || replacing[2] !== ADD_REPLACEMENT_CATALOGUES[prefix])) return { problem: `the comment above ${name} says it replaces a model of a provider that does not charge for one, or cites another catalogue` };
+    if (replacing && (!ADD_PAID_PREFIXES.includes(prefix) || replacing[1] !== ADD_REPLACEMENT_CATALOGUES[prefix])) return { problem: `the comment above ${name} says it takes the place of a paid model, which its provider has none of, or cites another catalogue` };
     if (old !== null) reactivated.add(name);
     entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1], data: groups[2],
-      prefix, base: base ? base[1] : undefined, credential: credential?.[1], key: key?.[1], paidNote: replacing ? [...replacing[1].matchAll(/"([^"]*)"/g)].map((m) => m[1]) : null });
+      prefix, base: base ? base[1] : undefined, credential: credential?.[1], key: key?.[1], paidNote: replacing !== null });
     return { next: cursor };
   };
 
@@ -631,9 +631,9 @@ const additionsProblem = (baseText, newText) => {
   if (at !== before.length) return fail('a line of the base is changed, moved or missing');
   if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a commented-out block is taken out and not written again as an active entry');
   if (swaps.size > 0) return fail(`${[...swaps.values()][0].name} is commented out under the comment it had`);
-  // Each replaced entry names a new one, and each new one is named by those it replaces: by its own note too where that
-  // note is what says it costs money. A paid one takes no place under any other note but a person's.
-  const took = new Map();
+  // Each replaced entry names a new one, called as it was. A paid model is active under the note that says it takes a place
+  // only when a replaced entry names it, and takes a place under no other note but a person's.
+  const took = new Set();
   for (const { old, name, higher, named } of pointers) {
     const entry = entries.find((each) => each.name === name && !each.commented);
     if (entry === undefined || !entry.chat) return fail(`the comment of ${old.name} names ${name.slice(0, 80)}, which is no new active chat entry`);
@@ -642,12 +642,11 @@ const additionsProblem = (baseText, newText) => {
     if (higher && entry.kept === null) return fail(`${old.name} is replaced at a higher price with no person's decision above ${name}`);
     if (named !== undefined) {
       if (!pointers.some((each) => each.name === name && each.named === undefined && each.old.name === named)) return fail(`the comment of ${old.name} names ${name}, which does not take the place of the version it named`);
-    } else took.set(name, (took.get(name) ?? []).concat([old.name]));
+    } else took.add(name);
   }
   for (const entry of entries.filter((each) => !each.commented)) {
-    const taken = [...(took.get(entry.name) ?? [])].sort();
-    if (entry.paidNote !== null && JSON.stringify([...entry.paidNote].sort()) !== JSON.stringify(taken)) return fail(`the comment above ${entry.name} does not name exactly the entries commented out under its name`);
-    if (taken.length > 0 && entry.paidNote === null && entry.kept === null && ADD_PAID_PREFIXES.includes(entry.prefix)) return fail(`${entry.name} takes the place of a paid model under a comment that does not say it is paid`);
+    if (entry.paidNote && !took.has(entry.name)) return fail(`the comment above ${entry.name} says it takes the place of an older version, and no entry is commented out for it`);
+    if (took.has(entry.name) && !entry.paidNote && entry.kept === null && ADD_PAID_PREFIXES.includes(entry.prefix)) return fail(`${entry.name} takes the place of a paid model under a comment that does not say it is paid`);
   }
   if (entries.length === 0 && asides === 0 && repointed === 0) return fail('it adds no entry, sets no model aside and points no comment at another version');
   const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));

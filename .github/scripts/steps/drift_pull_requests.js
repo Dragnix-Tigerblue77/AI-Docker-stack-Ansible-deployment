@@ -445,6 +445,9 @@ const ADDITION_UNCALLABLE_NOTE = /^  # Not routed to: proposed by the drift run 
 const ADDITION_REPLACED_OPENING = /^Served, but not routed to: an older (?:version|snapshot) of /;
 const ADDITION_REPLACEMENT_CATALOGUES = { vercel: 'ai-gateway.vercel.sh/v1/models', anthropic: 'platform.claude.com/docs/en/about-claude/pricing.md' };
 const additionRepointedNote = (provider, name, date) => `  # Served, but not routed to: an older version of its line, replaced by "${name}", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
+// The comment above a paid model that takes the place of an older one with no person asked. It does not name that one,
+// whose own comment names this model: a name here would outlive the entry it names.
+const additionReplacingNote = (provider, date) => `Paid, from the balance of its provider, in the place of an older version of its line, at prices no higher (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
 // What a paid replacement writes above the version it comments out; a free one writes additionRepointedNote().
 const additionOlderNote = (provider, name, date, voted = false) => (ADDITION_PROVIDERS[provider].free !== undefined
   ? additionRepointedNote(provider, name, date)
@@ -490,7 +493,7 @@ const additionOwnComment = (lines, entries, entry) => {
   const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
   for (const other of others) {
     const name = `(?<![A-Za-z0-9_.-])${other.replace(/[.]/g, '\\.')}(?![A-Za-z0-9_-])`;
-    prose = prose.replace(new RegExp(`replaced by "${name}"|replaces "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
+    prose = prose.replace(new RegExp(`replaced by "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
   }
   return prose.split(/[^A-Za-z0-9_.-]+/).some((word) => others.has(word.replace(/^\.+|\.+$/g, ''))) ? null : first;
 };
@@ -745,7 +748,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
     else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
     else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
     // A paid one that takes the place of its older version with no person asked says so: nothing else says it costs money.
-    if (Object.hasOwn(item, 'replaces') && !Object.hasOwn(item, 'verified') && spec.free === undefined) note = `Paid, from the balance of its provider: it ${item.replaces.map((old) => `replaces "${old}"`).join(' and ')} at prices no higher (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
+    if (Object.hasOwn(item, 'replaces') && !Object.hasOwn(item, 'verified') && spec.free === undefined) note = additionReplacingNote(provider, date);
     // A kept one carries the note of a person's decision alone, which the gate reads as it is.
     // A model its provider's catalogue tags with the kind and a router holds is a ready one like any other, under the plain free-tier note.
     if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, ${heldGroup !== null ? 'kept out of the general cascades' : 'called by name and in no general cascade'}.`;

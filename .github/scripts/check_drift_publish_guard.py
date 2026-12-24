@@ -5489,7 +5489,7 @@ ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const guards = require(input.guards);
 const builder = new Function(...Object.keys(guards), input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON, ADDITION_REPLACED_OPENING, ADDITION_REPLACEMENT_CATALOGUES, additionRepointedNote, ADDITION_PAID_BILLING, additionOlderNote };')(...Object.values(guards));
-const guard = new Function(...Object.keys(guards), input.guard + '\nreturn { addReplacedNames, ADD_NOTE_PAID_REPLACED, additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING, ADD_REPLACED_OPENING, ADD_NOTE_REPOINTED, ADD_REPLACEMENT_CATALOGUES };')(...Object.values(guards));
+const guard = new Function(...Object.keys(guards), input.guard + '\nreturn { addReplacedNames, ADD_NOTE_PAID_REPLACED, ADD_NOTE_REPLACING, additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING, ADD_REPLACED_OPENING, ADD_NOTE_REPOINTED, ADD_REPLACEMENT_CATALOGUES };')(...Object.values(guards));
 const order = new Function(input.order + '\nreturn { orderProblem };')();
 const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
@@ -5500,6 +5500,7 @@ const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDIT
   builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING, builder.ADDITION_PAID_BILLING];
 const sorted = (object) => JSON.stringify(Object.entries(object).sort());
 if (![false, true].every((voted) => guard.ADD_NOTE_PAID_REPLACED.test(builder.additionOlderNote('anthropic', 'a-9-b', '2026-01-02', voted)))) tables.push('the comment written above a paid model that is replaced');
+if (!guard.ADD_NOTE_REPLACING.test(`  # ${builder.additionReplacingNote('anthropic', '2026-01-02')}`)) tables.push('the comment written above a paid model that takes a place');
 const note = Object.keys(builder.ADDITION_REPLACEMENT_CATALOGUES).map((provider) => builder.additionRepointedNote(provider, 'a-9-b', '2026-01-02'));
 if (note.length === 0 || !note.every((line) => guard.ADD_NOTE_REPOINTED.test(line))) tables.push('the comment written when a version is gone');
 if (String(builder.ADDITION_REPLACED_OPENING) !== String(guard.ADD_REPLACED_OPENING)) tables.push('how the comment of an older version opens');

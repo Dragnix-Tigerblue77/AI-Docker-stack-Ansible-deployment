@@ -12984,6 +12984,10 @@ def run_replaced_version_cases():
              (replaced_model("vendor/mint-3", window=1000000, tools=False),), {}),
             ("an entry a placement names is not replaced", {"mint-3-vercel": None}, (three,), {"placed": ("mint-2-5-vercel",)}),
             ("an entry with no comment of its own is not replaced", {"mint-3-vercel": None}, (three,), {"text": REPLACED_TEMPLATE}),
+            ("an entry with a slot the newer one would not be given is not replaced", {"mint-3-vercel": None}, (three,),
+             {"text": commented + "    - Auto-Code:\n        - mint-2-5-vercel\n"}),
+            ("an entry the rules moved up the ladder is replaced", {"mint-3-vercel": ["mint-2-5-vercel"]}, (three,),
+             {"text": commented + "    - Auto-Pro:\n        - mint-2-5-vercel\n        - reed-1-vercel\n"}),
             ("an older version than the active one replaces nothing", {"mint-2-4-vercel": None},
              (replaced_model("vendor/mint-2.4", window=1000000),), {})):
         found = replacing(*arguments, **keywords)
