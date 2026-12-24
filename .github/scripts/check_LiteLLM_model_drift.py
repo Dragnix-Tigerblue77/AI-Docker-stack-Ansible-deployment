@@ -13986,7 +13986,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
             if finding.get("route_by"):
                 out.append("- Route : %s a un traitement propre à ce type de modèle sous le préfixe `%s`, lu à cette "
                            "exécution sans IA." % (finding["route_by"], litellm_prefix(provider, finding["usage"])))
-            out += ["- Remplacement : %s (<https://%s>, lu le %s). L'ancienne entrée est commentée dans le même commit, et "
+            out += ["- Remplacement : il %s (<https://%s>, lu le %s). L'ancienne entrée est commentée dans le même commit, et "
                     "quitte les cascades." % (each, REPLACEMENT_CATALOGUES[provider], date)
                     for each in (finding.get("replacement") or {}).get("compared", ())]
             if finding.get("kept_beside"):
@@ -14002,7 +14002,7 @@ def render_additions_body(result, kind, chosen, entries, link=None, carried=(), 
         if finding.get("replacement"):
             out += ["- Un 👍 le fait prendre la place de %s, commentée dans le même commit (<https://%s>, lu le %s)." % (
                 ", ".join("`%s`" % each for each in finding["replacement"]["replaces"]), REPLACEMENT_CATALOGUES[provider],
-                date)] + ["- %s." % each for each in finding["replacement"]["compared"]]
+                date)] + ["- Comparaison : il %s." % each for each in finding["replacement"]["compared"]]
         if any(what == "free" for what, _ in missing):
             page = PRICING_PAGES.get(provider, "")
             out.append("- [ ] **Gratuité.** Ouvrir <%s> et y chercher, pour %s, %s." % (
