@@ -70,7 +70,7 @@
   'decision': 'clef-cloudflare' if has.Cloudflare else 'gemini-decision-1' if has.Gemini else 'lingdt-decision-fast-1-0-free' if has.OpenRouter else 'bison-1-vercel' if has.Vercel_AI_Gateway else false,
   'extraction': 'clairic-cloudflare' if has.Cloudflare else false,
   'fiction': 'aion-3-5-aion-labs' if has.Aion_Labs else 'sapphira-l3-3-70b-meganova' if has.MegaNova else false,
-  'paid': 'claude-fable-5-2-anthropic' if has.Anthropic else false,
+  'paid': 'claude-opus-5-6-anthropic' if has.Anthropic else false,
   'rerank': 'rerank-3-voyage' if has.Voyage_AI else 'bge-reranker-v2-m3-axforge' if has.AxForge else 'rerank-v3-5-vercel' if has.Vercel_AI_Gateway else false,
   'image': 'mai-image-2-7-vercel' if has.Vercel_AI_Gateway else 'omniroute-aihorde-krea2-turbo-fp8',
   'image_edit': 'grok-imagine-image-edit-vercel' if has.Vercel_AI_Gateway else false
@@ -1769,6 +1769,17 @@ model_list:
       model: openrouter/prime-intellect/intellect-4:free
       litellm_credential_name: "openrouter"
 
+  # Proposed by the drift run on 2026-12-24: listed free by "openrouter.ai/api/v1/models" that day.
+  - model_name: particle-1-free
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openrouter/particle-ai/particle-1:free
+      litellm_credential_name: "openrouter"
+
   # Proposed by the drift run on 2026-12-06: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: lingdt-decision-fast-1-0-free
     model_info:
@@ -2907,6 +2918,21 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/reflection/beam-contributor
+      max_retries: 0
+      api_base: "http://egress_relay:8080/kilo/api/v1"
+      api_key: "kilo-no-key-needed"
+      extra_headers:
+        Authorization: ""
+
+  # Proposed by the drift run on 2026-12-24: listed free by "ai-gateway.kilo.ai/api/v1/models" that day.
+  - model_name: particle-1-kilo
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 943718
+      supports_vision: true
+    litellm_params:
+      model: openai/particle-ai/particle-1:free
       max_retries: 0
       api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
@@ -4352,6 +4378,56 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/muse-ember-1.1
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: deepseek-v4-1-flash-1214-ultrafast-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/deepseek-v4.1-flash-1214-ultrafast
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: kimi-k3-1-pro-uncensored-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/kimi-k3.1-pro-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: kimi-k3-2-flash-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/kimi-k3.2-flash
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: mistral-5-nano-uncensored-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/mistral-5-nano-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: subq-savant-1-5-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/subq-savant-1.5
   #     max_retries: 0
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
@@ -7006,10 +7082,7 @@ model_list:
       model: vercel_ai_gateway/meta/muse-ember
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Served, but not routed to: an older version of the MiniMax M line, replaced by "minimax-m2-7-vercel", which costs
-  # the same, 0.30 USD in and 1.20 out a million tokens, with the same 204,800 tokens of context and reads no images
-  # either (ai-gateway.vercel.sh/v1/models, read 2026-11-26). The credit is one pool for every entry of this provider:
-  # an older version adds no quota.
+  # Served, but not routed to: an older version of its line, replaced by "minimax-m2-5-vercel", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % (ai-gateway.vercel.sh/v1/models, read 2026-12-24 by the drift run).
   # - model_name: minimax-m2-1-vercel
   #   litellm_params:
   #     model: vercel_ai_gateway/minimax/minimax-m2.1
@@ -7366,15 +7439,6 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/openai/gpt-oss-safeguard-20b
       litellm_credential_name: "vercel-ai-gateway"
-
-  # Served, but not routed to: an older version of OpenAI's o mini line, replaced by "o4-mini-vercel", which costs the
-  # same, 1.10 USD in and 4.40 out a million tokens, with the same 200,000 tokens of context, and reads images, which
-  # this one does not (ai-gateway.vercel.sh/v1/models, read 2026-11-26). The credit is one pool for every entry of
-  # this provider: an older version adds no quota.
-  # - model_name: o3-mini-vercel
-  #   litellm_params:
-  #     model: vercel_ai_gateway/openai/o3-mini
-  #     litellm_credential_name: "vercel-ai-gateway"
 
   # A post-training of GLM-5.3 Flash for knowledge work in enterprise operations, finance, law and consulting, per its
   # card ("ai-gateway.vercel.sh/v1/models", read 2026-11-29): called by its name and held by no general cascade, as a
@@ -7755,6 +7819,70 @@ model_list:
     litellm_params:
       model: vercel_ai_gateway/meta/muse-glimmer-1.5
       litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-24: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: deepseek-v4-1-flash-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 32768
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/deepseek/deepseek-v4.1-flash
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-24: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: deepseek-v4-1-flash-1017-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 262144
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/deepseek/deepseek-v4.1-flash-1017
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-24: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: deepseek-v4-1-flash-1214-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1048576
+      max_output_tokens: 262144
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/deepseek/deepseek-v4.1-flash-1214
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-24: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: hy4-1-flash-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 1024000
+      max_output_tokens: 64000
+      supports_vision: true
+    litellm_params:
+      model: vercel_ai_gateway/tencent/hy4.1-flash
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-24: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: o3-mini-vercel
+    model_info:
+      access_groups: ["LLM", "Public-Data-Only"]
+      max_input_tokens: 200000
+      max_output_tokens: 100000
+      supports_vision: false
+    litellm_params:
+      model: vercel_ai_gateway/openai/o3-mini
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-24, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-24).
+  # - model_name: inworld-stt-1-5-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/inworld/inworld-stt-1.5
+  #     litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-22, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-22).
   # - model_name: gpt-live-1-2-vercel
@@ -11224,6 +11352,7 @@ router_settings:
         - mimo-v2-6-flash-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
+        - mistral-large-3-vercel
         - inkling-2-small-vercel
 {% endif %}
 {% if has.NVIDIA %}
@@ -11236,7 +11365,6 @@ router_settings:
         - deepseek-v4-1-flash-axforge
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
-        - mistral-large-3-vercel
         - qwen3-next-80b-a3b-instruct-vercel
         - muse-glimmer-1-5-vercel
 {% endif %}
@@ -11273,6 +11401,9 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - qwen3-6-plus-vercel
+{% endif %}
+{% if has.Requesty %}
+        - gemma-4-31b-requesty
 {% endif %}
 {% if has.AxForge %}
         - qwen3-8-flash-next-axforge
@@ -11334,9 +11465,6 @@ router_settings:
         - nemotron-ultra-vercel
 {% endif %}
         - nemotron-ultra-kilo
-{% if has.Requesty %}
-        - gemma-4-31b-requesty
-{% endif %}
 {% if has.Gemini %}
         - gemini-3-5-flash-lite
         - gemini-3-1-flash-lite
@@ -11409,24 +11537,32 @@ router_settings:
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
 {% endif %}
-{% if has.Groq %}
-        - gpt-oss-120b-groq
-{% endif %}
-{% if has.Cloudflare %}
-        - gpt-oss-120b-cloudflare
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-oss-120b-vercel
-{% endif %}
-        - omniroute-cfp-gpt-oss-120b
 {% if has.Vercel_AI_Gateway %}
         - deepseek-v3-1-vercel
         - gemini-2-5-flash-vercel
-{% endif %}
-        - gpt-oss-120b-ovh
-{% if has.Vercel_AI_Gateway %}
         - mistral-medium-3-5-vercel
-        - step-3-7-flash-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - nemotron-lightning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-lightning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-lightning-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-lightning-vercel
+{% endif %}
+        - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-1-codex-vercel
 {% endif %}
         - Auto-Flash-Lite
 {% if has.OpenRouter %}
@@ -11474,6 +11610,17 @@ router_settings:
         - gpt-5-nano-vercel
 {% endif %}
         - qwen3-5-9b-ovh
+{% if has.Groq %}
+        - gpt-oss-120b-groq
+{% endif %}
+{% if has.Cloudflare %}
+        - gpt-oss-120b-cloudflare
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-oss-120b-vercel
+{% endif %}
+        - omniroute-cfp-gpt-oss-120b
+        - gpt-oss-120b-ovh
 {% if has.Vercel_AI_Gateway %}
         - gemini-2-5-flash-lite-vercel
 {% endif %}
@@ -11620,26 +11767,6 @@ router_settings:
 {% endif %}
 {% if has.OpenRouter %}
         - lfm-3-1-7b-free
-        - nemotron-lightning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-lightning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-lightning-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-lightning-vercel
-{% endif %}
-        - nemotron-lightning-kilo
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
-{% if has.BazaarLink %}
-        - nemotron-lightning-bazaarlink
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-5-1-codex-vercel
 {% endif %}
 {% if has.Gemini %}
         - gemini-helium
@@ -11652,6 +11779,18 @@ router_settings:
         - beam-contributor-kilo
 {% if has.Gemini %}
         - gemini-4-helium
+{% endif %}
+{% if has.OpenRouter %}
+        - particle-1-free
+{% endif %}
+        - particle-1-kilo
+{% if has.Vercel_AI_Gateway %}
+        - deepseek-v4-1-flash-vercel
+        - deepseek-v4-1-flash-1017-vercel
+        - deepseek-v4-1-flash-1214-vercel
+        - hy4-1-flash-vercel
+        - o3-mini-vercel
+        - step-3-7-flash-vercel
 {% endif %}
         - omniroute-free-fast
 {% endfilter %}
@@ -11942,8 +12081,8 @@ router_settings:
 {% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
 {% if has.Anthropic %}
-        - claude-fable-5-2-anthropic
         - claude-opus-5-6-anthropic
+        - claude-fable-5-2-anthropic
         - claude-sonnet-5-6-anthropic
         - claude-haiku-5-5-anthropic
 {% endif %}
@@ -12252,11 +12391,8 @@ router_settings:
         - gemma-4-26b-ovh
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
+        - nemotron-3-5-lightning-axforge
 {% endif %}
-{% if has.Cloudflare %}
-        - gpt-oss-120b-cloudflare
-{% endif %}
-        - gpt-oss-120b-ovh
         - Auto-Flash-Lite-private
 {% endfilter %}
 {% endif %}
@@ -12274,6 +12410,10 @@ router_settings:
         - llama-3-3-70b-cloudflare
 {% endif %}
         - qwen3-5-9b-ovh
+{% if has.Cloudflare %}
+        - gpt-oss-120b-cloudflare
+{% endif %}
+        - gpt-oss-120b-ovh
 {% if has.Cloudflare %}
         - gpt-oss-20b-cloudflare
 {% endif %}
@@ -12294,9 +12434,6 @@ router_settings:
         - qwen3-6-27b-ovh
         - nemotron3-omni-30b-ovh
         - mistral-small-3-2-ovh
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
 {% if has.Gemini %}
         - gemini-helium
         - gemini-4-helium
