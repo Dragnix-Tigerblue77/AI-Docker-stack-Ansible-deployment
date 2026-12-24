@@ -3765,8 +3765,6 @@ LITELLM_CALLED_BY_NAME = {
     "nemotron-sea-lion-v4-8-120b-a12b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-27b-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
     "qwen-sea-lion-v5-397b-a17b-plus-nvfp4-sea-lion": "a model tuned for a domain or a language, by its card or its id, confirmed by a person on 2026-12-13: a specialised model, which the general cascades do not hold",
-    "toolcall-fast-free": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
-    "toolcall-fast-kilo": "a model that returns tool calls only, never text, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
     "arrow-2-5-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
     "arrow-2-5-telos-vercel": "an SVG or image-description generator, by its card or its id, confirmed by a person on 2026-12-16: a specialised model, which the general cascades do not hold",
 }

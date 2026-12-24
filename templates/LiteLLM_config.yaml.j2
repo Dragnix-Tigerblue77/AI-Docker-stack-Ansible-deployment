@@ -1747,17 +1747,6 @@ model_list:
       model: openrouter/~z-ai/glm-latest:free
       litellm_credential_name: "openrouter"
 
-  # Verified by tigerblue77 on 2026-12-16: openrouter/scaledown/toolcall-fast:free.
-  - model_name: toolcall-fast-free
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 100000
-      max_output_tokens: 90000
-      supports_vision: false
-    litellm_params:
-      model: openrouter/scaledown/toolcall-fast:free
-      litellm_credential_name: "openrouter"
-
   # Proposed by the drift run on 2026-12-21: listed free by "openrouter.ai/api/v1/models" that day.
   - model_name: intellect-4-free
     model_info:
@@ -2843,21 +2832,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: openai/upstage/solar-mini-4-5-free
-      max_retries: 0
-      api_base: "http://egress_relay:8080/kilo/api/v1"
-      api_key: "kilo-no-key-needed"
-      extra_headers:
-        Authorization: ""
-
-  # Verified by tigerblue77 on 2026-12-16: kilo/scaledown/toolcall-fast:free.
-  - model_name: toolcall-fast-kilo
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 100000
-      max_output_tokens: 90000
-      supports_vision: false
-    litellm_params:
-      model: openai/scaledown/toolcall-fast:free
       max_retries: 0
       api_base: "http://egress_relay:8080/kilo/api/v1"
       api_key: "kilo-no-key-needed"
