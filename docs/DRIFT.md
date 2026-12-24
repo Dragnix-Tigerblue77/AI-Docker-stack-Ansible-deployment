@@ -149,7 +149,7 @@ supprimer ».
 > lignes qu'elle retire sont, une à une, des entrées de modèle entières, les places de cascade qui
 > nomment une entrée retirée dans la même pull request, des commentaires ou des lignes vides, et rien
 > d'autre (un réglage, une adresse ou le modèle d'une entrée qui reste n'en sont pas) ; qu'elle
-> supprime une entrée au moins et cinq au plus (les entrées commentées comptent), en deux cents lignes
+> supprime une entrée au moins et dix au plus (les entrées commentées comptent), en deux cents lignes
 > au plus ; que son corps n'a pas de section « À relire » (voir plus bas) ; que sa branche contient
 > tout `main`, faute de quoi les contrôles n'ont pas tourné sur l'arbre qui serait fusionné ; et que
 > chaque contrôle que le jeu de règles nomme est vert sur son dernier commit. Le contrôle `sign-off`
@@ -228,7 +228,11 @@ vide, qui ne nomme ni ne compte aucune entrée (CLAUDE.md). Deux renvois restent
 to <id>`, `route to <id>` ou `names <id> as its replacement` pour un modèle que son fournisseur redirige. Le contrôle
 hors ligne, `check_LiteLLM_model_drift.py` sans option, y tient le modèle de la passerelle : il supprime chaque modèle
 seul, avec le code du run, et échoue partout où la pull request aurait quelque chose à mettre sous « À relire »,
-dans le modèle, dans `docs/ROUTING.md`, dans les contrats ou dans `check_compose_template.py`. Une ligne de ces trois
+dans le modèle, dans `docs/ROUTING.md`, dans les contrats ou dans `check_compose_template.py`. Le premier renvoi, lui,
+devient faux quand la version qu'il nomme est supprimée : [la veille le corrige](#une-version-plus-ancienne-dont-la-remplaçante-a-disparu)
+à l'exécution suivante. Quand elle sait qu'elle le fera, la pull request des suppressions liste ce commentaire sous
+« Commentaires que la prochaine exécution corrige », qui ne retient pas la fusion ; sinon il reste sous « À relire ».
+Une ligne de ces trois
 fichiers qui nomme une entrée sans être l'une des siennes fait échouer le contrôle, sauf la ligne `after:` du placement
 d'une autre entrée : c'est une décision d'une personne, pas une ligne mal écrite, et la pull request des suppressions la
 liste toujours sous « À relire », pour qu'une personne la reprenne.
@@ -238,7 +242,7 @@ liste toujours sous « À relire », pour qu'une personne la reprenne.
 Depuis la décision du mainteneur du 2026-12-01 (l'ordre ne doit jamais dériver des règles, les placements faits à la main restant), l'ordre de chaque cascade et les lignes de la table `head` sont **calculés** par `.github/scripts/generate_cascade_order.py` à partir des contrats par routeur, de leurs `placements` et des chiffres de `docs/catalog_scores.json`, qui porte aussi le chiffre de chaque seuil (`thresholds`). La CI en refuse tout autre ordre, avec la commande à lancer.
 
 - **Ce que la veille écrit.** Quand une exécution rafraîchit les chiffres dans une pull request (suppressions, ajouts, fiches), elle y écrit aussi l'ordre qu'ils donnent : cascades, table `head` et lignes de `docs/ROUTING.md`, le catalogue étant généré depuis ce gabarit rangé. Si l'ordre ne peut pas être calculé (un placement qui ne tient plus, un membre d'un routeur sans contrat qui n'a pas de placement), l'exécution le dit sur la sortie d'erreur et pousse le gabarit tel quel, que la CI refuse.
-- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Les trois routeurs de l'échelle des délais (`Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`) sont lus comme un seul ensemble, et leurs trois jumeaux privés (`Auto-Pro-private`, `Auto-Flash-private`, `Auto-Flash-Lite-private`) comme un second : un membre, et sa ligne de `docs/ROUTING.md`, peut passer d'un routeur à un autre du même ensemble sous les mêmes conditions quand ses chiffres changent, une seule fois parmi les trois, jamais d'un ensemble à l'autre, et la ligne qui nomme le routeur sur lequel une cascade se replie reste dans la sienne. Le mainteneur l'a accepté avec les limites de délai le 2026-12-14. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus cinq entrées, valeurs de fiches seules ; pour un ajout, des entrées entières, sans plafond) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
+- **Ce que la fusion automatique accepte.** Les pull requests de suppressions, de fiches et d'ajouts prêts peuvent changer l'ordre sans qu'une personne le relise, à une condition que le workflow de fusion lit dans les deux fichiers entiers : les mêmes membres sous les mêmes conditions (moins ceux qu'une suppression retire, plus ceux qu'un ajout apporte), chaque cascade écrite comme le générateur l'écrit, les lignes de `docs/ROUTING.md` les mêmes à leur rang près. Les trois routeurs de l'échelle des délais (`Auto-Pro`, `Auto-Flash`, `Auto-Flash-Lite`) sont lus comme un seul ensemble, et leurs trois jumeaux privés (`Auto-Pro-private`, `Auto-Flash-private`, `Auto-Flash-Lite-private`) comme un second : un membre, et sa ligne de `docs/ROUTING.md`, peut passer d'un routeur à un autre du même ensemble sous les mêmes conditions quand ses chiffres changent, une seule fois parmi les trois, jamais d'un ensemble à l'autre, et la ligne qui nomme le routeur sur lequel une cascade se replie reste dans la sienne. Le mainteneur l'a accepté avec les limites de délai le 2026-12-14. Que l'ordre soit **le bon** est ce que la CI prouve, par une étape qu'il exige verte, au lieu que le workflow refasse le calcul. Tous les autres garde-fous (suppressions seules, au plus dix entrées, valeurs de fiches seules ; pour un ajout, des entrées entières, sans plafond) sont lus sur le fichier remis dans l'ordre de `main`. Un ajout prêt peut donc arriver en tête d'un routeur si ses chiffres l'y mettent : l'ancienne tête devient la deuxième, et rien n'est retiré. Le mainteneur l'a accepté le 2026-12-02 plutôt que de relire chaque nouvelle tête.
 - **Ce qu'une personne garde.** Les placements : le rang, la place « derrière telle entrée » ou « en dernier » d'un membre qu'aucune source ne classe, avec la raison et la source, toujours respectés et jamais écrasés par un chiffre. Les membres que les contrats rangent « sans chiffre » vont en queue des membres gratuits et remontent d'eux-mêmes le jour où un chiffre arrive. Il en va de même sur un routeur qu'aucune source ne classe (décision, extraction, reranking) : un membre que la veille y ajoute n'a pas de placement et se range à la queue, dans l'ordre où elle l'a écrit, sans geste d'une personne.
 
 ## Les sources de chaque routeur, et le rapprochement quotidien
@@ -385,6 +389,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
 >   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; les
 >   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
+> - **le commentaire d'une version plus ancienne peut être corrigé**, quand la version qu'il dit la remplacer n'est plus le nom
+>   d'aucune entrée de `main` : il devient, en entier, la seule ligne que la veille écrit, qui nomme une entrée **active** de chat
+>   du même fournisseur, présente sur `main`, et ne route rien ; ou bien l'entrée est réactivée comme ci-dessus. La porte relit
+>   dans les deux fichiers que le nom a disparu, que le commentaire n'est qu'à cette entrée (ni `drift-ignore`, ni nom d'une
+>   autre entrée) et que les lignes de l'entrée ne changent pas ; la comparaison des deux versions reste celle du job qui lit
+>   le catalogue ;
 > - **autant d'entrées qu'elle en apporte**, sans plafond depuis le 2026-12-06 : un plafond bornait ce qu'apporte un run, pas ce qu'apportent les suivants, et retenait chaque lot de modèles qu'une personne avait gardés, alors que le job qui écrit la pull request n'en accepte de toute façon qu'un nombre borné (`ADDITION_LIMIT` de `LiteLLM_model_drift.yml`) ; **toutes d'un fournisseur que le
 >   fichier a déjà** : une entrée suit l'entrée de son fournisseur qui la précède, et en reprend le préfixe de modèle,
 >   l'`api_base`, la clé ou le nom du crédit, l'en-tête `Authorization` et le groupe de données, sans en changer un
@@ -827,7 +837,7 @@ fusionne seule, en est). Il se fait donc en **trois travaux** : `gate`, qui déc
 jeton en lecture seule, le script) et `publish` (le jeton qui écrit, aucune clé de fournisseur, aucun
 script du dépôt), reliés par un artefact. Un quatrième, `routes`, installe LiteLLM sans clé ni jeton qui écrit et ne rend qu'un petit fichier que `read` prend pour une donnée (voir « La route d'un modèle hors chat »). Le découpage borne le jeton qui écrit : un `read` compromis peut au pire lui faire ouvrir une
 pull request qui supprime des lignes du fichier, et cette pull request peut se fusionner seule (voir
-plus haut), à des conditions qui bornent les lignes retirées (cinq entrées et deux cents lignes au plus,
+plus haut), à des conditions qui bornent les lignes retirées (dix entrées et deux cents lignes au plus,
 et rien d'autre que des entrées de modèle, leurs places de cascade, des commentaires et des lignes vides),
 dans un commit que git garde et qu'un `revert` défait -- jamais une ligne ajoutée. Il peut aussi lui faire
 ouvrir, pour les fiches, une pull request qui se fusionne seule sous un plafond de valeurs et ne change, dans le
@@ -976,9 +986,36 @@ et l'entrée est écrite comme un ajout neuf (même commentaire d'ajout, même m
 queue de la cascade de son routeur quand il en a un). Les gardes sont celles d'un ajout : un fournisseur dont l'API dit
 la gratuité du modèle et dont le catalogue a été lu à cette exécution, un identifiant et un nom qui correspondent à
 l'entrée commentée, et rien de plus que son usage dans l'élément (`reactivate`). Seule l'entrée dont le commentaire
-est exactement celui que l'exécution écrit est réactivée, jamais une ligne commentée à la main. Une paire encore
+est exactement celui que l'exécution écrit est réactivée ainsi ; de celles commentées à la main, seule une version plus
+ancienne dont la remplaçante a disparu peut l'être (section suivante). Une paire encore
 refusée, inconnue ou non lue laisse l'entrée telle quelle. Le commentaire n'a donc besoin d'aucune version : il dit
 « `<fonction>` refuses the `<préfixe>` prefix (read `<jour>`) », et la version de LiteLLM lue est dans le rapport et
 dans le corps de la pull request. Les entrées commentées de cette sorte ne servent jamais de modèle à une entrée neuve.
 La gratuité du modèle n'est pas relue à ce moment : elle est celle qu'avait écrite l'ajout, et le retrait d'un modèle
 que son fournisseur ne liste plus reste affaire de la pull request des suppressions.
+
+### Une version plus ancienne dont la remplaçante a disparu
+
+Une version plus ancienne d'une gamme reste commentée dans le modèle, sous une raison qui nomme celle qui la remplace
+(`replaced by "<model_name>"`). Quand plus aucune entrée ne porte ce nom, active ou commentée, la raison est fausse, et la
+pull request des modèles prêts la corrige. L'exécution part du fichier tel qu'il est, et non de ce qu'elle vient de
+supprimer : une correction manquée un jour est reprise le lendemain.
+
+Elle compare la version commentée à chaque entrée **active** plus récente de la même gamme, chez le même fournisseur,
+d'après le catalogue lu à cette exécution :
+
+| Ce que dit la comparaison | Ce que la pull request écrit |
+| --- | --- |
+| Une version active donne tout ce que l'ancienne donne : au moins sa fenêtre, les images et les appels d'outils si elle en a, et un prix que l'ancienne ne bat pas de 10 % | le commentaire, en une ligne, nomme la plus récente de ces versions ; l'entrée reste commentée |
+| Aucune ne donne tout, et le fournisseur dit l'ancienne gratuite | l'entrée est **réactivée**, écrite comme un ajout prêt : fiche, place de cascade et lignes de `docs/ROUTING.md` |
+| Un fait manque : prix, fenêtre ou gratuité non dits, modèle absent du catalogue, catalogue non lu, noms qui ne sont pas de la même gamme | rien ; le résumé et la pull request des modèles à vérifier le disent, avec la raison |
+
+La gamme se lit sur le nom de l'entrée sans son numéro de version, une taille (`70b`) ou un palier (`flash`, `codex`) en
+faisant partie. L'exécution vérifie d'abord que la version disparue et l'ancienne sont bien de la même gamme à cette
+lecture : si ce n'est pas le cas, elle ne touche à rien.
+
+> [!NOTE]
+> Seuls les fournisseurs dont le catalogue donne tout ce que la comparaison demande sont couverts
+> (`REPLACEMENT_CATALOGUES` dans `check_LiteLLM_model_drift.py`), et seulement leurs modèles de chat. Un commentaire qui porte une
+> ligne `drift-ignore:`, nomme une autre entrée ou ne commence pas comme celui d'une version plus ancienne n'est jamais
+> touché.

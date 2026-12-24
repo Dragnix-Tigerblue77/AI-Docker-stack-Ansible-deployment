@@ -12726,6 +12726,387 @@ def run_canned_catalogue_cases():
     return failures
 
 
+# A made-up line of Vercel AI Gateway each way its older version may go: "mint", whose active version gives everything the
+# commented-out one gives, and "sage", which has no active version. Both comments name a version no entry holds any more.
+REPLACED_MINT = """\
+  # Served, but not routed to: an older version of the Mint line, replaced by "mint-2-7-vercel", which costs the same,
+  # 0.30 USD in and 1.20 out a million tokens (ai-gateway.vercel.sh/v1/models, read 2025-12-01). The credit is one pool
+  # for every entry of this provider: an older version adds no quota.
+  # - model_name: mint-2-1-vercel
+  #   litellm_params:
+  #     model: vercel_ai_gateway/vendor/mint-2.1
+  #     litellm_credential_name: "vercel-ai-gateway"
+"""
+REPLACED_SAGE = """\
+  # Served, but not routed to: an older version of the Sage mini line, replaced by "sage-4-mini-vercel", which reads
+  # images (ai-gateway.vercel.sh/v1/models, read 2025-12-01).
+  # - model_name: sage-3-mini-vercel
+  #   litellm_params:
+  #     model: vercel_ai_gateway/vendor/sage-3-mini
+  #     litellm_credential_name: "vercel-ai-gateway"
+"""
+
+
+def replaced_active(name, identifier, model="vercel_ai_gateway", credential="vercel-ai-gateway"):
+    """An active chat entry of a made-up model, as the additions are written."""
+    return ('  - model_name: %s\n    model_info:\n      access_groups: ["LLM", "Public-Data-Only"]\n    litellm_params:\n'
+            '      model: %s/%s\n      litellm_credential_name: "%s"\n' % (name, model, identifier, credential))
+
+
+REPLACED_ENTRIES = "\n".join((replaced_active("reed-1-vercel", "vendor/reed-1"), replaced_active("mint-2-5-vercel", "vendor/mint-2.5"),
+                              REPLACED_MINT, REPLACED_SAGE))
+
+
+def with_replaced_versions(text):
+    """"text", the real model list, with those made-up entries at the head of its list, for the checks of the workflows too."""
+    return text.replace("\nmodel_list:\n", "\nmodel_list:\n" + REPLACED_ENTRIES + "\n", 1)
+
+
+REPLACED_TEMPLATE = """\
+{% set has = {
+  'Vercel_AI_Gateway': Artificial_Intelligence_LiteLLM_Vercel_AI_Gateway_API_key is string
+} %}
+credential_list:
+  - credential_name: vercel-ai-gateway
+    credential_info: {}
+    credential_values:
+      api_key: "os.environ/VERCEL_AI_GATEWAY_API_KEY"
+model_list:
+""" + REPLACED_ENTRIES + """
+router_settings:
+  fallbacks:
+    - Auto-Flash-Lite:
+        - mint-2-5-vercel
+        - reed-1-vercel
+"""
+
+
+def replaced_model(identifier, window=200000, images=False, tools=True, price=("0.0000003", "0.0000012"), tiers=None, **more):
+    """A model of Vercel's catalogue with all that an older version is compared on; None leaves a fact out."""
+    model = vercel_model(identifier, **more)
+    model["pricing"] = {key: value for key, value in zip(("input", "output"), price) if value is not None}
+    if tiers:
+        model["pricing"]["input_tiers"] = tiers
+    if window is not None:
+        model["context_window"] = window
+    if images is not None:
+        model["modalities"] = {"input": ["text", "image"] if images else ["text"], "output": ["text"]}
+    if tools is not None:
+        model["supported_parameters"] = ["temperature"] + (["tools"] if tools else [])
+    return model
+
+
+def run_replaced_version_cases():
+    """The commented-out entries whose comment names, as the version that replaces them, a model the file no longer has: the
+    comment pointed at another active version or the entry routed again, only on what the catalogue states, and nothing
+    written where a fact is missing; and what the pull request of the deletions says of a comment the next run corrects."""
+    failures = 0
+    day = "2026-01-01"
+
+    def judged(purpose, why):
+        nonlocal failures
+        if why is None:
+            print("selftest: ok -- %s" % purpose)
+        else:
+            failures += 1
+            print("selftest: FAILED (%s) -- %s" % (purpose, why))
+
+    def first_wrong(*checks):
+        return next((message for ok, message in checks if not ok), None)
+
+    def answers_of(text, *models, without=()):
+        """The catalogues that hold the models of "text", those of Vercel being the made-up ones, "models" taking their place."""
+        answers = answers_listing(text)
+        served = {model["id"]: model for model in [
+            replaced_model("vendor/mint-2.5", window=1000000), replaced_model("vendor/mint-2.1"),
+            replaced_model("vendor/sage-3-mini"), replaced_model("vendor/reed-1"), *models]}
+        answers["vercel"]["data"] = [model for identifier, model in served.items() if identifier not in without]
+        answers["rankings"] = ranking_page(ranking_model("nothing-9", "Nothing 9", 40, 30, 200, 0.0))
+        return answers
+
+    def played(text, answers):
+        result = run_online(text, RANKING_KEYS, canned_opener(answers, []), day)
+        return result, propose_additions(text, result)
+
+    def mint(text=REPLACED_TEMPLATE, *models, name="mint-2-1-vercel", without=()):
+        """What the run makes of one commented-out entry: ("repoint", name), ("reactivate", None) or ("left", why)."""
+        result, proposals = played(text, answers_of(text, *models, without=without))
+        items = [item for item in proposals["ready"]["items"] if item["name"] == name]
+        if len(items) == 1 and "repoint" in items[0]:
+            return "repoint", items[0]["repoint"]
+        if len(items) == 1 and items[0].get("reactivate") == drift.REPLACED:
+            return "reactivate", None
+        left = [line for line in drift.replacements_left(result) if line.startswith("- `%s`" % name)]
+        return ("left", left[0]) if len(left) == 1 and not items else ("nothing", (items, left))
+
+    judged("the tables of the comments of older versions hold together",
+           first_wrong((set(drift.REPLACEMENT_CATALOGUES) <= set(FREE_CATALOGUES), "a provider whose free tier no catalogue states"),
+                       (all(catalogue_url(provider) == "https://" + cited for provider, cited in drift.REPLACEMENT_CATALOGUES.items()),
+                        "a catalogue cited is not the one read"),
+                       (not set(drift.REPLACEMENT_CATALOGUES) & set(drift.SHORT_DEFAULT_ANSWER_PROVIDERS), "an answer length is required"),
+                       (all(drift.REPOINTED_NOTE.fullmatch(drift.repointed_note(provider, "a-1", day))
+                            for provider in drift.REPLACEMENT_CATALOGUES), "the comment written is not the one read"),
+                       (not is_bare(drift.repointed_note("vercel", "a-1", day)[4:]) and not comment_content(
+                           drift.repointed_note("vercel", "a-1", day)).startswith("{"), "a comment read otherwise")))
+
+    # The line and the version of a name.
+    for one, other, expected in (
+            ("mint-2-7-vercel", "mint-2-1-vercel", True), ("mint-2-1-vercel", "mint-2-7-vercel", False),
+            ("mint-m3-vercel", "mint-m2-7-vercel", True), ("m-4o-vercel", "m-4-vercel", None),
+            ("mint-3-70b-vercel", "mint-2-70b-vercel", True), ("mint-3-70b-vercel", "mint-2-27b-vercel", None),
+            ("mint-3-mini-vercel", "mint-2-vercel", None), ("mint-5-1-thinking-vercel", "mint-5-vercel", None),
+            ("mint-2-1019-vercel", "mint-2-vercel", True), ("mint-2-vercel", "mint-2-1019-vercel", False),
+            ("mint-2-1019-vercel", "mint-2-0711-vercel", None), ("mint-2-20251019-vercel", "mint-2-20250711-vercel", True),
+            ("mint-2-2025-10-19-vercel", "mint-2-2025-07-11-vercel", True), ("mint-3-vercel", "mint-2-1019-vercel", True),
+            ("mint-2-fp8-vercel", "mint-1-fp8-vercel", True), ("mint-2-fp8-vercel", "mint-1-fp4-vercel", None),
+            ("mint-vercel", "mint-1-vercel", None), ("mint-2", "mint-1-vercel", None), ("mint-2-vercel", "mint-2-vercel", None)):
+        found = drift.newer_version("vercel", one, other)
+        judged("%s against %s: %s" % (one, other, {True: "newer", False: "older", None: "not told"}[expected]),
+               None if found is expected else "%r" % found)
+    for price, tiers, expected in (
+            ("0.0000003", None, [(0, "0.0000003")]), ("0", None, [(0, "0")]), (None, None, None), (0.3, None, None), ("3E-7", None, None),
+            ("-1", None, None), ("0.1", [], None), ("0.1", {}, None), ("0.1", [None], None),
+            ("0.1", [{"cost": "0.1", "min": 0, "max": 9}, {"cost": "0.2", "min": 9}], [(0, "0.1"), (9, "0.2")]),
+            ("0.1", [{"cost": "0.1", "max": 9}, {"cost": "0.2", "min": 9}], [(0, "0.1"), (9, "0.2")]),
+            ("0.1", [{"cost": "0.1", "min": 1}], None), ("0.1", [{"cost": "0.1"}, {"cost": "0.2"}], None),
+            ("0.1", [{"cost": 1}], None), ("0.1", [{"cost": "0.1", "min": False}], None)):
+        found = drift.price_steps(price, tiers)
+        judged("the price %r with the tiers %r is read as it is stated, or not at all" % (price, tiers),
+               None if found == (expected and [(start, drift.decimal.Decimal(cost)) for start, cost in expected]) else "%r" % (found,))
+
+    # What decides, one fact at a time.
+    newest = replaced_active("mint-3-vercel", "vendor/mint-3")
+    with_newest = REPLACED_TEMPLATE.replace("model_list:\n", "model_list:\n" + newest + "\n").replace(
+        "        - mint-2-5-vercel\n", "        - mint-2-5-vercel\n        - mint-3-vercel\n")
+    held = replaced_model("vendor/mint-2.5", window=1000000)
+    tiered = [{"cost": "0.0000003", "min": 0, "max": 150000}, {"cost": "0.0000006", "min": 150000}]
+    for purpose, expected, arguments in (
+            ("an active version gives everything: the comment is pointed at it", ("repoint", "mint-2-5-vercel"), ()),
+            ("the newest of two that do is the one named", ("repoint", "mint-3-vercel"),
+             (with_newest, replaced_model("vendor/mint-3"))),
+            ("the newest gives less, the other everything: the other is named", ("repoint", "mint-2-5-vercel"),
+             (with_newest, replaced_model("vendor/mint-3", tools=False))),
+            ("the older one has a larger window", ("reactivate", None), (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", window=1000001))),
+            ("the older one reads images the active one does not", ("reactivate", None),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", images=True))),
+            ("the active one makes no tool call", ("reactivate", None),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.5", window=1000000, tools=False))),
+            ("neither makes tool calls", ("repoint", "mint-2-5-vercel"),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.5", tools=False), replaced_model("vendor/mint-2.1", tools=False))),
+            ("the older one is 10 % cheaper in", ("reactivate", None),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", price=("0.00000027", "0.0000012")))),
+            ("the older one is 10 % cheaper out", ("reactivate", None),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", price=("0.0000003", "0.00000108")))),
+            ("the older one is less than 10 % cheaper", ("repoint", "mint-2-5-vercel"),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", price=("0.000000271", "0.00000109")))),
+            ("both cost nothing", ("repoint", "mint-2-5-vercel"),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.1", price=("0", "0")), replaced_model("vendor/mint-2.5", price=("0", "0")))),
+            ("the active one costs more for prompts the older one takes", ("reactivate", None),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.5", window=1000000, tiers=tiered))),
+            ("the active one costs more only for prompts the older one does not take", ("repoint", "mint-2-5-vercel"),
+             (REPLACED_TEMPLATE, replaced_model("vendor/mint-2.5", window=1000000, tiers=tiered), replaced_model("vendor/mint-2.1", window=150000)))):
+        found = mint(*arguments)
+        judged(purpose, None if found == expected else "%r, expected %r" % (found, expected))
+    for purpose, needle, arguments, keywords in (
+            ("the older one states no price", "incomplète", (replaced_model("vendor/mint-2.1", price=(None, "0.0000012")),), {}),
+            ("the active one states no price out", "incomplète", (replaced_model("vendor/mint-2.5", price=("0.0000003", None)),), {}),
+            ("the older one states no window", "incomplète", (replaced_model("vendor/mint-2.1", window=None),), {}),
+            ("the active one says nothing of images", "incomplète", (replaced_model("vendor/mint-2.5", images=None),), {}),
+            ("the active one says nothing of tool calls", "incomplète", (replaced_model("vendor/mint-2.5", tools=None),), {}),
+            ("the active one is not free any more", "incomplète", (replaced_model("vendor/mint-2.5", window=1000000, free=False),), {}),
+            ("the older one is not free", "incomplète", (replaced_model("vendor/mint-2.1", free=False),), {}),
+            ("the older one left the catalogue", "ne liste plus", (held,), {"without": ("vendor/mint-2.1",)}),
+            ("the active one left the catalogue", "incomplète", (), {"without": ("vendor/mint-2.5",)}),
+            ("the older one, with no active version, is not free", "ne le dit pas gratuit",
+             (replaced_model("vendor/sage-3-mini", free=False),), {"name": "sage-3-mini-vercel"}),
+            ("the older one, with no active version, is announced to retire", "ne le dit pas gratuit",
+             (replaced_model("vendor/sage-3-mini", deprecated_at=1801112700000),), {"name": "sage-3-mini-vercel"})):
+        found = mint(REPLACED_TEMPLATE, *arguments, **keywords)
+        judged("nothing is written and it is said to a person when %s" % purpose,
+               None if found[0] == "left" and needle in found[1] else "%r" % (found,))
+    found = mint(name="sage-3-mini-vercel")
+    judged("an older version with no active one of its line is routed again", None if found == ("reactivate", None) else "%r" % (found,))
+    for purpose, text, needle in (
+            ("the version named is of another line", REPLACED_TEMPLATE.replace("mint-2-7-vercel", "mint-2-7-thinking-vercel"),
+             "pas une version plus récente"),
+            ("the version named is an older one", REPLACED_TEMPLATE.replace("mint-2-7-vercel", "mint-1-vercel"), "pas une version plus récente"),
+            ("the entry is of another provider", REPLACED_TEMPLATE.replace(
+                "vercel_ai_gateway/vendor/mint-2.1", "openrouter/vendor/mint-2.1:free"), "ne donne pas tout"),
+            ("the entry is of a provider whose free tier no catalogue states", REPLACED_TEMPLATE.replace(
+                "vercel_ai_gateway/vendor/mint-2.1", "mistral/mint-2.1"), "ne donne pas tout"),
+            ("the entry is no chat model", REPLACED_TEMPLATE.replace(
+                "  # - model_name: mint-2-1-vercel\n", "  # - model_name: mint-2-1-vercel\n  #   model_info:\n  #     mode: embedding\n"),
+             "seuls les modèles de conversation"),
+            ("another entry calls the same model", REPLACED_TEMPLATE.replace("vendor/reed-1", "vendor/sage-3-mini"), "appelle déjà")):
+        found = mint(text, name="sage-3-mini-vercel" if "appelle" in needle else "mint-2-1-vercel")
+        judged("nothing is written and it is said to a person when %s" % purpose,
+               None if found[0] == "left" and needle in found[1] else "%r" % (found,))
+
+    # The comments that are followed, and the ones that are a person's or say nothing wrong.
+    def names(text):
+        return [(step["name"], step["gone"]) for step in drift.replaced_versions(text)]
+    both = [("mint-2-1-vercel", "mint-2-7-vercel"), ("sage-3-mini-vercel", "sage-4-mini-vercel")]
+    judged("a comment of several lines that names a version no entry holds is found, each once",
+           None if names(REPLACED_TEMPLATE) == both else "%r" % names(REPLACED_TEMPLATE))
+    gone = replaced_active("mint-2-7-vercel", "vendor/mint-2.7")
+    first_line = REPLACED_MINT.split("\n")[0] + "\n"
+    for purpose, text in (
+            ("the version named is an active entry", REPLACED_TEMPLATE.replace("model_list:\n", "model_list:\n" + gone + "\n")),
+            ("the version named is a commented-out entry", REPLACED_TEMPLATE.replace(
+                "model_list:\n", "model_list:\n  # Served, but not routed to: paid only.\n" + "".join(
+                    "  # %s\n" % line[2:] for line in gone.splitlines()) + "\n")),
+            ("the comment sets a model aside", REPLACED_TEMPLATE.replace(
+                first_line, first_line + "  # drift-ignore: vercel/vendor/mint-1 -- an older one\n")),
+            ("the comment names another entry", REPLACED_TEMPLATE.replace("an older version adds no quota.\n  # - model_name: mint-2-1",
+                                                                          "an older version adds no quota to reed-1-vercel.\n  # - model_name: mint-2-1")),
+            ("the comment names two versions", REPLACED_TEMPLATE.replace("adds no quota.\n", 'adds no quota, replaced by "mint-9-vercel".\n')),
+            ("the comment opens otherwise", REPLACED_TEMPLATE.replace("an older version of the Mint line", "a twin of the Mint line")),
+            ("no blank line stands before the comment", REPLACED_TEMPLATE.replace("\n\n" + first_line, "\n" + first_line)),
+            ("a line of comment follows the entry", REPLACED_TEMPLATE.replace(REPLACED_MINT, REPLACED_MINT + "  # A word on the next one.\n")),
+            ("another entry has the same name", REPLACED_TEMPLATE.replace("model_name: reed-1-vercel", "model_name: mint-2-1-vercel")),
+            ("the version named is the entry itself", REPLACED_TEMPLATE.replace('"mint-2-7-vercel"', '"mint-2-1-vercel"'))):
+        judged("a comment is not touched when %s" % purpose, first_wrong(
+            (text != REPLACED_TEMPLATE, "the case changes nothing"),
+            ("mint-2-1-vercel" not in [name for name, _ in names(text)], "%r" % names(text)),
+            ("mint-2-1-vercel" not in [item["name"] for item in played(text, answers_of(text))[1]["ready"]["items"]], "it is proposed")))
+
+    # The file written, the bodies and the commit.
+    note = ('  # Served, but not routed to: an older version of its line, replaced by "mint-2-5-vercel", which has at least its context '
+            "window, image input and tool calls, at prices this one undercuts by less than 10 % (ai-gateway.vercel.sh/v1/models, read "
+            "2026-01-01 by the drift run).\n")
+    comment = "".join(REPLACED_MINT.splitlines(True)[:3])
+    pointed = REPLACED_TEMPLATE.replace(comment, note)
+    alone = REPLACED_TEMPLATE.replace(REPLACED_SAGE + "\n", "")
+    result, proposals = played(alone, answers_of(alone, without=("vendor/sage-3-mini",)))
+    ready = proposals["ready"]
+    judged("a pull request that only points a comment elsewhere changes that comment, and says that it adds no model",
+           first_wrong((ready["items"] == [{"provider": "vercel", "id": "vendor/mint-2.1", "name": "mint-2-1-vercel",
+                                            "repoint": "mint-2-5-vercel"}], "items %r" % ready["items"]),
+                       (ready.get("text") == alone.replace(comment, note), "the file is not main's with that comment alone changed"),
+                       ("Aucun modèle n'est ajouté ni routé" in ready["body"] and "## Commentaire corrigé" in ready["body"]
+                        and "`mint-2-5-vercel`, et non plus par `mint-2-7-vercel`" in ready["body"], ready["body"]),
+                       (REVIEW_HEADING not in ready["body"] and "drift-ignore" not in ready["body"], "it asks for a reading or a decision"),
+                       (ready["commit"].startswith("Point the comments of replaced LiteLLM models at the version that replaces them now\n"),
+                        ready["commit"]),
+                       (result["proposals"] == {"ready": 1, "to_verify": 0} and result["repointed"] == 1, "%r" % result["proposals"]),
+                       ("1 commentaire d'une version plus ancienne corrigé" in render_summary(result, "selftest", link=None)
+                        and drift.replacements_section(result) == [], "the summary")))
+    judged("the comment written breaks no offline rule of the model list",
+           None if drift.read_template(ready["text"])[1] == drift.read_template(alone)[1] else "a problem more")
+    result, proposals = played(REPLACED_TEMPLATE, answers_of(REPLACED_TEMPLATE, replaced_model("vendor/fresh-1"), replaced_model("vendor/mint-2.1", window=None)))
+    judged("what is left to a person is said in the summary, with why, and what another pull request carries is not",
+           first_wrong((len(drift.replacements_left(result)) == 1, "%r" % drift.replacements_left(result)),
+                       ("## Commentaires à corriger à la main" in render_summary(result, "selftest", link=None), "no section")))
+    result, proposals = played(REPLACED_TEMPLATE, answers_of(REPLACED_TEMPLATE, replaced_model("vendor/fresh-1")))
+    ready = proposals["ready"]
+    lines = ready.get("text", "").split("\n")
+    judged("a new model, a model routed again and a comment pointed elsewhere go in one pull request, the comment last",
+           first_wrong(([(item["name"], item.get("reactivate"), item.get("repoint")) for item in ready["items"]]
+                        == [("fresh-1-vercel", None, None), ("sage-3-mini-vercel", drift.REPLACED, None),
+                            ("mint-2-1-vercel", None, "mint-2-5-vercel")], "items %r" % ready["items"]),
+                       (ready["items"][1]["sheet"] == {"max_input_tokens": 200000, "supports_vision": False}
+                        and ready["items"][1]["unmeasured"] is True, "%r" % ready["items"][1]),
+                       (REPLACED_SAGE not in ready["text"] and "sage-4-mini" not in ready["text"] and note in ready["text"], ready["text"]),
+                       ("  - model_name: sage-3-mini-vercel" in lines and "        - sage-3-mini-vercel" in lines, "it is not routed"),
+                       (addition_problem(REPLACED_TEMPLATE, ready["text"], ready["items"]) is None,
+                        addition_problem(REPLACED_TEMPLATE, ready["text"], ready["items"])),
+                       ("Remise en service" in ready["body"] and "`sage-4-mini-vercel`" in ready["body"]
+                        and "## Commentaire corrigé" in ready["body"] and REVIEW_HEADING not in ready["body"], ready["body"]),
+                       ("It routes to 1 model again" in ready["commit"].replace("\n", " ")
+                        and "names the newest active version" in ready["commit"].replace("\n", " "), ready["commit"])))
+    twice = REPLACED_TEMPLATE.replace(REPLACED_SAGE, REPLACED_MINT.replace("mint-2-1", "mint-2").replace("mint-2.1", "mint-2"))
+    result, proposals = played(twice, answers_of(twice, replaced_model("vendor/mint-2"), without=("vendor/sage-3-mini",)))
+    judged("two comments that name the same version are both corrected",
+           first_wrong(([(item["name"], item.get("repoint")) for item in proposals["ready"]["items"]]
+                        == [("mint-2-1-vercel", "mint-2-5-vercel"), ("mint-2-vercel", "mint-2-5-vercel")], "%r" % proposals["ready"]["items"]),
+                       (proposals["ready"]["text"].count(note) == 2 and "mint-2-7" not in proposals["ready"]["text"], "the file")))
+
+    # The comment the run wrote is followed in its turn.
+    later = pointed.replace("mint-2-5-vercel\n    model_info", "mint-3-vercel\n    model_info").replace(
+        "vendor/mint-2.5", "vendor/mint-3").replace("        - mint-2-5-vercel", "        - mint-3-vercel")
+    judged("a comment the run wrote is corrected again once the version it names is gone",
+           first_wrong((names(pointed) == both[1:], "%r" % names(pointed)),
+                       (names(later)[0] == ("mint-2-1-vercel", "mint-2-5-vercel"), "%r" % names(later)),
+                       (mint(later, replaced_model("vendor/mint-3")) == ("repoint", "mint-3-vercel"),
+                        "%r" % (mint(later, replaced_model("vendor/mint-3")),)),
+                       (mint(later, replaced_model("vendor/mint-3", images=None))[0] == "left", "a missing fact"),
+                       (mint(later, replaced_model("vendor/mint-3", tools=False)) == ("reactivate", None), "routed again")))
+
+    # What the builder refuses of an item, whoever wrote it.
+    repoint = {"provider": "vercel", "id": "vendor/mint-2.1", "name": "mint-2-1-vercel", "repoint": "mint-2-5-vercel"}
+    again = {"provider": "vercel", "id": "vendor/sage-3-mini", "name": "sage-3-mini-vercel", "reactivate": drift.REPLACED}
+    for purpose, changed, needle in (
+            ("a name that is no entry", dict(repoint, repoint="mint-9-vercel"), "no active chat model"),
+            ("a commented-out entry", dict(repoint, repoint="sage-3-mini-vercel"), "no active chat model"),
+            ("a text that is no name", dict(repoint, repoint='x", said'), "with nothing else"),
+            ("a thing that is no text", dict(repoint, repoint=["mint-2-5-vercel"]), "with nothing else"),
+            ("a sheet beside it", dict(repoint, sheet={"max_input_tokens": 5}), "with nothing else"),
+            ("both marks", dict(repoint, reactivate=drift.REPLACED), "a reactivated model"),
+            ("another mark", dict(again, reactivate="uncallable"), "a reactivated model"),
+            ("the mark of an uncallable entry", dict(again, reactivate=True), "not one this run wrote as uncallable"),
+            ("a usage beside the mark", dict(again, usage="embeddings"), "a reactivated model"),
+            ("another model", dict(again, id="vendor/sage-2-mini"), "no commented-out entry of that name"),
+            ("an entry that is active", dict(repoint, name="reed-1-vercel", id="vendor/reed-1"), "no commented-out entry of that name")):
+        built, problem = build_additions(REPLACED_TEMPLATE, day, "ready", [changed])
+        judged("the builder refuses %s" % purpose, None if built is None and needle in problem else "%r" % (problem,))
+    for changed in (repoint, again):
+        built, problem = build_additions(REPLACED_TEMPLATE, day, "to_verify", [changed])
+        judged("the builder refuses %s in the pull request to verify" % ("a comment" if "repoint" in changed else "a model routed again"),
+               None if built is None and "ready pull request, and only there" in problem else "%r" % (problem,))
+        built, problem = build_additions(pointed.replace("sage-4-mini-vercel", "reed-1-vercel"), day, "ready", [changed])
+        judged("the builder refuses %s whose comment names an entry of the file" % changed["name"],
+               None if built is None and "does not name a version" in problem else "%r" % (problem,))
+        built, problem = build_additions(REPLACED_TEMPLATE, day, "ready", [changed, changed])
+        judged("the builder refuses %s twice" % changed["name"], None if built is None and "another item's" in problem else "%r" % (problem,))
+
+    # The pull request of the deletions: the comment that names a deleted entry is a person's to read, unless the plan made on
+    # the file as the deletions leave it says the next run corrects it.
+    present = REPLACED_TEMPLATE.replace(replaced_active("reed-1-vercel", "vendor/reed-1"), gone + "\n" + replaced_active(
+        "sage-4-mini-vercel", "vendor/sage-4-mini") + "\n" + replaced_active("reed-1-vercel", "vendor/reed-1")).replace(
+        "        - reed-1-vercel", "        - reed-1-vercel\n        - mint-2-7-vercel\n        - sage-4-mini-vercel")
+
+    def deleted(*models, text=present, without=("vendor/mint-2.7", "vendor/sage-4-mini")):
+        """(the body of the deletions, the result) of a whole run of the command line."""
+        with tempfile.TemporaryDirectory() as directory:
+            config, body, summary = (os.path.join(directory, name) for name in ("config.yaml.j2", "body.md", "summary.md"))
+            Path(config).write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                main(["--online", "--apply", "--config", config, "--pr-body", body, "--summary", summary],
+                     opener=canned_opener(answers_of(text, *models, without=without), []), environment=RANKING_KEYS)
+            return Path(body).read_text(encoding="utf-8"), Path(config).read_text(encoding="utf-8")
+
+    def sections(body):
+        """{heading: text} of a body."""
+        parts = re.split(r"^(## .*)$", body, flags=re.M)
+        return {parts[at]: parts[at + 1] for at in range(1, len(parts), 2)}
+
+    body, left = deleted()
+    parts = sections(body)
+    followed = parts.get(drift.FOLLOWED_HEADING, "")
+    judged("a deletion lists apart the comments the next run corrects by itself, and leaves nothing to read",
+           first_wrong(("mint-2-7-vercel\n" not in left and names(left) == both, "%r" % names(left)),
+                       (REVIEW_HEADING not in parts, parts.get(REVIEW_HEADING)),
+                       ("`mint-2-1-vercel` sera dit remplacé par `mint-2-5-vercel`" in followed
+                        and "`sage-3-mini-vercel` sera remis en service" in followed, body)))
+    body, _ = deleted(replaced_model("vendor/mint-2.1", window=None))
+    parts = sections(body)
+    judged("a comment the next run cannot correct stays to read, beside the one it does",
+           first_wrong(("mint-2-7-vercel" in parts.get(REVIEW_HEADING, ""), "nothing to read"),
+                       ("sage" not in parts.get(REVIEW_HEADING, "") and "sage-3-mini-vercel" in parts.get(drift.FOLLOWED_HEADING, "")
+                        and "mint" not in parts.get(drift.FOLLOWED_HEADING, ""), body)))
+    body, left = deleted(without=("vendor/mint-2.7", "vendor/sage-4-mini", "vendor/mint-2.5"))
+    parts = sections(body)
+    judged("the active version that would take the place of a deleted one is deleted with it: the comment is not said to be pointed at it",
+           first_wrong(("mint-2-5" not in left, "it is still in the file"),
+                       ("mint-2-5" not in parts.get(drift.FOLLOWED_HEADING, "")
+                        and "`mint-2-1-vercel` sera remis en service" in parts.get(drift.FOLLOWED_HEADING, ""), body)))
+    beside = present.replace("  # images (ai-gateway", "  # images and stands beside the mint-2-7-vercel entry (ai-gateway")
+    body, _ = deleted(text=beside)
+    judged("a comment that speaks of the deleted entry otherwise stays to read",
+           None if "mint-2-7-vercel" in sections(body).get(REVIEW_HEADING, "") else body)
+    return failures
+
+
 COMPANION_ROUTING = """\
 # Routage
 
@@ -14407,6 +14788,7 @@ GROUPS_OF_THE_PARTS = (
         run_provider_route_cases,
         run_ovhcloud_page_cases,
         run_day_answers_cases,
+        run_replaced_version_cases,
     ),
     (
         run_contract_cases,

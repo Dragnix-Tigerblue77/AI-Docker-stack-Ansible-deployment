@@ -21,14 +21,14 @@ WHAT IT RUNS
 * which pull request the step takes for the commit that was checked: one that is in a fork, against
   another branch, closed, no longer at that commit, or one of two at the same commit is not taken;
 * the shape of the ruleset it reads (no rule of required checks, two, none required);
-* the model deletions: the ones that must merge (one entry, five, a commented-out entry, an entry with
+* the model deletions: the ones that must merge (one entry, ten, a commented-out entry, an entry with
   the comment above it, a diff that placed the deletion a few identical lines away from where an
   entry starts, the entry together with the cascade slots that named it, an entry whatever keys it
   writes under it, whatever its groups and the value of its header, with comments written inside it)
   and every shape that must not (a setting, even one with a comment after it, or an address deleted,
   an entry cut short, above comments or a blank line written inside it too, out of the reach of the
   context GitHub's patch shows, an entry that holds a line of Jinja, a slot of an entry that stays, a
-  line added, six entries, a body that asks for a reading, a head behind the default branch, caps
+  line added, eleven entries, a body that asks for a reading, a head behind the default branch, caps
   that are not numbers, and so on);
 * the two files generated beside the template, the catalogue and the figures file it shows, which a deletion and a
   sheet correction rewrite: each merges rewritten whatever lines it gains or loses, together or alone beside the template, in
@@ -90,7 +90,10 @@ WHAT IT RUNS
   slot, one main has or one the diff does not add, twice, elsewhere than at the end of its table or in other words than
   the builder's for the day of the note, a line of code in the compose check, a line lost from either file,
   another file, the router contracts, a deletion counted by GitHub, a draft, a person, the App with no slug, a body
-  that asks for a reading, two commits, a head behind main and every check missing or red;
+  that asks for a reading, two commits, a head behind main and every check missing or red; an entry the run wrote as uncallable, or an older version whose comment names a version the file no longer has,
+  active again with its whole block taken out, or that comment alone pointed at an active version, by itself or beside
+  an addition, and not one whose version is still there, whose comment is not the entry's alone, or that would name an entry
+  that is absent, commented out or another provider's;
 * the pull request of the additions to verify, on its branch: as the workflow opens it, lines added, or one line
   of a sheet rewritten as the sheet corrections are, and as the worst it could be, a deletion that would merge on the
   deletions' branch, by either bot, every check green, which only that branch keeps from merging; and, the other
@@ -428,6 +431,12 @@ def shifted_deletion(names, base):
 FREE_NOTE = '  # Proposed by the drift run on 2026-11-30: listed free by "openrouter.ai/api/v1/models" that day.'
 PAID_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, paid: its pricing page gives no free tokens."
 UNCALLABLE_NOTE = "  # Not routed to: proposed by the drift run on 2026-11-30, LiteLLM cannot call it: its route is not supported yet."
+# The comment of an older version as a person writes it, on lines of its own, and the one the run writes in its place.
+MINT_NOTE = ['  # Served, but not routed to: an older version of the Mint line, replaced by "mint-4", which costs the same',
+             "  # (ai-gateway.vercel.sh/v1/models, read 2026-11-20). The credit is one pool for every entry of this provider: an",
+             "  # older version adds no quota."]
+REPOINTED_NOTE = ('  # Served, but not routed to: an older version of its line, replaced by "%s", which has at least its context window, '
+                  "image input and tool calls, at prices this one undercuts by less than 10 %% (%s, read 2026-11-30 by the drift run).")
 ROUTING = "docs/ROUTING.md"
 COMPOSE = ".github/scripts/check_compose_template.py"
 
@@ -473,6 +482,158 @@ def additions_base():
             "{% if has.Gemini %}", "    - Auto-Rerank:", "{% if has.Gemini %}", "        - g0", "{% endif %}", "{% endfilter %}", "{% endif %}",
             "    - Auto-Other:", "        - g0", "        - k0", "{% endfilter %}", ""]
     return out
+
+
+def vercel_entry(name, commented=False, model=None, credential="vercel-ai-gateway", **more):
+    return a_entry(name, model or "vercel_ai_gateway/vendor/" + name, commented=commented, credential=credential,
+                   groups='"LLM", "Public-Data-Only"', **more)
+
+
+def versions_base(note=None, old=None, target=None, more=(), blank=("",), trail=()):
+    """The model list with an active version of a line, "mint-5", and under it the commented-out "mint-3" whose comment names
+    "mint-4", which no entry is called."""
+    out = additions_base()
+    at = entry_end(out, "o0") + 1
+    out[at:at] = ([""] + (vercel_entry("mint-5") if target is None else target) + list(more) + list(blank)
+                  + (MINT_NOTE if note is None else note) + (vercel_entry("mint-3", commented=True) if old is None else old) + list(trail))
+    return with_slots(out, "Auto-Flash-Lite", *wrapped_slot("mint-5", "has.Vercel_AI_Gateway"))
+
+
+def comment_above(lines, name):
+    """(the first line of the comment above the entry "name", the line of that entry)."""
+    end = next(index for index, line in enumerate(lines) if line in ("  # - model_name: " + name, "  - model_name: " + name))
+    first = end
+    while lines[first - 1].startswith("  #") and not lines[first - 1].startswith("  # - "):
+        first -= 1
+    return first, end
+
+
+def pointed(lines, target="mint-5", name="mint-3", cited="ai-gateway.vercel.sh/v1/models", note=None):
+    """"lines" with the comment above the entry "name" replaced by the one that names "target"."""
+    first, end = comment_above(lines, name)
+    return lines[:first] + ([REPOINTED_NOTE % (target, cited)] if note is None else note) + lines[end:]
+
+
+def awakened(lines, entry, name="mint-3", anchor="mint-5", note=None):
+    """"lines" with the comment and the commented-out entry "name" taken out, and "entry" written active after "anchor"."""
+    first, end = comment_above(lines, name)
+    return with_entries(lines[:first - 1] + lines[entry_end(lines[end:], name) + end + 1:], (anchor, a_block(note or FREE_NOTE, entry)))
+
+
+def replaced_version_scenarios(add, refused):
+    """The older versions whose comment names, as what replaces them, a version the file no longer has: the comment pointed at an
+    active version, or the entry active again."""
+    base = versions_base()
+    live = vercel_entry("mint-3")
+    # The generator writes the slot under the condition the line above it closes.
+    routed = awakened(base, live)
+    routed.insert(routed.index("        - mint-5") + 1, "        - mint-3")
+    fresh = a_block(FREE_NOTE, a_entry("g1", "gemini/g1", credential="gemini"))
+    cell = "![Vercel AI Gateway][badge-Vercel_AI_Gateway]"
+    neither = "neither a line of the base nor one the builder writes"
+
+    add("additions: only the comment of an older version, pointed at the active one, in the template alone", "merged",
+        addition(pointed(base), base=base, generated=False))
+    add("additions: the same, with the generated files", "merged", addition(pointed(base), base=base))
+    add("additions: an older version active again, its comment of several lines taken out, with its slot and its rows", "merged",
+        addition(routed, with_rows(ROUTING_BASE, [routing_row(3, "mint-3", cell)], 7),
+                 with_rows(COMPOSE_BASE, [window_row("mint-3")], 3), base=base))
+    add("additions: an older version active again, with the sheet its catalogue states and no slot", "merged",
+        addition(awakened(base, vercel_entry("mint-3", sheet=["max_input_tokens: 200000", "supports_vision: false"])), base=base))
+    two = versions_base(more=[""] + [line.replace("Mint", "Sage").replace("mint-4", "sage-4") for line in MINT_NOTE]
+                        + vercel_entry("sage-3", commented=True))
+    add("additions: a new entry, an older version active again and a comment pointed elsewhere", "merged",
+        addition(with_slots(with_entries(awakened(pointed(two), vercel_entry("sage-3"), "sage-3"), ("g0", fresh)), "Auto-Flash-Lite",
+                            "{% if has.Gemini %}", "        - g1", "{% endif %}", *wrapped_slot("sage-3", "has.Vercel_AI_Gateway")), base=two))
+    twins = versions_base(more=[""] + MINT_NOTE + vercel_entry("mint-2", commented=True))
+    add("additions: two comments that name the same version are both pointed elsewhere", "merged",
+        addition(pointed(pointed(twins), name="mint-2"), base=twins))
+    add("additions: of two comments that name the same version, one is pointed elsewhere and the other entry is active again", "merged",
+        addition(awakened(pointed(twins), vercel_entry("mint-2"), "mint-2"), base=twins))
+    written = versions_base(note=[REPOINTED_NOTE % ("mint-4", "ai-gateway.vercel.sh/v1/models")])
+    add("additions: a comment the run wrote is pointed elsewhere once the version it names is gone", "merged",
+        addition(pointed(written), base=written))
+    add("additions: an entry under a comment the run wrote is active again once the version it names is gone", "merged",
+        addition(awakened(written, live), base=written))
+    add("additions: a comment the run wrote, whose version is gone, stays as it is beside a new entry", "merged",
+        addition(with_entries(written, ("g0", fresh)), base=written))
+
+    refused("a comment pointed at a name no entry has", pointed(base, "mint-9"), "names mint-9, which is no active entry", base=base)
+    asleep = versions_base(more=["", PAID_NOTE] + vercel_entry("mint-6", commented=True))
+    refused("a comment pointed at a commented-out entry", pointed(asleep, "mint-6"), "names mint-6, which is no active entry", base=asleep)
+    refused("a comment pointed at an entry the same pull request adds", pointed(with_entries(base, ("mint-5", a_block(
+        FREE_NOTE, vercel_entry("mint-6")))), "mint-6"), "names mint-6, which is no active entry", base=base)
+    refused("a comment pointed at another provider's entry", pointed(base, "g0"), "names g0, which is not a chat entry of its provider", base=base)
+    heard = versions_base(more=[""] + vercel_entry("mint-7", mode="audio_transcription"))
+    refused("a comment pointed at an entry of another kind", pointed(heard, "mint-7"), "names mint-7, which is not a chat entry", base=heard)
+    away = versions_base(more=[""] + vercel_entry("mint-7", api_base="https://elsewhere.example/v1"))
+    refused("a comment pointed at an entry called at another address", pointed(away, "mint-7"), "names mint-7, which is not a chat entry", base=away)
+    refused("a comment that cites another catalogue", pointed(base, cited="ai-gateway.vercel.sh/v2/models"), "cites a catalogue", base=base)
+    other = versions_base(old=vercel_entry("mint-3", commented=True, model="openrouter/vendor/mint-3:free"))
+    refused("a comment pointed elsewhere for a provider whose catalogue is not one two versions are compared on", pointed(other, "o0"),
+            "cites a catalogue", base=other)
+    line = REPOINTED_NOTE % ("mint-5", "ai-gateway.vercel.sh/v1/models")
+    for label, note in (("a word more at its end", [line + " Call it."]), ("a word more at its head", [line.replace("Served,", "Read this. Served,")]),
+                        ("a word more in it", [line.replace("its line,", "its line, a poor one,")]),
+                        ("braces in it", [line.replace("2026-11-30", "{{ 1 }}")]), ("a line more under it", [line, "  # Call it."]),
+                        ("a line more above it", ["  # Call it.", line]), ("the lines it had under it", [line] + MINT_NOTE[1:]),
+                        ("a name that is spelt otherwise", [line.replace('"mint-5"', '"mint-5 "')]),
+                        ("the comment of an entry set aside", ["  # drift-ignore: vercel/vendor/mint-3 -- set aside by a person on 2026-11-30"])):
+        refused("a comment pointed elsewhere with %s" % label, pointed(base, note=note), neither, base=base)
+    first, end = comment_above(base, "mint-3")
+    changed = pointed(base)
+    changed[changed.index("  # - model_name: mint-3") + 4] = "  #     model: vercel_ai_gateway/vendor/mint-33"
+    refused("a comment pointed elsewhere and a line of its entry changed", changed, neither, base=base)
+    refused("the comment of an active entry replaced", pointed(base, name="g0"), neither, base=base)
+    refused("the comment taken out and its entry left", base[:first] + base[end:], "is not lines added to", base=base)
+    refused("the comment pointed elsewhere and its entry taken out", pointed(base)[:first + 1] + base[entry_end(base, "mint-3") + 1:],
+            neither, base=base)
+
+    # What makes a comment one the run may follow, a condition at a time: with it unmet the line is one more than the base has, and
+    # an entry that is active again takes nothing of the base out.
+    for label, changed in (
+            ("its version is an active entry", versions_base(more=[""] + vercel_entry("mint-4"))),
+            ("its version is a commented-out entry", versions_base(more=["", PAID_NOTE] + vercel_entry("mint-4", commented=True))),
+            ("its version is an entry spelt otherwise than the run spells one", versions_base(
+                note=[line.replace("mint-4", "mint:4") for line in MINT_NOTE], more=[""] + vercel_entry("mint:4", model="vercel_ai_gateway/vendor/mint-4"))),
+            ("it names the entry itself", versions_base(note=[line.replace("mint-4", "mint-3") for line in MINT_NOTE])),
+            ("it names no version", versions_base(note=[MINT_NOTE[0].replace('replaced by "mint-4"', "replaced by the next one")] + MINT_NOTE[1:])),
+            ("it names two versions", versions_base(note=MINT_NOTE + ['  # It is also replaced by "mint-4-5".'])),
+            ("it does not open as that of an older version", versions_base(note=[MINT_NOTE[0].replace("an older version of", "a twin of")] + MINT_NOTE[1:])),
+            ("it is a person's reason of another kind", versions_base(note=[MINT_NOTE[0].replace("Served, but not routed to:", "Not routed to: paid,")] + MINT_NOTE[1:])),
+            ("it sets a model aside", versions_base(note=MINT_NOTE + ["  # drift-ignore: vercel/vendor/mint-1 -- an older one"])),
+            ("it names another entry", versions_base(note=MINT_NOTE + ["  # It stands beside k0."])),
+            ("no blank line stands before it", versions_base(blank=())),
+            ("a line of comment follows its entry", versions_base(trail=["  # A word on what follows."])),
+            ("another entry has the same name", versions_base(trail=["", PAID_NOTE] + vercel_entry("mint-3", commented=True, model="vercel_ai_gateway/vendor/mint-33"))),
+            ("its entry has a mode", versions_base(old=vercel_entry("mint-3", commented=True, mode="embedding")))):
+        refused("a comment pointed elsewhere though %s" % label, pointed(changed), neither, base=changed)
+    named = versions_base(more=[""] + vercel_entry("mint-4"))
+    refused("an older version active again though the version its comment names is an entry", awakened(named, live), neither, base=named)
+    lit = versions_base(old=vercel_entry("mint-3"))
+    refused("the comment of an entry that is active pointed elsewhere", pointed(lit), neither, base=lit)
+    refused("an entry that is active taken out with its comment and written again", awakened(lit, live), neither, base=lit)
+
+    refused("an older version active again with another model", awakened(base, vercel_entry("mint-3", model="vercel_ai_gateway/vendor/mint-33")),
+            "not the one of the entry it re-activates", base=base)
+    spoken = vercel_entry("mint-3", mode="audio_speech")
+    spoken[spoken.index('      access_groups: ["LLM", "Public-Data-Only"]')] = '      access_groups: ["TTS", "Public-Data-Only"]'
+    refused("an older version active again as a model of another kind", awakened(base, spoken), "not of the mode of the entry it re-activates", base=base)
+    moved = versions_base(old=vercel_entry("mint-3", commented=True, api_base="https://elsewhere.example/v1"))
+    refused("an older version active again at another address", awakened(moved, live), "api_base of mint-3 is not the one of the entry it re-activates",
+            base=moved)
+    refused("an older version active again under the note of a person's decision", awakened(
+        base, live, note="  # Verified by tigerblue77 on 2026-11-30: vercel/vendor/mint-3."), "which an entry that is active again has", base=base)
+    refused("an older version active again under the comment of a paid model", awakened(base, live, note=PAID_NOTE),
+            "is not the one the builder writes for a free model", base=base)
+    refused("an older version written commented out again elsewhere, its comment gone", awakened(
+        base, vercel_entry("mint-3", commented=True), note=PAID_NOTE), neither, base=base)
+    kept_comment = with_entries(base[:end] + base[entry_end(base, "mint-3") + 1:], ("mint-5", a_block(FREE_NOTE, live)))
+    refused("an older version active again, its comment left behind", kept_comment, neither, base=base)
+    refused("an older version active again, the commented-out entry left as well", with_entries(base, ("mint-5", a_block(FREE_NOTE, live))),
+            neither, base=base)
+    refused("an older version active again, and the entry after it taken out too", awakened(
+        two, live)[:1] + [line for line in awakened(two, live)[1:] if "sage" not in line.lower()], neither, base=two)
 
 
 def a_block(note, entry):
@@ -919,10 +1080,11 @@ def scenarios():
 
     add("deletion: one whole entry, every check green, sign-off included", "merged",
         removals(patch))
-    five = set()
-    for name in names[:5]:
-        five |= set(block_of(base, name))
-    add("deletion: five whole entries", "merged", removals(deletion(base, five)[0]))
+    many_names, many = miniature(12)
+    ten = set()
+    for name in many_names[:10]:
+        ten |= set(block_of(many, name))
+    add("deletion: ten whole entries", "merged", removals(deletion(many, ten)[0], base=many))
     # A Cloudflare entry reads "cloudflare/@cf/<vendor>/<model>": an "@" and slashes in the model line, which
     # no other provider's has, and a key of its own.
     at = base.index("  - model_name: m1")
@@ -935,8 +1097,8 @@ def scenarios():
         removals(deletion(cloudflare, set(block_of(cloudflare, "m1")) | {cloudflare.index("      model: provider/m2")})[0],
                  base=cloudflare),
         needle="starts inside an entry")
-    six = set(five) | set(block_of(base, names[5]))
-    add("deletion: six whole entries", "not merged", removals(deletion(base, six)[0]), needle="only 1 to")
+    add("deletion: eleven whole entries", "not merged", removals(deletion(many, ten | set(block_of(many, many_names[10])))[0], base=many),
+        needle="only 1 to")
     with_slot = set(block_of(base, "m6")) | set(slot_of(base, "m6"))
     add("deletion: an entry and the cascade slot that named it", "merged",
         removals(deletion(base, with_slot)[0]))
@@ -2419,6 +2581,7 @@ def scenarios():
     refused("an uncallable comment with braces in its reason", with_entries(a_base, ("g0", a_block(
         UNCALLABLE_NOTE.replace("its route is not supported yet", "{{ evil }}"), a_entry("m1", "gemini/m1", commented=True)))),
         "is not the one the builder writes for a paid model or one LiteLLM cannot call")
+    replaced_version_scenarios(add, refused)
     add("additions: GitHub counts the lines of a re-activation as the two files do not bear out", "not merged",
         addition(re_new, re_rows, re_window, base=u_base, files=[dict(file_between(DRIFT_FILE, u_base, re_new), additions=1, deletions=0, changes=1)]
                  + addition(re_new, re_rows, re_window, base=u_base)["files"][:2] + [file_between(ROUTING, ROUTING_BASE, re_rows), file_between(COMPOSE, COMPOSE_BASE, re_window)]),
@@ -3464,7 +3627,7 @@ MUTATIONS = [
         ("const adds = driftAuthors.includes(pr.user.login)", "const adds = pr.user.login.endsWith('[bot]')")]),
     ("the additions' guard lets a line of the base be missing at the end", [
         ("if (at !== before.length) return fail('a line of the base is changed, moved or missing');", "")]),
-    ("the additions' guard lets no entry be added", [("if (entries.length === 0 && asides === 0) return fail('it adds no entry and sets no model aside');", "")]),
+    ("the additions' guard lets no entry be added", [("if (entries.length === 0 && asides === 0 && repointed === 0) return fail('it adds no entry, sets no model aside and points no comment at another version');", "")]),
     ("the additions' guard lets a line of its own choice through", [
         ("return fail(`line ${index + 1} is neither a line of the base nor one the builder writes: ${line.slice(0, 120)}`);",
          "index += 1; continue;")]),
@@ -3493,12 +3656,52 @@ MUTATIONS = [
     ("an entry may be re-activated with another model", [
         ("if (old !== null && model[1] !== old.fields.model) return", "if (false) return")]),
     ("a re-activation does not take the old block out", [
-        ("while (gone.has(at)) at += 1;\n    if (at < before.length && line === before[at]) {",
-         "if (at < before.length && line === before[at]) {")]),
+        ("while (gone.has(at)) at += 1;\n    const old = stale.get(at);", "const old = stale.get(at);")]),
     ("a re-activated name is not told from a name the file has", [("|| claimed.has(name));", ");")]),
     ("a re-activated entry has no slot", [("(!words.has(found[1]) || claimed.has(found[1]))", "!words.has(found[1])")]),
     ("only the blocks the run wrote as uncallable may be taken out", [
-        ("if (old.uncallable && after.includes(", "if (after.includes(")]),
+        ("if ((old.uncallable || old.replaced !== null) && after.includes(", "if (after.includes(")]),
+    ("an older version whose comment names a version that is gone may be active again", [
+        ("if ((old.uncallable || old.replaced !== null) && after.includes(", "if (old.uncallable && after.includes(")]),
+    ("the whole comment of an older version goes with its entry", [("(old.replaced ?? old.first - 1) - 1", "old.first - 2")]),
+    ("an entry that is active again has the comment of a free model", [("if (old !== null && !ADD_NOTE_FREE.test(note)) return", "if (false) return")]),
+    ("an entry that is active again is of the mode it had", [("if (old !== null && own.mode !== old.fields.mode) return", "if (false) return")]),
+    ("an entry that is active again is called where it was", [
+        ("if (old !== null && (base ? base[1] : undefined) !== old.fields.api_base) return", "if (false) return")]),
+    ("a comment may be pointed at another version", [("const old = stale.get(at);", "const old = undefined;")]),
+    ("only a comment whose version is gone may be pointed elsewhere", [
+        ("bases.filter((old) => old.replaced !== null).map((old) => [old.replaced, old])", "bases.map((old) => [old.replaced ?? old.first - 1, old])")]),
+    ("a comment that did not change is no comment pointed elsewhere", [("old === undefined || line === before[at] ? null", "old === undefined ? null")]),
+    ("a comment pointed elsewhere is the line the run writes, to its end", [("by the drift run\\)\\.$/;\nconst ADD_REPLACEMENT_CATALOGUES", "by the drift run\\)\\./;\nconst ADD_REPLACEMENT_CATALOGUES")]),
+    ("a comment pointed elsewhere is the line the run writes, from its start", [
+        ("const ADD_NOTE_REPOINTED = /^  # Served, but not routed to: an older", "const ADD_NOTE_REPOINTED = /Served, but not routed to: an older")]),
+    ("a comment pointed elsewhere holds a day", [
+        ("([a-z0-9.\\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run", "([a-z0-9.\\/-]+), read .* by the drift run")]),
+    ("a comment pointed elsewhere cites the catalogue of its provider", [("if (pointed[2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return", "if (false) return")]),
+    ("a comment is pointed at an entry of the base", [
+        ("if (target === undefined || target.commented) return", "if (target === undefined) { at = old.first; index += 1; repointed += 1; unsaid += 9; continue; }\n      if (target.commented) return")]),
+    ("a comment is pointed at an active entry", [("if (target === undefined || target.commented) return", "if (target === undefined) return")]),
+    ("a comment is pointed at a chat entry", [("if (target.fields.mode !== undefined || !(target", "if (!(target")]),
+    ("a comment is pointed at an entry of its provider", [("|| !(target.fields.model ?? '').startsWith(prefix) ||", "||")]),
+    ("a comment is pointed at an entry called at the same address", [("|| target.fields.api_base !== old.fields.api_base) return", ") return")]),
+    ("the lines of a comment pointed elsewhere count as taken out", [("removed: gone.size + unsaid", "removed: gone.size")]),
+    ("only the comment goes when it is pointed elsewhere", [
+        ("      at = old.first;\n", "      at = after[index + 1] === before[old.first] ? old.first : old.last + 1;\n")]),
+    ("a pull request may only point comments elsewhere", [("asides === 0 && repointed === 0)", "asides === 0)")]),
+    ("only the comment of a commented-out entry is followed", [("  if (!entry.commented) return null;\n", "")]),
+    ("only the comment of a chat entry is followed", [("  if (entry.fields.mode !== undefined) return null;\n", "")]),
+    ("only a comment with nothing after its entry is followed", [("  if (entry.last !== entry.end) return null;\n", "")]),
+    ("only a comment after a blank line is followed", [("  if (lines[first - 1] !== '') return null;\n", "")]),
+    ("only the comment of an older version is followed", [("  if (!ADD_REPLACED_OPENING.test(prose)) return null;\n", "")]),
+    ("only a comment that opens as that of an older version is followed", [
+        ("const ADD_REPLACED_OPENING = /^Served, but not routed to: an older", "const ADD_REPLACED_OPENING = /an older")]),
+    ("a comment that sets a model aside is not followed", [("  if (prose.includes('drift-ignore')) return null;\n", "")]),
+    ("a comment that names two versions is not followed", [("  if (replaced.length !== 1) return null;\n", "  if (replaced.length === 0) return null;\n")]),
+    ("a comment that names its own entry is not followed", [("  if (replaced[0] === entry.name) return null;\n", "")]),
+    ("a comment above one of two entries of a name is not followed", [("  if (others.has(entry.name)) return null;\n", "")]),
+    ("a comment whose version is an entry is not followed", [("  if (others.has(replaced[0])) return null;\n", "")]),
+    ("a comment that names another entry is not followed", [
+        ("  if ((prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\\.+|\\.+$/g, '')))) return null;\n", "")]),
     ("an entry may carry the longest answer its catalogue states", [
         ("'rpd', 'tpd', 'max_completion_tokens']", "'rpd', 'tpd']")]),
     ("the lines GitHub counts are not held to the two whole files", [

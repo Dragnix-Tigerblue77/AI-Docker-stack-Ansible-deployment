@@ -204,6 +204,13 @@ name: LiteLLM model drift
 # of its own ("uncallable") that "publish" bounds like a paid one, and the day LiteLLM supports it, the same
 # run re-activates it with an item of its own ("reactivate") under the guards of an addition.
 #
+# A commented-out older version says which version replaces it. Once no entry has that name, the ready pull request
+# corrects the comment, by an item that names an active version covering the older one by its catalogue ("repoint"), or
+# routes the older version again where none does ("reactivate" too, with a mark of its own). "publish" reads again in
+# main's file that the name is gone, that the comment is that entry's alone and that the version named is an active entry
+# of the same provider. The deletion pull request writes none of it, and lists the comments the next run corrects under a
+# heading that does not hold its merge.
+#
 # Every provider the model list routes to has its catalogue read here, one that needs a key included, and
 # the offline run fails on an active entry of a provider no reader covers (OmniRoute's virtual routes and the
 # Auto router, which no catalogue lists, apart).
