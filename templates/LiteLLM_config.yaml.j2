@@ -53,6 +53,8 @@
 # keys given, the provider whose first member stands highest coming first, so a row is never edited by hand and a change
 # of the order rewrites it. The keyless providers (OmniRoute, Kilo Gateway, OVHcloud AI Endpoints) end every row that has
 # one, since a member of theirs heads a router only when no keyed provider ahead of it has a key.
+# A cascade writes each member under the condition of its provider's key, even where one provider holds them all: without
+# it the row says more than its cascade gives, and would keep its old head the day the order moves.
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
@@ -11814,10 +11816,12 @@ router_settings:
 {% if head['tts'] %}
 {% filter replace('    - Auto-TTS:\n        - ' ~ head['tts'] ~ '\n', '    - Auto-TTS: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-TTS:
+{% if has.Gemini %}
         - gemini-3-8-flash-tts
         - gemini-3-8-flash-lite-tts
         - gemini-2-5-flash-preview-tts
         - gemini-3-1-flash-tts-preview
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -11896,8 +11900,10 @@ router_settings:
 {% if head['extraction'] %}
 {% filter replace('    - Auto-Extraction:\n        - ' ~ head['extraction'] ~ '\n', '    - Auto-Extraction: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Extraction:
+{% if has.Cloudflare %}
         - clairic-cloudflare
         - clairic-flash-cloudflare
+{% endif %}
 {% endfilter %}
 {% endif %}
 
@@ -11935,10 +11941,12 @@ router_settings:
 {% if head['paid'] %}
 {% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
+{% if has.Anthropic %}
         - claude-fable-5-2-anthropic
         - claude-opus-5-6-anthropic
         - claude-sonnet-5-6-anthropic
         - claude-haiku-5-5-anthropic
+{% endif %}
 {% endfilter %}
 {% endif %}
 
