@@ -5437,6 +5437,42 @@ def speech_value(speech, kind, identifier):
 
 
 ARENA_NEAR_MIN = 8
+# What the longer of two names adds to the shorter one when it is a version: a number of one or two digits, "v" or not.
+NAME_VERSION = re.compile(r"[^a-z0-9]*v?(?P<version>(?P<number>[0-9]+)(?:\.[0-9]+|-[0-9]{1,2}(?![0-9a-z]))*)(?P<unit>[a-z]*)")
+# A month and a day, or a month and a year: the date of a build, which is no version of the model.
+NAME_DATE = re.compile(r"[^a-z0-9]*(?:0[1-9]|1[0-2])[^a-z0-9](?:[0-9]{4}|[0-9]{2})(?![0-9])")
+NAME_SIZE_UNITS = ("b", "m", "k", "t", "x", "bit")
+FIRST_VERSIONS = ("1", "1.0")  # what a name with no version may well be
+
+
+def added_version(longer, length):
+    """The version number the name "longer" adds right after its first "length" letters and digits, or None: "6" for
+    "claude-opus-5-6" after "Claude Opus 5", "1.5" for "muse-glimmer-1-5" after "Muse Glimmer". A size ("27b"), a date
+    ("05-20", "20260414") and the number of a build ("001") are no version."""
+    text, passed, at = str(longer).lower(), 0, 0
+    while at < len(text) and passed < length:
+        passed += len(squash(text[at]))
+        at += 1
+    added = NAME_VERSION.match(text, at)
+    if (added is None or len(added.group("number")) > 2 or added.group("number").startswith("0")
+            or added.group("unit") in NAME_SIZE_UNITS or NAME_DATE.match(text, at)):
+        return None
+    return added.group("version").replace("-", ".")
+
+
+def near_names(identifier, name):
+    """Whether an id and the name a source gives a model are near enough to ask a person: one starts like the other, and they are
+    not two versions of one line, which nobody has to be asked about. They are when the shorter one ends with a number the
+    longer one carries on ("Claude Opus 5" and "claude-opus-5-6"), or when the id states a version, its first apart, and the source
+    none ("muse-glimmer-1-5" and "Muse Glimmer"). An id with no version stays near a versioned name: it may be an alias of it."""
+    key, spelt = squash(identifier), squash(name)
+    if min(len(key), len(spelt)) < ARENA_NEAR_MIN or not (key.startswith(spelt) or spelt.startswith(key)):
+        return False
+    shorter, longer = (spelt, identifier) if len(key) > len(spelt) else (key, name)
+    version = added_version(longer, len(shorter))
+    if version is None:
+        return True
+    return not shorter[-1].isdigit() and (longer is name or version in FIRST_VERSIONS)
 
 
 def match_arena(identifier, level, models):
@@ -5444,18 +5480,17 @@ def match_arena(identifier, level, models):
     and whose static level is "level" (None where the template sets none, which is the provider's default). A name that, level
     left out, spells like the id is the match; the level in a display name must be the entry's, and a name with none is the
     provider's default level, so it is certain only for an entry that sets none. Two names that fit, a name that only starts
-    like the id or is started by it, or a name with no level for an entry that sets one, are doubtful and never taken
-    silently."""
-    key = squash(re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1]))
+    like the id or is started by it ("near_names", which another version is not), or a name with no level for an entry that sets
+    one, are doubtful and never taken silently."""
+    name = re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1])
+    key = squash(name)
     if len(key) < RANKING_MIN_KEY:
         return {"certain": None, "doubtful": []}
     exact, near = [], []
     for model in models:
-        keys = model["keys"]
-        if key in keys:
+        if key in model["keys"]:
             exact.append(model)
-        elif any(len(other) >= ARENA_NEAR_MIN and len(key) >= ARENA_NEAR_MIN and (key.startswith(other) or other.startswith(key))
-                 for other in keys):
+        elif near_names(name, model["base"]):
             near.append(model)
     fits = [model for model in exact if model["level"] == level]
     other_levels = [model for model in exact if model["level"] != level and model["level"] is not None]
@@ -5493,22 +5528,23 @@ def decision_id(entry, key, value):
 def match_record(identifier, level, ranking):
     """{"certain": {"slug", "level", "name"} or None, "doubtful": [...]}: the record of Artificial Analysis's ranking whose family spells
     like the id's last segment, at the level the entry is called at. A family with the level the entry sets, or the only record of a
-    family that has none, gives the link; a name that only starts like the id, or is started by it, or two families that spell
-    alike, are doubtful; an entry that sets no level and a family with several give no link at all, since a record taken at an
-    unknown level describes nothing. A record with no index is no link either."""
+    family that has none, gives the link; a name that only starts like the id, or is started by it ("near_names", which another
+    version is not), or two families that spell alike, are doubtful; an entry that sets no level and a family with several give no
+    link at all, since a record taken at an unknown level describes nothing. A record with no index is no link either."""
     nothing = {"certain": None, "doubtful": []}
     if not isinstance(ranking, dict) or ranking.get("status") != "read":
         return nothing
-    key = squash(re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1]))
+    identifier = re.sub(r":free$", "", str(identifier).rsplit("/", 1)[-1])
+    key = squash(identifier)
     if len(key) < RANKING_MIN_KEY:
         return nothing
     _, families = ranking_families(ranking["models"])
     exact, near = [], []
     for family in families.values():
-        name = squash(family[0]["family"])
-        if name == key:
+        name = family[0]["family"]
+        if squash(name) == key:
             exact.append(family)
-        elif len(key) >= ARENA_NEAR_MIN and len(name) >= ARENA_NEAR_MIN and (key.startswith(name) or name.startswith(key)):
+        elif near_names(identifier, name):
             near.append(family)
 
     def at_level(family):

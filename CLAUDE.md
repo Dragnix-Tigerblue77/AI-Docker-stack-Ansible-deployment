@@ -656,8 +656,8 @@ is; the next is converted to the first one's scale by a monotone calibration fit
 reasons of `docs/ROUTING.md`) attributes them to LMArena. The daily run looks again for a link for every entry that has none,
 in every router, and writes the certain ones into the contracts in the pull request of the sheet corrections (a name that
 matches only one model at the level of the entry, and for a dated `no_record` the record of Artificial Analysis of the level the
-entry sets); a doubtful match is put up for a decision, one comment per candidate on the issue "Rapprochements douteux à
-trancher", kept until main has what a reaction decided, which a thumbs up (written like a sure link) or down (a
+entry sets); a doubtful match, which two versions of one line never are ("Claude Opus 5" for `claude-opus-5-6`), is put up for a
+decision, one comment per candidate on the issue "Rapprochements douteux à trancher", kept until main has what a reaction decided, which a thumbs up (written like a sure link) or down (a
 `not_<kind>_<name>` line under the entry, so that the pairing is not proposed again, the entry staying in the list) settles by
 the same machinery and the same `DECIDERS` as a model to verify, and a `no_record` that says why no record can describe an
 entry is never touched. A source is read by the `read` job alone and is untrusted data.
