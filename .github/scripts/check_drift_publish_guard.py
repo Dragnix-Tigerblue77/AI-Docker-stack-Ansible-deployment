@@ -1044,9 +1044,9 @@ def load_gate_order_guard():
     if script.count(ORDER_BEGIN) != 1 or script.count(ORDER_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ORDER_BEGIN, ORDER_END))
     for pattern, what in (
-            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);\s*if \(ordered\.problem\) \{",
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds, adds \? addReplacedNames\(baseTemplate, headTemplate\) : new Set\(\)\);\s*if \(ordered\.problem\) \{",
              "ask the order guard of the template, on the merge base and the head it read, with what an addition is"),
-            (r"const rows = routingOrderProblem\(baseText, headText, false, new Set\(found\.slots\)\);\s*if \(rows\.problem\) \{",
+            (r"const rows = routingOrderProblem\(baseText, headText, false, new Set\(found\.slots\), new Set\(found\.replaced\)\);\s*if \(rows\.problem\) \{",
              "ask the order guard of the routing document of an addition, with the slots the additions guard found"),
             (r"const rows = routingOrderProblem\(baseText, headText, removals\);\s*if \(rows\.problem\) \{",
              "ask the order guard of the routing document, on the merge base and the head it read")):
@@ -1413,7 +1413,7 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a member under other conditions", "if (under.get(member.name) !== member.conditions.join(',')) {",
      "if (!under.has(member.name)) {"),
     ("refuse a member written twice", "if (seen.has(member.name)) return", "if (false) return"),
-    ("refuse a member lost where nothing may be deleted", "if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return",
+    ("refuse a member lost where nothing may be deleted", "if (!deletions && own(head.members) - own(fresh) !== own(base.members.filter((member) => !dropped.has(member.name)))) return",
      "if (false) return"),
     ("read the ladder as one pool", "const pools = orderPool(was);", "const pools = orderPool(was).map(() => null);"),
     ("read the private twins as a ladder of their own", "new Set(['Auto-Pro-private', 'Auto-Flash-private', 'Auto-Flash-Lite-private']),",
@@ -1462,7 +1462,7 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse a row written twice", "if (seen.has(row[3])) return { problem: `the table", "if (false) return { problem: `the table"),
     ("refuse a rank that is no rank", "if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return"),
     ("refuse a table that loses a row where nothing may be deleted",
-     "if (poolOf(head.router) === null && !deletions && seen.size - added.length !== rest.size) return", "if (false) return"),
+     "if (poolOf(head.router) === null && !deletions && seen.size - added.length !== [...rest.keys()].filter((name) => !dropped.has(name)).length) return", "if (false) return"),
     ("read the ladder's tables as one pool", "let pool = new Map();", "let pool = null;"),
     ("refuse a row the ladder's tables hold twice", "if (ladderSeen.has(row[3])) return", "if (false) return"),
     ("refuse a row of the ladder changed beside its rank",
@@ -2007,11 +2007,12 @@ BASE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 BUILDER_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const { additionsTemplate, additionCompanions } = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions };')();
+const guards = require(input.guards);
+const { additionsTemplate, additionCompanions } = new Function(...Object.keys(guards), input.builder + '\nreturn { additionsTemplate, additionCompanions };')(...Object.values(guards));
 process.stdout.write(JSON.stringify(input.cases.map((c) => {
   const built = additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem !== undefined) return { problem: String(built.problem) };
-  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
+  const companions = additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named, built.replaced, built.text);
   return { text: built.text, companions: companions.problem !== undefined ? { problem: String(companions.problem) } : companions };
 })));
 """
@@ -2232,7 +2233,7 @@ def load_builder():
             (r"const content = kept !== null && onlyDaysDiffer\(kept, \{ text: orderedText, notes: built\.notes \}\) \? kept : orderedText;",
              "push the text it built, in the rules' order, or the branch's own where only the days differ"),
             (r"const companions = additionCompanions\(await templateAt\(base, routingDocument\), await templateAt\(base, composeCheck\), "
-             r"built\.slotted, kind, built\.named\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
+             r"built\.slotted, kind, built\.named, built\.replaced, built\.text\);\s*if \(companions\.problem\) \{\s*core\.setFailed\([^;]*\);\s*return;\s*\}",
              "build the rows the slots and the specialised entries call for on the files of the commit it builds on, and stop "
              "when it cannot"),
             (r"if \(kind === 'to_verify' && pr\) await syncDecisionComments\(pr, part\.items\);",
@@ -2393,6 +2394,9 @@ REPOINT = dict(item("vercel", "vendor/mint-2.1", "mint-2-1-vercel"), repoint="mi
 AGAIN = dict(item("vercel", "vendor/sage-3-mini", "sage-3-mini-vercel"), reactivate="replaced")
 
 
+HEAD_REPLACED = "real template: a paid model takes the place of the head of its router"
+
+
 def replaced_version_scenarios(real, add):
     """The scenarios of a comment that names, as what replaces its model, a version the file no longer has: the comment
     pointed at another version, or its entry written active again, on made-up entries put in the real template."""
@@ -2462,6 +2466,30 @@ def replaced_version_scenarios(real, add):
     add("real template: a comment pointed elsewhere twice is refused", [REPOINT, REPOINT], "already another item's", base=base)
     add("real template: a new model does not take the name of an entry whose comment is pointed elsewhere",
         [REPOINT, item("openrouter", "vendor/fresh-one:free", "mint-2-1-vercel")], "is already a word of the template or another item's", base=base)
+
+    # A new version that takes the place of an active one, whose comment is its own.
+    newest = "  - model_name: mint-2-5-vercel\n"
+    held = varied("\n\n" + newest, "\n\n  # The newest of the Mint line.\n" + newest)
+    replace = dict(item("vercel", "vendor/mint-3", "mint-3-vercel"), replaces=["mint-2-5-vercel"])
+    add("real template: a new version takes the place of an active one", [replace], base=held)
+    alone = "only a ready chat model of a provider with one quota"
+    add("real template: a model takes no place in the pull request to verify", [replace], alone, base=held, kind="to_verify")
+    add("real template: a model takes no place with a usage", [dict(replace, usage="embeddings")], alone, base=held)
+    for names in ([], "mint-2-5-vercel", [5], ["mint-2-5-vercel"] * 2):
+        add("real template: what is replaced is a list of names: %r" % (names,), [dict(replace, replaces=names)], alone, base=held)
+    add("real template: a higher price is one a person accepted", [dict(replace, dearer=True)], "a higher price is one a person accepted",
+        base=held)
+    absent = "is no active chat model of the provider"
+    add("real template: an absent entry is not replaced", [dict(replace, replaces=["mint-9-vercel"])], absent, base=held)
+    add("real template: a commented-out entry is not replaced", [dict(replace, replaces=["sage-3-mini-vercel"])], absent, base=held)
+    add("real template: an entry with no comment of its own is not replaced", [replace], "is not certainly its own", base=base)
+    add("real template: two models do not take the place of one entry",
+        [replace, dict(item("vercel", "vendor/mint-4", "mint-4-vercel"), replaces=["mint-2-5-vercel"])], "take the place of one entry",
+        base=held)
+    real_head = re.search(r"'paid':\s+'([a-z0-9-]+)' if has\.Anthropic", real)
+    if real_head:
+        add(HEAD_REPLACED,
+            [dict(item("anthropic", "claude-next-9", "claude-next-9-anthropic"), replaces=[real_head.group(1)])], base=real)
 
     first = mint.split("\n")[0] + "\n"
     told = "does not name a version the template no longer has"
@@ -3031,7 +3059,7 @@ def script_verdict(drift, base, date, kind, items):
         # An item a person set aside writes one line and no entry, so the checks of the entries leave it out, as the script does.
         entries = None if problem is not None else [each for each in items if "dropped" not in each]
         if problem is None:
-            made, why = drift.addition_companions(*companion_bases(), base, entries, kind)
+            made, why = drift.addition_companions(*companion_bases(), base, entries, kind, text)
             companions = {"problem": why} if why else made
         SCRIPT_VERDICTS[key] = (text, problem, None if problem is not None else drift.addition_problem(base, text, entries),
                                 companions)
@@ -4234,7 +4262,7 @@ def additions_cases():
 
 def play_builder(builder, cases):
     routing, compose = companion_bases()
-    payload = {"builder": builder, "routing": routing, "compose": compose,
+    payload = {"builder": builder, "guards": str(ROOT / SHARED_GUARDS), "routing": routing, "compose": compose,
                "cases": [{"base": base, "date": date, "kind": kind, "items": items}
                          for _, base, date, kind, items, _ in cases]}
     results = node(BUILDER_HARNESS, payload)
@@ -4343,7 +4371,7 @@ ADDITION_MUTATIONS = [
     ("refuse a head table with no row for the router", "if (!rows.has(router)) return { problem: `the head table of the template has no row for ${router}` };",
      "if (!rows.has(router)) continue;"),
     ("write the members of a router that has other providers under their key",
-     " && ADDITION_ROUTERS[router].members === undefined)) return [`        - ${name}`];", ")) return [`        - ${name}`];"),
+     " && ADDITION_ROUTERS[router].members === undefined && router !== 'paid')) return [`        - ${name}`];", " && router !== 'paid')) return [`        - ${name}`];"),
     ("refuse a sheet that is no sheet", "if (Object.hasOwn(item, 'sheet') && !sheetFits(item.sheet)) return", "if (false) return"),
     ("refuse a sheet's count of thirteen digits", "sheet[field] <= 999999999999", "true"),
     ("refuse a sheet's count of zero", "sheet[field] >= 1 &&", ""),
@@ -4383,7 +4411,7 @@ ADDITION_MUTATIONS = [
     ("refuse a provider this does not read", "!Object.hasOwn(ADDITION_PROVIDERS, provider)",
      "!(provider in ADDITION_PROVIDERS)"),
     ("keep a ready addition to a provider whose API states its free tier or whose row says it is paid",
-     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped'))",
+     "if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped') && !Object.hasOwn(item, 'replaces'))",
      "if (false)"),
     ("keep a ready addition active",
      "if (kind === 'ready' && anchor.commented && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable'))", "if (false)"),
@@ -4492,7 +4520,15 @@ ADDITION_MUTATIONS = [
      "if (false) return `"),
     ("let a provider that LiteLLM calls for the kind be a member of the router without being its key",
      "&& !(ADDITION_ROUTERS[router].members ?? []).includes(provider)) return `", ") return `"),
-    ("give an entry a slot at the tail of its router", "if (tail !== null) slotsBefore.set(tail, written);", ""),
+    ("leave the place of another to a ready chat model", "kind !== 'ready' || !Object.hasOwn(ADDITION_REPLACEMENT_CATALOGUES, provider) || hasUsage ||",
+     "!Object.hasOwn(ADDITION_REPLACEMENT_CATALOGUES, provider) ||"),
+    ("take a list of names to replace", "new Set(list).size === list.length) ||", "true) ||"),
+    ("take a higher price from a person alone", "|| !Object.hasOwn(item, 'verified'))) return { problem: 'a higher price", ")) return { problem: 'a higher price"),
+    ("replace an active entry alone", "!each.commented && each.name === old", "each.name === old"),
+    ("replace an entry under its own comment alone", "if (first === null) return { problem: `the comment above ${old} is not certainly its own` };", ""),
+    ("leave one entry to one model", "if (item.replaces.some((old) => renames.has(old))) return", "if (false) return"),
+    ("comment the replaced entry out", "for (let at = entry.start; at <= entry.last; at++) rewritten.push([at, `  # ${lines[at].slice(2)}`]);", ""),
+    ("give an entry a slot at the tail of its router", "if (tail === null) continue;", "continue;"),
     ("write a slot under the key of its provider",
      "return [`{% if ${condition} %}`, `        - ${name}`, '{% endif %}'];", "return [`        - ${name}`];"),
     ("write a slot inside the block that closes the cascade", "if (depth === 0) return index;", "if (depth === 99) return index;"),
@@ -4657,7 +4693,7 @@ ADDITION_MUTATIONS = [
     ("keep a decided addition in the ready pull request", "(kind !== 'ready' || Object.hasOwn(item, 'paid'))", "false"),
     ("write the note that says who verified a model", "if (Object.hasOwn(item, 'verified')) note =", "if (false) note ="),
     ("write the line that sets a model aside as the script does", "-- set aside by ${item.dropped.by} on ${item.dropped.on}", "-- set aside by a person on ${item.dropped.on}"),
-    ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return", ") return"),
+    ("need no free tier to write a model a person decided", " && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped') && !Object.hasOwn(item, 'replaces')) return", " && !Object.hasOwn(item, 'replaces')) return"),
     ("refuse a decided item the gate did not attest", "if (!said || said.action !== choice", "if (said.action !== choice"),
     ("refuse a decision attested for the other choice", "said.action !== choice ||", ""),
     ("refuse a decision attested on another day", "said.on !== stated.on ||", ""),
@@ -5451,8 +5487,9 @@ ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END = "// BEGIN additions guard", "// END
 
 ADDITIONS_GUARD_HARNESS = r"""
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const builder = new Function(input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON, ADDITION_REPLACED_OPENING, ADDITION_REPLACEMENT_CATALOGUES, additionRepointedNote };')();
-const guard = new Function(input.guard + '\nreturn { additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING, ADD_REPLACED_OPENING, ADD_NOTE_REPOINTED, ADD_REPLACEMENT_CATALOGUES };')();
+const guards = require(input.guards);
+const builder = new Function(...Object.keys(guards), input.builder + '\nreturn { additionsTemplate, additionCompanions, ADDITION_PROVIDERS, ADDITION_USAGES, ADDITION_NOT_KNOWN, ADDITION_LEVEL, ADDITION_REASON, ADDITION_READY_CELLS, ADDITION_UNMEASURED, ADDITION_UNMEASURED_REASON, ADDITION_VERIFIED_BILLING, ADDITION_SPECIALISED, ADDITION_SPECIALISED_VERIFIED_REASON, ADDITION_NAMED_VERIFIED_REASON, ADDITION_REPLACED_OPENING, ADDITION_REPLACEMENT_CATALOGUES, additionRepointedNote, ADDITION_PAID_BILLING, additionOlderNote };')(...Object.values(guards));
+const guard = new Function(...Object.keys(guards), input.guard + '\nreturn { addReplacedNames, ADD_NOTE_PAID_REPLACED, additionsProblem, additionsCompanionProblem, ADD_LABELS, ADD_PROVIDER_CELLS, ADD_ROW_CELLS, ADD_MODES, ADD_SPECIALISED, ADD_SPECIALISED_KEPT_REASON, ADD_NAMED_KEPT_REASON, ADD_NAMED_CELLS, ADD_NAMED_HEADING, ADD_REPLACED_OPENING, ADD_NOTE_REPOINTED, ADD_REPLACEMENT_CATALOGUES };')(...Object.values(guards));
 const order = new Function(input.order + '\nreturn { orderProblem };')();
 const HEAD = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const same = (a, b) => JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...new Set(b)].sort());
@@ -5460,8 +5497,9 @@ const tables = [];
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.label), guard.ADD_LABELS)) tables.push('the labels of the providers');
 if (!same(Object.values(builder.ADDITION_PROVIDERS).map((each) => each.cell), guard.ADD_PROVIDER_CELLS)) tables.push('the provider cells of a row of the routing document');
 const cells = [builder.ADDITION_NOT_KNOWN, builder.ADDITION_LEVEL, builder.ADDITION_REASON, ...Object.values(builder.ADDITION_READY_CELLS),
-  builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING];
+  builder.ADDITION_UNMEASURED, builder.ADDITION_UNMEASURED_REASON, builder.ADDITION_VERIFIED_BILLING, builder.ADDITION_PAID_BILLING];
 const sorted = (object) => JSON.stringify(Object.entries(object).sort());
+if (![false, true].every((voted) => guard.ADD_NOTE_PAID_REPLACED.test(builder.additionOlderNote('anthropic', 'a-9-b', '2026-01-02', voted)))) tables.push('the comment written above a paid model that is replaced');
 const note = Object.keys(builder.ADDITION_REPLACEMENT_CATALOGUES).map((provider) => builder.additionRepointedNote(provider, 'a-9-b', '2026-01-02'));
 if (note.length === 0 || !note.every((line) => guard.ADD_NOTE_REPOINTED.test(line))) tables.push('the comment written when a version is gone');
 if (String(builder.ADDITION_REPLACED_OPENING) !== String(guard.ADD_REPLACED_OPENING)) tables.push('how the comment of an older version opens');
@@ -5477,11 +5515,11 @@ if (guard.ADD_NAMED_HEADING !== '### Entrées appelées par leur nom' || !input.
 const out = input.cases.map((c) => {
   const built = builder.additionsTemplate(c.base, c.date, c.kind, c.items);
   if (built.problem) return { skipped: built.problem };
-  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named);
+  const companions = builder.additionCompanions(input.routing, input.compose, built.slotted, c.kind, built.named, built.replaced, built.text);
   if (companions.problem) return { skipped: companions.problem };
   // The gate puts the head table back to the base's before it reads the additions: through its order guard where that reads the
   // builder's text (its cascades written one slot to a condition, as the generator rewrites them), else by the table alone.
-  const ordered = order.orderProblem(c.base, built.text, false, true);
+  const ordered = order.orderProblem(c.base, built.text, false, true, guard.addReplacedNames(c.base, built.text));
   const text = ordered.problem ? built.text.replace(HEAD, () => HEAD.exec(c.base)[0]) : ordered.rebuilt;
   const found = guard.additionsProblem(c.base, text);
   const result = { template: found.problem ?? null, entries: found.problem ? 0 : found.entries.length, order: ordered.problem ?? null };
@@ -5503,11 +5541,11 @@ def load_additions_guard():
     if script.count(ADDITIONS_GUARD_BEGIN) != 1 or script.count(ADDITIONS_GUARD_END) != 1:
         raise SystemExit("the gate's script must hold the markers %r and %r once each" % (ADDITIONS_GUARD_BEGIN, ADDITIONS_GUARD_END))
     for pattern, what in (
-            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds\);",
+            (r"const ordered = orderProblem\(baseTemplate, headTemplate, removals, adds, adds \? addReplacedNames\(baseTemplate, headTemplate\) : new Set\(\)\);",
              "put the head of the additions back in the base's order before it reads it"),
             (r"const found = additionsProblem\(baseTemplate, ordered\.rebuilt\);\s*if \(found\.problem\) \{",
              "ask the additions guard of the template on the merge base and the head put back in its order"),
-            (r"const onlyMoved = reordered\(each\) && headText === baseText && headTextRead !== baseText;\s*"
+            (r"const kept = addWithoutReplaced\(each\.filename, baseText, found\);\s*const onlyMoved = headText === kept && \(kept !== baseText \|\| \(reordered\(each\) && headTextRead !== baseText\)\);\s*"
              r"const problem = onlyMoved \? null : additionsCompanionProblem\(each\.filename, baseText, headText, found\);",
              "ask the additions guard of each file beside the template, on the merge base and the head put back in its order")):
         if not re.search(pattern, script):
@@ -5527,12 +5565,14 @@ def additions_guard_wrong(guard=None, builder=None):
     for name, base, date, kind, items, expected in cases:
         # The miniature template has providers in no data group the real table gives them: only the real file, and the
         # files a run wrote entries in, say what the guard must accept.
-        if expected is not None or base == miniature or name.startswith("miniature"):
+        # A model written in the place of a head stands first in its cascade until the generator orders the file, which
+        # the publish job does before the gate reads it: the builder's own text is nothing the gate is asked.
+        if expected is not None or base == miniature or name.startswith("miniature") or name == HEAD_REPLACED:
             continue
         played.append((name, base, date, kind, items))
     routing, compose = companion_bases()
     answer = node(ADDITIONS_GUARD_HARNESS, {
-        "guard": guard, "builder": builder, "order": load_gate_order_guard(), "routing": routing, "compose": compose,
+        "guard": guard, "builder": builder, "guards": str(ROOT / SHARED_GUARDS), "order": load_gate_order_guard(), "routing": routing, "compose": compose,
         "cases": [{"base": base, "date": date, "kind": kind, "items": items} for _, base, date, kind, items in played]})
     wrong = [("the tables", "the gate's table of %s is not the builder's" % table) for table in answer["tables"]]
     if answer["cells"] != drift_module().PROVIDER_ROUTING_CELLS:

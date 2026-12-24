@@ -269,7 +269,7 @@ const slotRefusal = (provider, usage, held = null) => {
 const slotLines = (provider, router, name) => {
   const condition = ADDITION_SLOT_CONDITIONS[provider];
   const providers = ADDITION_ROUTERS[router].providers;
-  if (condition === null || (providers !== undefined && providers.length === 1 && providers[0] === provider && !ADDITION_ROUTERS[router].keylessMembers && ADDITION_ROUTERS[router].members === undefined)) return [`        - ${name}`];
+  if (condition === null || (providers !== undefined && providers.length === 1 && providers[0] === provider && !ADDITION_ROUTERS[router].keylessMembers && ADDITION_ROUTERS[router].members === undefined && router !== 'paid')) return [`        - ${name}`];
   return [`{% if ${condition} %}`, `        - ${name}`, '{% endif %}'];
 };
 // The row of a router in the template's "head" table, completed for the providers that have a member of its cascade:
@@ -278,6 +278,17 @@ const slotLines = (provider, router, name) => {
 // keys); a file with no head table has nothing to complete. "terms" is { router: [[key, name]] } in the order the slots were written. Returns { text } or { problem }.
 const ADDITION_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const ADDITION_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
+// The rows of the "head" table as { index, chain }; none where there is no table.
+const additionHeadRows = (lines) => {
+  const text = lines.join('\n');
+  const block = ADDITION_HEAD_BLOCK.exec(text);
+  if (!block) return [];
+  const first = text.slice(0, block.index + block[0].indexOf('{', block[0].indexOf('=')) + 1).split('\n').length - 1;
+  return block[1].split('\n').flatMap((row, offset) => {
+    const parsed = ADDITION_HEAD_ROW.exec(row);
+    return parsed ? [{ index: first + offset, router: parsed[2], chain: parsed[3] }] : [];
+  });
+};
 const additionHeadExtension = (text, terms) => {
   const block = ADDITION_HEAD_BLOCK.exec(text);
   if (terms.size === 0 || !block) return { text };
@@ -344,6 +355,7 @@ const ADDITION_READY_CELLS = {
 };
 const ADDITION_VERIFIED_BILLING = 'gratuit, vérifié par une personne : voir le commentaire de l\'entrée';
 const ADDITION_UNMEASURED_REASON = 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade';
+const ADDITION_PAID_BILLING = 'au jeton, sur le solde du compte';
 const ADDITION_SHEET_FIELDS = ['max_input_tokens', 'max_output_tokens', 'supports_vision'];
 // A sheet as a catalogue states it of a text model: one to three of its fields, the counts positive whole
 // numbers of at most twelve digits and the image flag a boolean.
@@ -353,7 +365,7 @@ const sheetFits = (sheet) => sheet !== null && typeof sheet === 'object' && !Arr
       : Number.isInteger(sheet[field]) && sheet[field] >= 1 && sheet[field] <= 999999999999));
 // The keys an item may carry beside its provider, its id and its name, and the limits a provider's page states of a
 // model, in the order its entries write them: one to four, each a positive whole number of at most twelve digits.
-const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'repoint', 'verified', 'dropped', 'specialised'];
+const ADDITION_ITEM_KEYS = ['id', 'name', 'provider', 'usage', 'sheet', 'paid', 'limits', 'unmeasured', 'uncallable', 'reactivate', 'repoint', 'verified', 'dropped', 'specialised', 'replaces', 'repoints', 'dearer'];
 // What an item that re-activates an entry may carry: "reactivate" is true for one this run wrote as uncallable, and
 // "replaced" for an older chat model whose comment names a version the file no longer has, written as any ready model is.
 const ADDITION_REPLACED = 'replaced';
@@ -431,8 +443,115 @@ const ADDITION_UNCALLABLE_NOTE = /^  # Not routed to: proposed by the drift run 
 // How the comment of an older version opens, and the providers whose catalogue states all that such a version is compared
 // with a newer one on: the comment this run writes in place of one whose version is gone cites it.
 const ADDITION_REPLACED_OPENING = /^Served, but not routed to: an older (?:version|snapshot) of /;
-const ADDITION_REPLACEMENT_CATALOGUES = { vercel: 'ai-gateway.vercel.sh/v1/models' };
+const ADDITION_REPLACEMENT_CATALOGUES = { vercel: 'ai-gateway.vercel.sh/v1/models', anthropic: 'platform.claude.com/docs/en/about-claude/pricing.md' };
 const additionRepointedNote = (provider, name, date) => `  # Served, but not routed to: an older version of its line, replaced by "${name}", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
+// What a paid replacement writes above the version it comments out; a free one writes additionRepointedNote().
+const additionOlderNote = (provider, name, date, voted = false) => (ADDITION_PROVIDERS[provider].free !== undefined
+  ? additionRepointedNote(provider, name, date)
+  : `  # Served, but not routed to: an older version of its line, replaced by "${name}", which has at least its context window, longest answer, image input and tool calls, ${voted ? 'at a higher price a person accepted' : 'and asks no higher price for input, output or a cache read'} (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`);
+// The settings of "litellm_params" no new entry copies from the others of its provider: what names the model and how it
+// is reached, what the builder writes itself, its limits, and what a person chose for one model.
+const ADDITION_UNCOPIED_SETTINGS = ['model', 'api_key', 'litellm_credential_name', 'api_base', 'extra_headers', 'max_retries', 'num_retries', 'retry_policy', 'allowed_openai_params', 'max_tokens', 'reasoning_effort', ...ADDITION_LIMIT_FIELDS];
+const additionEntrySettings = (lines, entry) => {
+  const block = lines.slice(entry.start, entry.end + 1);
+  const open = block.indexOf('    litellm_params:');
+  if (open < 0) return [];
+  const settings = [];
+  let current = null;
+  for (const line of block.slice(open + 1)) {
+    const head = /^ {6}([A-Za-z_][A-Za-z0-9_]*):.*$/.exec(line);
+    if (head) {
+      current = ADDITION_UNCOPIED_SETTINGS.includes(head[1]) ? null : [line];
+      if (current) settings.push(current);
+    } else if (line.startsWith('       ')) {
+      if (current && !line.trimStart().startsWith('#')) current.push(line);
+    } else if (!line.startsWith('      #')) break;
+  }
+  return settings.map((setting) => setting.join('\n'));
+};
+// The lines of the settings every active entry of this provider and mode holds with the same text, where there are
+// two at least. A provider is the prefix of its "model:" and its "api_base".
+const additionCopiedSettings = (lines, entries, model, base, mode) => {
+  const group = entries.filter((entry) => !entry.commented && String(entry.fields.model).split('/')[0] === model.split('/')[0] &&
+    entry.fields.api_base === base && entry.fields.mode === mode).map((entry) => additionEntrySettings(lines, entry));
+  if (group.length < 2) return [];
+  return group[0].filter((setting) => group.slice(1).every((other) => other.includes(setting))).flatMap((setting) => setting.split('\n'));
+};
+// The index of the first line of the comment of an active entry, or null where it is not certainly its own: it follows a
+// blank line, shares no heading, names no other entry but in the forms of a cross-reference, holds no "drift-ignore:"
+// line, and the entry is followed by a blank line or the end of a block.
+const additionOwnComment = (lines, entries, entry) => {
+  let first = entry.start;
+  while (first > 0 && lines[first - 1].startsWith('  #')) first -= 1;
+  const after = lines[entry.last + 1] ?? '';
+  if (first === entry.start || first === 0 || lines[first - 1] !== '' || (after !== '' && !after.startsWith('{%'))) return null;
+  let prose = lines.slice(first, entry.start).map((line) => line.slice(3).trim()).join(' ');
+  if (prose.includes('drift-ignore') || prose.includes('====')) return null;
+  const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
+  for (const other of others) {
+    const name = `(?<![A-Za-z0-9_.-])${other.replace(/[.]/g, '\\.')}(?![A-Za-z0-9_-])`;
+    prose = prose.replace(new RegExp(`replaced by "${name}"|replaces "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
+  }
+  return prose.split(/[^A-Za-z0-9_.-]+/).some((word) => others.has(word.replace(/^\.+|\.+$/g, ''))) ? null : first;
+};
+// What an item with "replaces" does to the comments of "model_list" beside adding its entry: each entry it names is
+// commented out under one note, and each version of "repoints" names it too. { deleted, rewritten } or { problem }.
+const additionReplacementEdits = (lines, entries, item, date, anchor) => {
+  const { provider, name, replaces: gone } = item;
+  const deleted = [];
+  const rewritten = [];
+  const own = (entry) => providerOf(entry.fields.model, entry.fields.api_base) === provider;
+  for (const old of gone) {
+    const entry = entries.find((each) => !each.commented && each.name === old);
+    if (entry === undefined || entry.fields.mode !== undefined || !own(entry) || ['api_base', 'litellm_credential_name', 'api_key'].some((field) => entry.fields[field] !== anchor.fields[field])) return { problem: `${old} is no active chat model of the provider of ${name}, with its base and credential` };
+    const first = additionOwnComment(lines, entries, entry);
+    if (first === null) return { problem: `the comment above ${old} is not certainly its own` };
+    for (let at = first + 1; at < entry.start; at++) deleted.push(at);
+    rewritten.push([first, additionOlderNote(provider, name, date, Object.hasOwn(item, 'dearer'))]);
+    for (let at = entry.start; at <= entry.last; at++) rewritten.push([at, `  # ${lines[at].slice(2)}`]);
+  }
+  for (const old of item.repoints ?? []) {
+    const entry = entries.find((each) => each.commented && each.name === old);
+    // Read as it will be once the entries replaced are commented out: the version it names is still active here.
+    const first = entry === undefined ? null : additionReplacedComment(lines, entries.filter((each) => !gone.includes(each.name)), entry);
+    const named = first === null ? null : /replaced by "([^"]*)"/.exec(lines.slice(first, entry.start).map((line) => line.slice(3).trim()).join(' '))[1];
+    if (named === null || !gone.includes(named) || !own(entry)) return { problem: `the comment of ${old} does not name a version that ${name} replaces` };
+    for (let at = first + 1; at < entry.start; at++) deleted.push(at);
+    rewritten.push([first, additionOlderNote(provider, name, date)]);
+  }
+  return { deleted, rewritten };
+};
+// The places the entries of "renames" (Map of a replaced name to the one that takes its place), now commented out,
+// leave: their slots in every cascade, an emptied "{% if %}" with them, and the rows of the "head" table, which name the
+// new one. { deleted, rewritten } or { problem } where one is named anywhere else outside the comments.
+const additionUnslot = (lines, renames) => {
+  const deleted = new Set();
+  lines.forEach((line, index) => { if (line.startsWith('        - ') && renames.has(line.slice(10))) deleted.add(index); });
+  const slots = new Set(deleted);
+  lines.forEach((line, index) => {
+    if (!/^\{%-?\s*if\b.*%\}$/.test(line)) return;
+    let end = index + 1;
+    while (slots.has(end)) end += 1;
+    if (end > index + 1 && /^\{%-?\s*endif\s*-?%\}$/.test(lines[end] ?? '')) deleted.add(index).add(end);
+  });
+  const rewritten = new Map();
+  for (const row of additionHeadRows(lines)) {
+    let line = lines[row.index];
+    for (const [old, name] of renames) line = line.split(`'${old}'`).join(`'${name}'`);
+    if (line !== lines[row.index]) rewritten.set(row.index, line);
+  }
+  const left = new Set();
+  let block = false;
+  lines.forEach((original, index) => {
+    const line = rewritten.get(index) ?? original;
+    if (line === 'model_list:' || (block && /^[A-Za-z_][A-Za-z0-9_]*:/.test(line))) block = line === 'model_list:';
+    if (!block && !deleted.has(index) && !line.trimStart().startsWith('#')) {
+      for (const word of line.match(/[A-Za-z0-9_.-]+/g) ?? []) if (renames.has(word)) left.add(word);
+    }
+  });
+  if (left.size > 0) return { problem: `the template names ${[...left].sort().join(', ')} where this cannot follow it` };
+  return { deleted, rewritten };
+};
 const ADDITION_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
 const ADDITION_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
 const providerOf = (model, apiBase) => {
@@ -527,6 +646,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
   const named = [];
   const deleted = new Set();
   const rewritten = new Map();
+  const renames = new Map();
   for (const item of items) {
     if (item === null || typeof item !== 'object' || Array.isArray(item) || !['id', 'name', 'provider'].every((key) => Object.hasOwn(item, key)) || !Object.keys(item).every((key) => ADDITION_ITEM_KEYS.includes(key)) || (Object.hasOwn(item, 'sheet') && Object.hasOwn(item, 'usage'))) return { problem: 'an item is not {provider, id, name} with, at most, a usage or a sheet, a paid reason, the limits of its free plan and the mark that no ranking measures it' };
     if (!decisionFits(item)) return { problem: 'an item\'s decision is not one a person of DECIDERS made on a day, nor a dropped item\'s alone' };
@@ -551,7 +671,14 @@ const additionsTemplate = (baseText, date, kind, items) => {
     const imageThroughOpenAI = (item.usage === 'image' || item.usage === 'image_edit') && Object.hasOwn(ADDITION_IMAGE_ROUTES, provider);
     const rerankThroughCohere = item.usage === 'rerank' && Object.hasOwn(ADDITION_RERANK_ROUTES, provider);
     const prefix = embedsThroughEnv || imageThroughOpenAI ? 'openai/' : rerankThroughCohere ? 'cohere/' : spec.prefix;
-    if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
+    if (Object.hasOwn(item, 'dearer') && (item.dearer !== true || !Object.hasOwn(item, 'replaces') || !Object.hasOwn(item, 'verified'))) return { problem: 'a higher price is one a person accepted, for a model that takes the place of others' };
+    if (Object.hasOwn(item, 'replaces') || Object.hasOwn(item, 'repoints')) {
+      const lists = [item.replaces].concat(Object.hasOwn(item, 'repoints') ? [item.repoints] : []);
+      if (kind !== 'ready' || !Object.hasOwn(ADDITION_REPLACEMENT_CATALOGUES, provider) || hasUsage ||
+          !lists.every((list) => Array.isArray(list) && list.length > 0 && list.every((one) => typeof one === 'string') && new Set(list).size === list.length) ||
+          ['paid', 'uncallable', 'specialised', 'reactivate', 'repoint', 'dropped'].some((key) => Object.hasOwn(item, key))) return { problem: 'only a ready chat model of a provider with one quota takes the place of others' };
+    }
+    if (kind === 'ready' && spec.free === undefined && !Object.hasOwn(item, 'paid') && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'verified') && !Object.hasOwn(item, 'dropped') && !Object.hasOwn(item, 'replaces')) return { problem: 'a ready addition is of a provider whose API states its free tier, and only' };
     if (typeof id !== 'string' || !ADDITION_ID.test(id)) return { problem: 'an id is not spelt like one' };
     if (spec.freeSuffix !== undefined && !id.endsWith(spec.freeSuffix)) return { problem: 'an id of a provider whose API states its free tier does not end in ":free"' };
     if (typeof name !== 'string' || name.length > 80 || !ADDITION_NAME.test(name)) return { problem: 'a name is not spelt like the file\'s' };
@@ -617,6 +744,8 @@ const additionsTemplate = (baseText, date, kind, items) => {
     else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
     else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
     else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
+    // A paid one that takes the place of its older version with no person asked says so: nothing else says it costs money.
+    if (Object.hasOwn(item, 'replaces') && !Object.hasOwn(item, 'verified') && spec.free === undefined) note = `Paid, from the balance of its provider: it ${item.replaces.map((old) => `replaces "${old}"`).join(' and ')} at prices no higher (${ADDITION_REPLACEMENT_CATALOGUES[provider]}, read ${date} by the drift run).`;
     // A kept one carries the note of a person's decision alone, which the gate reads as it is.
     // A model its provider's catalogue tags with the kind and a router holds is a ready one like any other, under the plain free-tier note.
     if (Object.hasOwn(item, 'specialised') && !Object.hasOwn(item, 'verified') && !(kind === 'ready' && heldGroup !== null)) note = `${note.slice(0, -1)}; ${ADDITION_SPECIALISED[item.specialised].en} by its card or its id, ${heldGroup !== null ? 'kept out of the general cascades' : 'called by name and in no general cascade'}.`;
@@ -639,7 +768,17 @@ const additionsTemplate = (baseText, date, kind, items) => {
     for (const field of ADDITION_LIMIT_FIELDS) {
       if (Object.hasOwn(item, 'limits') && Object.hasOwn(item.limits, field)) block.push(`${lead}    ${field}: ${item.limits[field]}`);
     }
+    const written = block.find((line) => line.startsWith(`${lead}    api_base: `));
+    block.push(...additionCopiedSettings(lines, entries, `${prefix}${id}`, written?.split('"')[1], usage?.mode).map((line) => lead + line.slice(2)));
     after.set(anchor.last, (after.get(anchor.last) ?? []).concat([block]));
+    if (Object.hasOwn(item, 'replaces')) {
+      const edits = additionReplacementEdits(lines, entries, item, date, anchor);
+      if (edits.problem !== undefined) return { problem: edits.problem };
+      if (item.replaces.some((old) => renames.has(old))) return { problem: 'two items take the place of one entry' };
+      for (const old of item.replaces) renames.set(old, name);
+      for (const at of edits.deleted) deleted.add(at);
+      for (const [at, line] of edits.rewritten) rewritten.set(at, line);
+    }
     if (Object.hasOwn(item, 'specialised') && heldGroup === null) named.push({ provider, name, specialised: item.specialised, kept: Object.hasOwn(item, 'verified') ? item.verified.on : null });
     else if (!anchor.commented && !Object.hasOwn(item, 'uncallable') && !Object.hasOwn(item, 'paid')) {
       const heldRouter = heldGroup === null ? null : ADDITION_SPECIALISED_ROUTERS[item.specialised];
@@ -665,11 +804,27 @@ const additionsTemplate = (baseText, date, kind, items) => {
   const headed = additionHeadExtension(baseText, terms);
   if (headed.problem !== undefined) return { problem: headed.problem };
   const rowLines = headed.text.split('\n');
+  // A model that takes the place of the head of a router is written first in its cascade, where that head stood.
+  const headedSlots = new Set(additionHeadRows(rowLines).flatMap((row) => items.filter((item) => (item.replaces ?? []).some((old) => row.chain.includes(`'${old}'`))).map((item) => `${row.router}\u0000${item.name}`)));
+  if (renames.size > 0) {
+    const edits = additionUnslot(rowLines, renames);
+    if (edits.problem !== undefined) return { problem: edits.problem };
+    for (const at of edits.deleted) deleted.add(at);
+    for (const [at, line] of edits.rewritten) rewritten.set(at, line);
+  }
   const slotsBefore = new Map();
   for (const [router, written] of slots) {
     const tail = cascadeTail(lines, router);
     if (tail === -1) return { problem: `the cascade of ${ADDITION_ROUTERS[router].name} has an else branch, where a slot cannot be written` };
-    if (tail !== null) slotsBefore.set(tail, written);
+    if (tail === null) continue;
+    for (let at = 0, width; at < written.length; at += width) {
+      width = written[at].startsWith('{%') ? 3 : 1;
+      const part = written.slice(at, at + width);
+      const member = part[width >> 1].trim().slice(2);
+      const where = headedSlots.has(`${router}\u0000${member}`)
+        ? lines.findIndex((line) => line.trimEnd() === `    - ${ADDITION_ROUTERS[router].name}:`) + 1 : tail;
+      slotsBefore.set(where, (slotsBefore.get(where) ?? []).concat(part));
+    }
   }
   // "notes" holds the index of each comment this wrote, the line after the blank one a
   // block opens with, or the one written in place of another: only the builder knows them,
@@ -679,7 +834,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
   lines.forEach((line, index) => {
     if (index > 0) out.push(...(slotsBefore.get(index) ?? []));
     if (rewritten.has(index)) {
-      notes.push(out.length);
+      if (rewritten.get(index).startsWith('  #')) notes.push(out.length);
       out.push(rewritten.get(index));
     } else if (!deleted.has(index)) out.push(rowLines[index]);
     for (const block of after.get(index) ?? []) {
@@ -688,7 +843,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
     }
   });
   out.push(...(slotsBefore.get(lines.length) ?? []));
-  return { text: out.join('\n'), notes, slotted: slotted.filter((each) => cascadeTail(lines, each.router) !== null), named };
+  return { text: out.join('\n'), notes, slotted: slotted.filter((each) => cascadeTail(lines, each.router) !== null), named, replaced: [...renames.keys()] };
 };
 // What a pull request of additions writes beside the template, from its slots and its specialised items alone: a row at
 // the end of the table of each text router in docs/ROUTING.md, and a row of LITELLM_WINDOW_UNPUBLISHED in
@@ -734,10 +889,37 @@ const tableLines = (text, opening, rows) => {
   if (close < 0) return { problem: `check_compose_template.py has no table ${opening} closed by a line }` };
   return { text: lines.slice(0, close).concat(rows, lines.slice(close)).join('\n') };
 };
-const additionCompanions = (routingText, composeText, slotted, kind, named) => {
+// The row of each slot that stands first in its cascade, which a model that takes the place of a head is written as, moved
+// to the first rank of its router's table: the document is read in that order.
+const additionHeadFirst = (routingText, templateText, slotted) => {
+  const lines = routingText.split('\n');
+  const template = templateText.split('\n');
+  for (const { router, name } of slotted.filter((each) => ADDITION_TABLE_ROUTERS.includes(each.router))) {
+    const start = template.findIndex((line) => line.trimEnd() === `    - ${ADDITION_ROUTERS[router].name}:`);
+    if (template.slice(start + 1).find((line) => !line.startsWith('{%')) !== `        - ${name}`) continue;
+    const table = lines.findIndex((line) => line.trimEnd() === `### \`${ADDITION_ROUTERS[router].name}\``);
+    const header = lines.findIndex((line, index) => index > table && line.startsWith('|'));
+    const row = lines.findIndex((line, index) => index >= header + 2 && line.includes(`| \`${name}\` |`));
+    const [moved] = lines.splice(row, 1);
+    lines.splice(header + 2, 0, moved.replace(/^\| [^|]* \|/, '| 1 (tête) |'));
+  }
+  return lines.join('\n');
+};
+const additionCompanions = (routingText, composeText, slotted, kind, named, replaced = [], templateText = '') => {
   if (typeof routingText !== 'string' || typeof composeText !== 'string') return { problem: 'docs/ROUTING.md or check_compose_template.py is no text' };
   if (!Array.isArray(slotted) || !Array.isArray(named)) return { problem: 'the slots or the specialised entries are no list' };
-  const lines = routingText.split('\n');
+  // The rows of a replaced entry leave the two files, as a deleted one's.
+  const gone = new Set(replaced);
+  const names = gone.size > 0 ? companionNames(templateText) : new Set();
+  for (const old of gone) names.add(old);
+  const lines = routingText.split('\n').filter((line) => {
+    const mentioned = gone.size > 0 && line.startsWith('|') ? companionMentions(line, names) : [];
+    return mentioned.length === 0 || mentioned.some((name) => !gone.has(name));
+  });
+  const composeLines = composeText.split('\n');
+  const declaredGone = new Set(gone.size === 0 ? [] : companionUnits('.github/scripts/check_compose_template.py', composeLines).units
+    .filter((unit) => gone.has(unit.subject)).flatMap((unit) => Array.from({ length: unit.last - unit.first + 1 }, (_, at) => unit.first + at)));
+  const composeKept = composeLines.filter((_, index) => !declaredGone.has(index)).join('\n');
   const rowsAfter = new Map();
   const tables = [];
   for (const router of ADDITION_TABLE_ROUTERS) {
@@ -748,6 +930,7 @@ const additionCompanions = (routingText, composeText, slotted, kind, named) => {
       if (kind === 'ready') {
         Object.assign(cells, ADDITION_READY_CELLS);
         if (verified) cells.Facturation = ADDITION_VERIFIED_BILLING;
+        if (provider === 'anthropic') cells.Facturation = ADDITION_PAID_BILLING;
         if (unmeasured) Object.assign(cells, { Indice: ADDITION_UNMEASURED, Délai: ADDITION_UNMEASURED, Raison: ADDITION_UNMEASURED_REASON });
       }
       return cells;
@@ -770,11 +953,11 @@ const additionCompanions = (routingText, composeText, slotted, kind, named) => {
   }
   const routing = [];
   lines.forEach((line, index) => routing.push(line, ...(rowsAfter.get(index) ?? [])));
-  const windows = tableLines(composeText, 'LITELLM_WINDOW_UNPUBLISHED = {', slotted.filter((each) => each.windowless).map(({ provider, name }) => `    "${name}": "the catalogue of ${ADDITION_PROVIDERS[provider].label}, read by the drift run that proposed it, states no window: to be read on the provider's page",`));
+  const windows = tableLines(composeKept, 'LITELLM_WINDOW_UNPUBLISHED = {', slotted.filter((each) => each.windowless).map(({ provider, name }) => `    "${name}": "the catalogue of ${ADDITION_PROVIDERS[provider].label}, read by the drift run that proposed it, states no window: to be read on the provider's page",`));
   if (windows.problem !== undefined) return { problem: windows.problem };
   const declared = tableLines(windows.text, 'LITELLM_CALLED_BY_NAME = {', named.map(({ name, specialised, kept }) => `    "${name}": "${ADDITION_SPECIALISED[specialised].en}, ${kept === null ? ADDITION_NAMED_REASON : ADDITION_NAMED_VERIFIED_REASON(kept)}",`));
   if (declared.problem !== undefined) return { problem: declared.problem };
-  return { routing: routing.join('\n'), compose: declared.text };
+  return { routing: gone.size > 0 ? additionHeadFirst(routing.join('\n'), templateText, slotted) : routing.join('\n'), compose: declared.text };
 };
 // What "proposals.json" says of one kind: { complete, items } once its shape is checked,
 // or { problem }. The items themselves are judged by additionsTemplate.
@@ -1263,7 +1446,7 @@ const additions = async (kind) => {
     return;
   }
   // The rows the slots call for, built here too, on the files of the commit the template is built on.
-  const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted, kind, built.named);
+  const companions = additionCompanions(await templateAt(base, routingDocument), await templateAt(base, composeCheck), built.slotted, kind, built.named, built.replaced, built.text);
   if (companions.problem) {
     core.setFailed(`The rows the additions of ${spec.branch} call for cannot be written, and nothing is pushed: ${companions.problem}.`);
     return;

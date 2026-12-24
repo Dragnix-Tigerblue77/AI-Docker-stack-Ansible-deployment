@@ -204,6 +204,10 @@ name: LiteLLM model drift
 # of its own ("uncallable") that "publish" bounds like a paid one, and the day LiteLLM supports it, the same
 # run re-activates it with an item of its own ("reactivate") under the guards of an addition.
 #
+# A new chat model of a provider of one quota that is a newer version of an active one takes its place in the ready pull
+# request, by an item naming what it "replaces", when the catalogue says it covers it, at no higher price for a paid one;
+# "publish" commits the older entry out under a note naming the new one. See docs/DRIFT.md.
+#
 # A commented-out older version says which version replaces it. Once no entry has that name, the ready pull request
 # corrects the comment, by an item that names an active version covering the older one by its catalogue ("repoint"), or
 # routes the older version again where none does ("reactivate" too, with a mark of its own). "publish" reads again in

@@ -389,6 +389,12 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   sait pas l'appeler » (sa ligne vide, son commentaire et l'entrée commentée, rien d'autre) s'en va quand la tête écrit à
 >   sa place l'entrée active de même nom et de même modèle, avec sa place de cascade ; les
 >   comptes de lignes de GitHub doivent s'accorder avec les deux fichiers entiers ;
+> - **une version peut en remplacer une autre** : des entrées actives de `main` sont commentées ligne pour ligne, sous une
+>   note qui nomme une nouvelle entrée active de chat du même fournisseur, à la même adresse et avec le même crédit ; une note
+>   payante de la nouvelle nomme exactement ces entrées, un prix plus haut n'est accepté que sous la note d'une personne, et
+>   seules leurs places de cascade et leurs lignes s'en vont. La porte ne compare ni prix ni capacités, ce que fait le job qui
+>   lit le catalogue. Un modèle payant n'est routé sans personne que dans ce cas, à un prix égal ou plus bas (choix du
+>   mainteneur, 2026-12-24) ;
 > - **le commentaire d'une version plus ancienne peut être corrigé**, quand la version qu'il dit la remplacer n'est plus le nom
 >   d'aucune entrée de `main` : il devient, en entier, la seule ligne que la veille écrit, qui nomme une entrée **active** de chat
 >   du même fournisseur, présente sur `main`, et ne route rien ; ou bien l'entrée est réactivée comme ci-dessus. La porte relit
@@ -1013,6 +1019,26 @@ d'après le catalogue lu à cette exécution :
 La gamme se lit sur le nom de l'entrée sans son numéro de version, une taille (`70b`) ou un palier (`flash`, `codex`) en
 faisant partie. L'exécution vérifie d'abord que la version disparue et l'ancienne sont bien de la même gamme à cette
 lecture : si ce n'est pas le cas, elle ne touche à rien.
+
+### Une version plus récente prend la place de l'ancienne
+
+Chez un fournisseur dont tous les modèles puisent dans un même compteur (Vercel, Anthropic), un **nouveau** modèle de chat
+dont le nom dit qu'il est plus récent qu'une entrée **active** de la même gamme la remplace : la nouvelle entrée est écrite,
+l'ancienne est commentée sous une note qui la nomme, et ses places dans les cascades et ses lignes de `docs/ROUTING.md` s'en
+vont.
+
+| Ce que dit le catalogue | Ce que la veille fait |
+| --- | --- |
+| Gratuit (Vercel) : il donne tout ce que l'ancien donne | remplacement, dans la pull request prête |
+| Payant (Anthropic) : fenêtre, réponse la plus longue, images et outils au moins égaux, et aucun prix (entrée, sortie, lecture du cache) plus haut, à aucune longueur de demande | remplacement, dans la pull request prête, sans vote |
+| Payant, mêmes capacités, un prix plus haut | pull request à vérifier, qui dit quel prix monte et de combien ; un 👍 remplace |
+| Payant, un fait manque, il lui manque quelque chose, ou les noms ne disent pas la gamme | pull request à vérifier, qui dit quoi ; un 👍 l'ajoute **à côté** de l'ancien |
+| Un placement des contrats de routeurs nomme l'ancien | jamais de remplacement automatique : une personne décide de sa place |
+
+De deux nouvelles versions d'une même gamme, seule la plus récente prend la place. Les prix et la prise en charge des outils
+d'Anthropic viennent de sa page de tarifs, lue en plus de son API ; illisible, elle ne retire que ces faits, et le résumé le
+dit. Une nouvelle entrée reprend aussi les réglages que toutes les entrées actives de son fournisseur et de son mode portent à
+l'identique (au moins deux).
 
 > [!NOTE]
 > Seuls les fournisseurs dont le catalogue donne tout ce que la comparaison demande sont couverts

@@ -777,6 +777,117 @@ def addition(template, routing=None, compose=None, base=None, branch=None, autho
     return scenario
 
 
+# A newer version taking the place of an older one: a paid model, whose entry says so, and a free one.
+ANTHROPIC_PAGE = "platform.claude.com/docs/en/about-claude/pricing.md"
+SHARED = ["cache_control:", "  type: ephemeral", "timeout: 600"]
+REPLACING_NOTE = ('  # Paid, from the balance of its provider: it replaces "opus-5-5-anthropic" at prices no higher (%s, read '
+                  "2026-11-30 by the drift run)." % ANTHROPIC_PAGE)
+NO_HIGHER = "and asks no higher price for input, output or a cache read"
+HIGHER = "at a higher price a person accepted"
+VERIFIED = "  # Verified by tigerblue77 on 2026-11-30: anthropic/opus-5-6."
+
+
+def replaced_note(name="opus-5-6-anthropic", price=NO_HIGHER, cited=ANTHROPIC_PAGE):
+    return ("  # Served, but not routed to: an older version of its line, replaced by \"%s\", which has at least its context "
+            "window, longest answer, image input and tool calls, %s (%s, read 2026-11-30 by the drift run)." % (name, price, cited))
+
+
+def claude(name, commented=False, credential="anthropic", settings=SHARED, **more):
+    return a_entry(name + "-anthropic", "anthropic/" + name, commented=commented, credential=credential, limits=settings, **more)
+
+
+def paid_base(comment=("  # The strongest of its line.",), old=None):
+    """The model list with two paid entries of one provider and their cascade, the older one last in it."""
+    out = additions_base()
+    at = entry_end(out, "o0") + 1
+    out[at:at] = ([""] + list(comment) + (claude("opus-5-5") if old is None else old) + ["", "  # The fast one."]
+                  + claude("sonnet-5-5"))
+    return out + ["    - Auto-Paid:", "{% if has.Anthropic %}", "        - sonnet-5-5-anthropic", "        - opus-5-5-anthropic",
+                  "{% endif %}", "{% endfilter %}", ""]
+
+
+def paid_head(note=REPLACING_NOTE, entry=None, old_note=None, old_lines=None, cascade=("sonnet-5-5-anthropic", "opus-5-6-anthropic")):
+    """paid_base() with "opus-5-6" in the place of "opus-5-5"."""
+    base = paid_base()
+    old = claude("opus-5-5")
+    start = base.index(old[0])
+    out = (base[:start - 1] + [old_note or replaced_note()] + (old_lines or ["  # " + line[2:] for line in old])
+           + base[start + len(old):])
+    out = with_entries(out, ("sonnet-5-5-anthropic", a_block(note, claude("opus-5-6") if entry is None else entry)))
+    at = out.index("    - Auto-Paid:") + 1
+    end = out.index("{% endfilter %}", at)
+    return out[:at] + ["{% if has.Anthropic %}"] + ["        - " + name for name in cascade] + ["{% endif %}"] + out[end:]
+
+
+def newer_version_scenarios(add, refused):
+    base, good = paid_base(), paid_head()
+    add("replacement: a paid model takes the place of its older version, at no higher price", "merged", addition(good, base=base))
+    verified = paid_head(note=VERIFIED, old_note=replaced_note(price=HIGHER))
+    add("replacement: at a higher price a person accepted", "merged", addition(verified, base=base))
+    cell = "![Anthropic][badge-Anthropic]"
+    table = ["### `Auto-Paid`", "", "| Rang | Entrée | Fournisseur | Facturation | Niveau | Indice | Délai | Raison | Notes |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    rows = [routing_row(1, "sonnet-5-5-anthropic", cell), routing_row(2, "opus-5-5-anthropic", cell)]
+    routing = ROUTING_BASE + table + rows + [""]
+    row = routing_row(2, "opus-5-6-anthropic", cell, Facturation="au jeton, sur le solde du compte")
+    add("replacement: the row of the older version goes, the new one's comes", "merged",
+        addition(good, ROUTING_BASE + table + [rows[0], row, ""], base=base, routing_base=routing))
+    refused("the row of the older version left in the routing document", good, "loses a row", base=base,
+            routing=ROUTING_BASE + table + rows + [row.replace("| 2 |", "| 3 |"), ""], routing_base=routing)
+
+    def no(label, head, needle, on=None):
+        refused("replacement: " + label, head, needle, base=base if on is None else on)
+
+    no("the older entry left active", with_entries(base, ("sonnet-5-5-anthropic", a_block(REPLACING_NOTE, claude("opus-5-6")))),
+       "does not name exactly")
+    no("the older entry commented out under its own comment", paid_head(old_note="  # The strongest of its line."), "neither a line")
+    no("a line of the older entry changed", paid_head(old_lines=["  # " + line[2:].replace("600", "900") for line in claude("opus-5-5")]),
+       "line for line")
+    no("the older entry names a model the change does not add", paid_head(old_note=replaced_note("sonnet-5-5-anthropic")),
+       "no new active chat entry")
+    no("a note that cites another catalogue", paid_head(old_note=replaced_note(cited="ai-gateway.vercel.sh/v1/models")),
+       "not the one of a replaced model")
+    no("a higher price with nobody asked", paid_head(old_note=replaced_note(price=HIGHER)), "no person's decision")
+    no("a paid model under a free note", paid_head(note=FREE_NOTE), "does not say it is paid")
+    no("a note that names another entry than the one commented out",
+       paid_head(note=REPLACING_NOTE.replace("opus-5-5-", "opus-5-4-")), "does not name exactly")
+    no("a note of a paid replacement that cites another catalogue", paid_head(note=REPLACING_NOTE.replace("about-claude/", "")),
+       "cites another catalogue")
+    no("a setting the others hold left out", paid_head(entry=claude("opus-5-6", settings=SHARED[:2])), "lacks a setting")
+    no("a setting held otherwise", paid_head(entry=claude("opus-5-6", settings=SHARED[:2] + ["timeout: 900"])), "lacks a setting")
+    other = paid_base(old=claude("opus-5-5", credential="other"))
+    no("an older entry called with another credential",
+       [line.replace('"anthropic"', '"other"') if line.startswith("  #     litellm") else line for line in good],
+       "is not called the way", on=other)
+    for label, comment in (("sets a model aside", ["  # drift-ignore: anthropic/x -- set aside"]),
+                           ("speaks of another entry", ["  # Ahead of sonnet-5-5-anthropic."]),
+                           ("heads a section", ["  # ==== Anthropic ===="])):
+        head = good[:]
+        no("an older entry whose comment %s" % label, head, "not certainly its own", on=paid_base(comment=comment))
+    no("another member of the cascade lost", paid_head(cascade=("opus-5-6-anthropic",)), "loses a member")
+
+    # A free one: the comment is the one a version pointed elsewhere has, and a version that named the older one follows.
+    note = [REPOINTED_NOTE % ("mint-5", "ai-gateway.vercel.sh/v1/models")]
+    free = additions_base()
+    at = entry_end(free, "o0") + 1
+    free[at:at] = ["", "  # The newest of the line."] + vercel_entry("mint-5") + [""] + note + vercel_entry("mint-3", commented=True)
+    free = with_slots(free, "Auto-Flash-Lite", *wrapped_slot("mint-5", "has.Vercel_AI_Gateway"))
+    old = vercel_entry("mint-5")
+    start = free.index(old[0])
+    swapped = (free[:start - 1] + [REPOINTED_NOTE % ("mint-6", "ai-gateway.vercel.sh/v1/models")]
+               + ["  # " + line[2:] for line in old] + free[start + len(old):])
+    def followed(lines, name="mint-6"):
+        return pointed(lines, name)
+    slot = swapped.index("        - mint-5")
+    swapped[slot] = "        - mint-6"
+    newer = with_entries(swapped, ("mint-5", a_block(FREE_NOTE, vercel_entry("mint-6"))))
+    newer = followed(newer)
+    add("replacement: a free model takes the place of its older version, and the comment that named it follows", "merged",
+        addition(newer, base=free))
+    refused("replacement: the comment that named it is pointed at the replaced one", pointed(followed(newer), "g0"),
+            "no new active chat entry", base=free)
+
+
 # ---------------------------------------------------------------------------------------------------
 # Scenarios
 # ---------------------------------------------------------------------------------------------------
@@ -2582,6 +2693,7 @@ def scenarios():
         UNCALLABLE_NOTE.replace("its route is not supported yet", "{{ evil }}"), a_entry("m1", "gemini/m1", commented=True)))),
         "is not the one the builder writes for a paid model or one LiteLLM cannot call")
     replaced_version_scenarios(add, refused)
+    newer_version_scenarios(add, refused)
     add("additions: GitHub counts the lines of a re-activation as the two files do not bear out", "not merged",
         addition(re_new, re_rows, re_window, base=u_base, files=[dict(file_between(DRIFT_FILE, u_base, re_new), additions=1, deletions=0, changes=1)]
                  + addition(re_new, re_rows, re_window, base=u_base)["files"][:2] + [file_between(ROUTING, ROUTING_BASE, re_rows), file_between(COMPOSE, COMPOSE_BASE, re_window)]),
@@ -3294,6 +3406,26 @@ def real_problems(script, env):
 # of the two whole files cannot reach (a line added, a run of cascade slots mixed with something else)
 # are backstops for a patch it does not make today.
 MUTATIONS = [
+    ("a commented-out entry is replaced only under a comment certainly its own", [
+        ("  if (prose.includes('drift-ignore') || prose.includes('====')) return null;\n", "")]),
+    ("a comment that speaks of another entry is not replaced", [
+        ("return (prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\\.+|\\.+$/g, ''))) ? null : first;",
+         "return first;")]),
+    ("a replaced entry is commented out line for line", [("if (block.some((each, offset) => after[index + 1 + offset] !== each)) return", "if (false) return")]),
+    ("the note of a replaced paid model cites its provider's page", [
+        ("if (!found || found[paid ? 3 : 2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return null;", "if (!found) return null;")]),
+    ("a replaced entry names a new one", [("if (entry === undefined || !entry.chat) return", "if (entry === undefined) continue;\n    if (false) return")]),
+    ("a new model is called the way the one it replaces is", [("|| entry.credential !== anchored.litellm_credential_name ||", "||")]),
+    ("a higher price needs a person's note", [("if (higher && entry.kept === null) return", "if (false) return")]),
+    ("a replacing note names exactly what is commented out", [("if (entry.paidNote !== null && JSON.stringify(", "if (false && JSON.stringify(")]),
+    ("a paid replacement says it is paid", [("if (taken.length > 0 && entry.paidNote === null", "if (false && entry.paidNote === null")]),
+    ("a replacing note cites its provider's page", [("if (replacing && (!ADD_PAID_PREFIXES.includes(prefix) ||", "if (false && (")]),
+    ("a new entry carries the settings the others share", [("if (after[cursor] !== lead + wanted.slice(2)) return", "if (false) return")]),
+    ("the slot of a replaced member is gone", [("replacedNames.has(line.slice(10))) gone.add(index);", "false) gone.add(index);")]),
+    ("only a replaced member may leave a cascade", [
+        ("adds ? addReplacedNames(baseTemplate, headTemplate) : new Set()", "new Set()")]),
+    ("the rows of a replaced entry leave the two files", [
+        ("const before = addWithoutReplaced(path, baseText, found).split('\\n');", "const before = baseText.split('\\n');")]),
     ("a file a deletion takes lines out of is not read against the entries the template lost", [
         ("const problem = companionProblem(each.filename,", "const problem = null && companionProblem(each.filename,")]),
     ("a file a deletion takes lines out of may gain lines", [("each.additions === 0 &&", "")]),
@@ -3488,7 +3620,7 @@ MUTATIONS = [
         ("if (!entry || !/^\\s*-\\s+model_name:\\s*\\S+\\s*$/.test(entry.line)) return", "if (!entry) return")]),
     # the order of the cascades and the rows of the routing document
     ("the order of the cascades is not asked", [
-        ("const ordered = orderProblem(baseTemplate, headTemplate, removals, adds);", "const ordered = { rebuilt: headTemplate, moved: false };")]),
+        ("const ordered = orderProblem(", "const ordered = { rebuilt: headTemplate, moved: false }; ((...each) => each)(")]),
     ("a moved head is read through GitHub's patch, which counts the lines moved", [
         ("const patch = deletionPatch(baseTemplate, ordered.rebuilt);", "const patch = file.patch;")]),
     ("a deletion is read through GitHub's patch when nothing moved, whose context may stop short of the line after it", [
@@ -3502,7 +3634,7 @@ MUTATIONS = [
         ("if (under.get(member.name) !== member.conditions.join(',')) {", "if (!under.has(member.name)) {")]),
     ("a member written twice passes", [("if (seen.has(member.name)) return", "if (false) return")]),
     ("a member lost where nothing may be deleted passes", [
-        ("if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return", "if (false) return")]),
+        ("if (!deletions && own(head.members) - own(fresh) !== own(base.members.filter((member) => !dropped.has(member.name)))) return", "if (false) return")]),
     ("a member moved from one router of the ladder to another is refused", [
         ("const pools = orderPool(was);", "const pools = orderPool(was).map(() => null);")]),
     ("a member moved from one private twin of the ladder to another is refused", [
@@ -3577,7 +3709,7 @@ MUTATIONS = [
     ("a row written twice in a table passes", [("if (seen.has(row[3])) return", "if (false) return")]),
     ("a rank that is no rank passes", [("if (!ORDER_RANK.test(`${row[1]}`)) return", "if (false) return")]),
     ("a table that loses a row where nothing may be deleted passes", [
-        ("if (poolOf(head.router) === null && !deletions && seen.size - added.length !== rest.size) return", "if (false) return")]),
+        ("if (poolOf(head.router) === null && !deletions && seen.size - added.length !== [...rest.keys()].filter((name) => !dropped.has(name)).length) return", "if (false) return")]),
     # the environment of the step, which is as much a part of the guard as the script
     ("the cap on entries is raised", [], {"REMOVALS_MAX_ENTRIES": "50"}),
     ("the cap on sheet values is raised", [], {"SHEETS_MAX_VALUES": "50"}),
@@ -3596,26 +3728,26 @@ MUTATIONS = [
     # the ready additions
     ("the additions are not read in the two whole files", [
         ("const found = additionsProblem(baseTemplate, ordered.rebuilt);",
-         "const found = { entries: [], slots: [] };")]),
+         "const found = { entries: [], slots: [], replaced: [] };")]),
     ("the head of the additions is read as main is", [
         ("additionsProblem(baseTemplate, ordered.rebuilt)", "additionsProblem(baseTemplate, baseTemplate)")]),
     ("the two files beside the additions are not read", [
         ("onlyMoved ? null : additionsCompanionProblem(each.filename,", "onlyMoved ? null : null && additionsCompanionProblem(each.filename,")]),
     ("a routing document is taken for one whose rows only moved whatever rows it gains", [
-        ("const onlyMoved = reordered(each) && headText === baseText && ", "const onlyMoved = reordered(each) && ")]),
+        ("const onlyMoved = headText === kept && ", "const onlyMoved = reordered(each) && ")]),
     ("a routing document GitHub lists unchanged is taken for one whose rows only moved", [
-        ("headText === baseText && headTextRead !== baseText;", "headText === baseText;")]),
+        ("(reordered(each) && headTextRead !== baseText)", "reordered(each)")]),
     ("a line taken out of the template passes beside additions", [
         ("(adds && !(file.additions >= 1)) ||", "")]),
     ("a file that an addition may change beside the template is not told from another", [
         (": adds ? [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_COMPOSE_FILE]\n      : [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE];",
          ": adds ? []\n      : [process.env.DRIFT_ROUTING_FILE, process.env.DRIFT_CONTRACTS_FILE];")]),
     ("an addition may take lines out of the two files beside the template", [
-        ("if (adds && companions.some((each) => !(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {", "if (false) {")]),
+        ("if (found.replaced.length === 0 && companions.some(", "if (false && companions.some(")]),
     ("an addition may take lines out of the compose check", [
         ("|| (!reordered(each) && each.deletions !== 0))) {", ")) {")]),
     ("an addition may add or rename the two files beside the template", [
-        ("!(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {", "!(each.additions >= 1) || (!reordered(each) && each.deletions !== 0))) {")]),
+        ("companions.some((each) => each.status !== 'modified')", "companions.some((each) => false)")]),
     ("the body of the additions is read for the deletions' heading only", [
         (" : adds ? process.env.ADDITIONS_REVIEW_HEADING : ", " : ")]),
     ("any bot's branch is taken for the additions", [("pr.head.ref === process.env.ADDITIONS_BRANCH", "true")]),
@@ -3643,9 +3775,9 @@ MUTATIONS = [
     ("an addition may be commented out after an active entry, or active after a commented-out one", [
         ("if (!commented && anchor.commented) return", "if (false) return")]),
     ("an addition may carry any comment", [
-        ("if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return", "if (false) return")]),
+        ("if (!replacing && !ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return", "if (false) return")]),
     ("an addition may carry any note that names a person", [
-        ("if (!ADD_NOTE_VERIFIED.test(note) && (", "if (!/^  # Verified by /.test(note) && (")]),
+        ("!ADD_NOTE_VERIFIED.test(note) && (", "!/^  # Verified by /.test(note) && (")]),
     ("a model may be set aside by any comment", [
         ("&& ADD_ASIDE.test(after[index + 1] ?? '') &&", "&& /^  # /.test(after[index + 1] ?? '') &&")]),
     ("an addition may carry a free note above a paid entry only", [
@@ -3656,7 +3788,7 @@ MUTATIONS = [
     ("an entry may be re-activated with another model", [
         ("if (old !== null && model[1] !== old.fields.model) return", "if (false) return")]),
     ("a re-activation does not take the old block out", [
-        ("while (gone.has(at)) at += 1;\n    const old = stale.get(at);", "const old = stale.get(at);")]),
+        ("while (gone.has(at)) at += 1;\n    const swapped", "const swapped")]),
     ("a re-activated name is not told from a name the file has", [("|| claimed.has(name));", ");")]),
     ("a re-activated entry has no slot", [("(!words.has(found[1]) || claimed.has(found[1]))", "!words.has(found[1])")]),
     ("only the blocks the run wrote as uncallable may be taken out", [
@@ -3676,11 +3808,11 @@ MUTATIONS = [
     ("a comment pointed elsewhere is the line the run writes, from its start", [
         ("const ADD_NOTE_REPOINTED = /^  # Served, but not routed to: an older", "const ADD_NOTE_REPOINTED = /Served, but not routed to: an older")]),
     ("a comment pointed elsewhere holds a day", [
-        ("([a-z0-9.\\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run", "([a-z0-9.\\/-]+), read .* by the drift run")]),
+        ("less than 10 % \\(([a-z0-9.\\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run", "less than 10 % \\(([a-z0-9.\\/-]+), read .* by the drift run")]),
     ("a comment pointed elsewhere cites the catalogue of its provider", [("if (pointed[2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return", "if (false) return")]),
     ("a comment is pointed at an entry of the base", [
-        ("if (target === undefined || target.commented) return", "if (target === undefined) { at = old.first; index += 1; repointed += 1; unsaid += 9; continue; }\n      if (target.commented) return")]),
-    ("a comment is pointed at an active entry", [("if (target === undefined || target.commented) return", "if (target === undefined) return")]),
+        ("if (target === undefined || target.commented || replacedNames.has(target.name)) return", "if (target === undefined) { at = old.first; index += 1; repointed += 1; unsaid += 9; continue; }\n      if (target.commented) return")]),
+    ("a comment is pointed at an active entry", [("if (target === undefined || target.commented || replacedNames.has(target.name)) return", "if (target === undefined) return")]),
     ("a comment is pointed at a chat entry", [("if (target.fields.mode !== undefined || !(target", "if (!(target")]),
     ("a comment is pointed at an entry of its provider", [("|| !(target.fields.model ?? '').startsWith(prefix) ||", "||")]),
     ("a comment is pointed at an entry called at the same address", [("|| target.fields.api_base !== old.fields.api_base) return", ") return")]),

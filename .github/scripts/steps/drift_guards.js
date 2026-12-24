@@ -299,7 +299,7 @@ const orderLines = (members) => {
   return lines;
 };
 const ORDER_SLOT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const orderProblem = (baseText, newText, deletions, additions = false) => {
+const orderProblem = (baseText, newText, deletions, additions = false, dropped = new Set()) => {
   if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a template is no text' };
   if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a template holds a carriage return' };
   const before = baseText.split('\n');
@@ -336,7 +336,7 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
       if (pool !== null && pool.has(member.name)) poolHeld[orderLadder(region.router)].add(member.name);
     }
   }
-  if (!deletions && pools.some((pool, ladder) => pool !== null && [...pool.keys()].some((name) => !poolHeld[ladder].has(name)))) {
+  if (!deletions && pools.some((pool, ladder) => pool !== null && [...pool.keys()].some((name) => !dropped.has(name) && !poolHeld[ladder].has(name)))) {
     return { problem: 'the ladder loses a member of its cascades' };
   }
   const poolSeen = pools.map(() => new Set());
@@ -385,7 +385,7 @@ const orderProblem = (baseText, newText, deletions, additions = false) => {
         }
       }
       const own = (members) => members.filter((member) => !pooled(head.router, member.name)).length;
-      if (!deletions && own(head.members) - own(fresh) !== own(base.members)) return { problem: `the cascade of ${head.router} loses a member` };
+      if (!deletions && own(head.members) - own(fresh) !== own(base.members.filter((member) => !dropped.has(member.name)))) return { problem: `the cascade of ${head.router} loses a member` };
       const written = after.slice(head.first, head.last);
       const canonical = orderLines(head.members);
       if (written.length !== canonical.length || written.some((line, n) => line !== canonical[n])) {
@@ -475,7 +475,7 @@ const orderTables = (lines) => {
   }
   return found;
 };
-const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
+const routingOrderProblem = (baseText, newText, deletions, fresh = null, dropped = new Set()) => {
   if (typeof baseText !== 'string' || typeof newText !== 'string') return { problem: 'a document is no text' };
   if (baseText.includes('\r') || newText.includes('\r')) return { problem: 'a document holds a carriage return' };
   const before = baseText.split('\n');
@@ -507,7 +507,7 @@ const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
   for (const each of now.filter((one) => poolOf(one.router) !== null)) {
     for (const row of rowsOf(after, each)) poolHeld[orderLadder(each.router)].add(row[3]);
   }
-  if (!deletions && pools.some((pool, ladder) => pool !== null && [...pool.keys()].some((name) => !poolHeld[ladder].has(name)))) {
+  if (!deletions && pools.some((pool, ladder) => pool !== null && [...pool.keys()].some((name) => !dropped.has(name) && !poolHeld[ladder].has(name)))) {
     return { problem: 'the ladder loses a row of its tables' };
   }
   const poolSeen = pools.map(() => new Set());
@@ -562,7 +562,7 @@ const routingOrderProblem = (baseText, newText, deletions, fresh = null) => {
           return { problem: `the row of "${row[3]}" in the table of ${head.router} is not the base's but for its rank and the cells the figures write` };
         }
       }
-      if (poolOf(head.router) === null && !deletions && seen.size - added.length !== rest.size) return { problem: `the table of ${head.router} loses a row` };
+      if (poolOf(head.router) === null && !deletions && seen.size - added.length !== [...rest.keys()].filter((name) => !dropped.has(name)).length) return { problem: `the table of ${head.router} loses a row` };
       for (const line of before.slice(base.first, base.last)) {
         const row = ORDER_ROW.exec(line);
         if (!row || (poolOf(head.router) !== null ? poolHeld[orderLadder(head.router)].has(row[3]) : seen.has(row[3]))) rebuilt.push(line);
