@@ -629,13 +629,14 @@ def ordered_template(text, contracts, scores, explain=None, moved=None):
     """"text" with its cascades in the order of the rules, the private twins written from them, and its "head" table
     written from the cascades: (the text, the orders, the twins' included). A row of the table that is not what writing it
     from the cascades gives is left as it is, as the drift run leaves it, and "--check" says so; a twin's row is always
-    written, since nothing but this script writes it. "moved" is filled as cascade_orders says."""
+    written, since nothing but this script writes it. "moved" is filled as cascade_orders says, and its "untied" with the
+    rows left as they are, as rewrite_heads gives them."""
     moved = {} if moved is None else moved
     orders = cascade_orders(text, contracts, scores, explain, moved)
     trusted = drift.trusted_heads(text)
     new_text = write_cascades(text, orders, moved.get("entering"), moved.get("referred"))
     new_text, twin_orders = write_twins(new_text)
-    new_text, _ = drift.rewrite_heads(new_text, list(trusted) + list(twin_orders))
+    new_text, _ = drift.rewrite_heads(new_text, list(trusted) + list(twin_orders), moved.setdefault("untied", []))
     return new_text, dict(orders, **twin_orders)
 
 
@@ -1044,6 +1045,16 @@ def notices(contracts, template_text):
         if where.startswith("placements of ")]
 
 
+def untied_problems(untied):
+    """The rows of the "head" table that do not follow their cascade, "untied" as rewrite_heads fills it, as lines. Such a
+    row may be right today and is wrong the day a figure moves another member to the head: the cascade is written in its
+    new order, the row keeps the old head, and every pull request of the drift run is refused until a person finds out
+    why."""
+    return ['the row of "%s" in the "head" table does not follow its cascade: it says %s, and the cascade gives %s. Write each '
+            "member of the cascade under the condition of its provider's key, and the row as the cascade gives it" % (
+                router, row, "nothing that can be read" if chain is None else chain) for router, row, chain in untied]
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     if "--selftest" in arguments:
@@ -1071,6 +1082,9 @@ def main(argv=None):
             print("%s\t%s\t%d\t%d" % (drift.ROUTER_PUBLIC_NAMES[router], name, before, after))
         return 0
     stale = [(path, old, new) for path, old, new in ((TEMPLATE, text, new_text), (ROUTING, routing, new_routing)) if old != new]
+    untied = untied_problems(moved["untied"])
+    for line in untied:
+        print("generate_cascade_order: %s." % line)
     if check:
         if stale:
             print("generate_cascade_order: %s is not in the order the rules give. Run \"%s\" and commit the result."
@@ -1078,6 +1092,7 @@ def main(argv=None):
             for _, old, new in stale:
                 for line in list(difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0))[:40]:
                     print("  " + line)
+        if stale or untied:
             return 1
         print("Cascade order: the cascades, the head table and docs/ROUTING.md are in the order the contracts, the placements and the "
               "figures give.")
@@ -1085,7 +1100,7 @@ def main(argv=None):
     for path, _, new in stale:
         Path(path).write_text(new, encoding="utf-8")
     print("Cascade order: wrote %d file(s)." % len(stale))
-    return 0
+    return 1 if untied else 0
 
 
 # ------------------------------------------------------------------------------------------------
@@ -1098,7 +1113,7 @@ SELFTEST_TEMPLATE = """\
   'Groq': Artificial_Intelligence_LiteLLM_Groq_API_key is string and Artificial_Intelligence_LiteLLM_Groq_API_key | length > 0
 } %}
 {% set head = {
-  'pro': 'alpha' if has.Gemini else 'delta' if has.Groq else 'beta',
+  'pro': 'alpha' if has.Gemini else 'beta',
   'stt': 'one' if has.Groq else false
 } %}
 model_list:
@@ -1341,6 +1356,10 @@ def selftest_cases():
                                 "flash-lite": [{"entry": "un", "rank": 1, "reason": "x", "source": "x"}]}
     held_low = copy.deepcopy(LADDER_CONTRACTS)
     held_low["placements"] = {"flash-lite": [{"entry": "twin-low", "last": True, "reason": "x", "source": "x"}]}
+    bare = SELFTEST_TEMPLATE.replace("{% if has.Groq %}\n        - one\n        - two\n{% endif %}\n", "        - one\n        - two\n")
+    unsaid = []
+    drift.rewrite_heads(SELFTEST_TEMPLATE.replace("{% if has.Groq %}\n        - one\n", "{% if has.Groq and has.Gemini %}\n        - one\n"
+                                                  "{% endif %}\n{% if has.Groq %}\n"), [], unsaid)
     private = SELFTEST_TEMPLATE
     for name, model in (("alpha", "gemini/alpha"), ("gamma", "openrouter/gamma"), ("delta", "groq/delta")):
         private = private.replace("    litellm_params: {model: %s, api_key: k}\n" % model,
@@ -1497,8 +1516,17 @@ def selftest_cases():
          and "{% if has.Gemini %}\n        - alpha\n{% endif %}" in written and "{% if has.Groq %}\n        - delta\n{% endif %}" in written),
         ("what is written is what the rules give: writing again changes nothing", ordered_template(written, selftest_contracts(), SELFTEST_SCORES)[0] == written),
         ("a template in another order is refused by the comparison", written != shuffled and orders["pro"] == SELFTEST_PRO),
-        ("the head table is written from the new order", "'pro': 'alpha' if has.Gemini else 'delta' if has.Groq else 'beta'," in written
-         or "'pro': 'alpha' if has.Gemini else 'beta'," in written),
+        ("the row of a router whose head a figure moves is written from the new order", "  'pro': 'zeta'," in ordered_template(
+            SELFTEST_TEMPLATE, selftest_contracts(), dict(figures, entries=dict(figures["entries"], zeta={
+                "aa_index": 90.0, "aa_first_answer_seconds": 1.0})))[0].split("\n")),
+        ("so is the row of a router of one provider, under its key's condition", "  'stt': 'two' if has.Groq else false" in ordered_template(
+            SELFTEST_TEMPLATE, selftest_contracts(stt=[{"entry": "two", "rank": 1}]), SELFTEST_SCORES)[0].split("\n")),
+        ("a head table whose every row is what its cascade gives has nothing to say", selftest_untied(SELFTEST_TEMPLATE) == []),
+        ("a row whose condition its cascade does not have is named, with what the cascade gives, though it is right today", [
+            "'one' if has.Groq else false" in line and "the cascade gives 'one'." in line and 'the row of "stt"' in line
+            for line in selftest_untied(bare)] == [True]),
+        ("a cascade no row can say names every row, since none is written any more", [
+            "the cascade gives nothing that can be read" in line for line in untied_problems(unsaid)] == [True, True]),
         ("the rows of the routing document follow, the head marked, ranks rewritten, a row of an entry the template lost left at the end",
          ordered_routing(document, {"pro": ["alpha", "beta", "gamma"]}).split("\n")[6:10]
          == ["| 1 (tête) | `alpha` | a |", "| 2 | `beta` | b |", "| 3 | `gamma` | g |", "| 3 | `ghost` | retired |"]),
@@ -1515,6 +1543,12 @@ def selftest_cases():
         ("a placement that holds is no problem of the contracts", selftest_placement_problems(
             [{"entry": "a", "after": "b", "reason": "x", "source": "x"}]) == []),
     ]
+
+
+def selftest_untied(text):
+    moved = {}
+    ordered_template(text, selftest_contracts(), SELFTEST_SCORES, moved=moved)
+    return untied_problems(moved["untied"])
 
 
 def selftest_placement_problems(items):

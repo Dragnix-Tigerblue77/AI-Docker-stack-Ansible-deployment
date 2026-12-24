@@ -8032,11 +8032,16 @@ def trusted_heads(text):
             if chain == rows[router]["chain"]}
 
 
-def rewrite_heads(text, trusted):
+def rewrite_heads(text, trusted, untied=None):
     """"text" with each row of "trusted" written again from the cascades "text" holds, and what
-    changed as [(router, before, after)]. The text as it was when a row cannot be written."""
+    changed as [(router, before, after)]. The text as it was when a row cannot be written. "untied" is a
+    list filled with [(router, the row, what its cascade gives)] for the rows left out of step with their
+    cascade, the last one None where no row can be written from the cascades."""
     rows = read_head(text)
     chains = head_chains(text, rows) if rows else None
+    if untied is not None:
+        untied.extend((router, row["chain"], (chains or {}).get(router)) for router, row in (rows or {}).items()
+                      if not chains or (router not in trusted and chains.get(router, row["chain"]) != row["chain"]))
     if not chains:
         return text, []
     lines = text.split("\n")
