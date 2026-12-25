@@ -7038,6 +7038,26 @@ def run_relink_cases():
            None if certain("gamma-3-flash-lite", None) is None and [model["name"] for model in match_arena(
                "gamma-3-flash-lite", None, models)["doubtful"]] == ["Gamma 3 Flash Lite Preview"]
            and match_arena("ab", None, models) == {"certain": None, "doubtful": []} else "%r" % match_arena("gamma-3-flash-lite", None, models))
+    versions = read_arena_rows({"rows": [row(name, 1300) for name in (
+        "Epsilon Opus 5 (Max)", "Epsilon Opus 5 (High)", "Zeta Glimmer", "Eta Coder 4", "Theta Small", "Iota Flash Preview", "Kappa Large",
+        "Lambda Ember 1.0 (Max)")], "num_rows_total": 8})[0]
+    offered = lambda identifier: [model["name"] for model in match_arena(identifier, None, versions)["doubtful"]]
+    apart = ("epsilon-opus-5-6", "epsilon-opus-5.6", "zeta-glimmer-1-5", "zeta-glimmer-v2", "eta-coder-4-1-flash", "eta-coder-4-1-20260414")
+    judged("another version of a model is another model and is never put up, whichever of the two names is the longer",
+           None if not any(offered(name) for name in apart) else "%r" % [(name, offered(name)) for name in apart])
+    judged("an id with no version may be an alias of a versioned name, or its first version, and stays doubtful",
+           None if [offered(name) for name in ("lambda-ember", "zeta-glimmer-1-0", "zeta-glimmer-1", "eta-coder")]
+           == [["Lambda Ember 1.0 (Max)"], ["Zeta Glimmer"], ["Zeta Glimmer"], ["Eta Coder 4"]]
+           else "%r" % [offered(name) for name in ("lambda-ember", "zeta-glimmer-1-0", "zeta-glimmer-1", "eta-coder")])
+    judged("a size, a date, the number of a build or a word more is no other version, and stays doubtful",
+           None if [offered(name) for name in ("theta-small-24b", "theta-small-1.5b", "iota-flash-preview-05-20", "iota-flash-preview-11-20",
+                                               "kappa-large-2512", "kappa-large-08-2026", "kappa-large-001", "kappa-large-instruct")]
+           == [["Theta Small"]] * 2 + [["Iota Flash Preview"]] * 2 + [["Kappa Large"]] * 4
+           else "%r" % [offered(name) for name in ("theta-small-24b", "iota-flash-preview-05-20", "kappa-large-2512", "kappa-large-001")])
+    both = read_arena_rows({"rows": [row("Epsilon Opus 5", 1300), row("Epsilon Opus 5.6", 1400)], "num_rows_total": 2})[0]
+    judged("a model the leaderboard ranks beside its older version is a sure match all the same",
+           None if match_arena("epsilon-opus-5-6", None, both) == {"certain": both[1], "doubtful": []}
+           and match_arena("epsilon-opus-5", None, both) == {"certain": both[0], "doubtful": []} else "%r" % match_arena("epsilon-opus-5-6", None, both))
     judged("a model that has a variant named by a parenthesis that is no level is doubtful, the variant and the plain one both offered",
            None if certain("delta-model", None) is None and sorted(model["name"] for model in match_arena("delta-model", None, models)["doubtful"])
            == ["Delta Model", "Delta Model (thinking)"] else "%r" % match_arena("delta-model", None, models))
@@ -7201,6 +7221,13 @@ router_settings:
            None if match_record("blank-model", None, ranking) == {"certain": None, "doubtful": []}
            and match_record("twin-model", None, ranking)["certain"] is None and match_record("zz", None, ranking) == {"certain": None, "doubtful": []}
            and match_record("solo-model", None, {"status": "error"}) == {"certain": None, "doubtful": []} else "wrong match")
+    newer = {"status": "read", "models": read_ranking_models({"data": [
+        record("Solo Model", "solo-model", 12.0), record("Solo Model 2", "solo-model-2", 14.0), record("Solo Model 3 Plus", "solo-model-3-plus", 15.0)]})}
+    judged("a record of another version of the model is no candidate either, and does not keep the sure one from being linked",
+           None if (match_record("solo-model-2", None, newer)["certain"] or {}).get("slug") == "solo-model-2"
+           and match_record("solo-model-4", None, newer) == {"certain": None, "doubtful": []}
+           and [item["slug"] for item in match_record("solo-model-3", None, newer)["doubtful"]] == ["solo-model-3-plus"]
+           else "%r" % match_record("solo-model-2", None, newer))
     up = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
                      {"link/aa-near~slug~nearmodel": {"action": "keep", "by": "tigerblue77", "on": "2026-11-30"}})
     down = relink_plan(aa_template, aa_contracts, {"entries": {}}, None, None, None, ranking,
