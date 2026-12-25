@@ -2463,6 +2463,7 @@ models:
     eci: "Gemini Helium"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
   o3-mini-vercel:
+    lmarena: "o3-mini"
     no_record: "Linked by the daily relinking on 2026-12-24: no Artificial Analysis record is matched yet"
     eci: "o3-mini"
     tools: {support: "unknown", source: "not read: the entry was linked by the daily relinking, which reads no tool support"}
