@@ -58,7 +58,7 @@
 {% set head = {
   'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
-  'flash': 'kimi-k2-7-code-vercel' if has.Vercel_AI_Gateway else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'gemma-3-12b-nvidia' if has.NVIDIA else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-kilo',
+  'flash': 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'gemma-3-12b-nvidia' if has.NVIDIA else 'command-a-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-kilo',
   'flash-private': 'qwen3-8-27b-axforge' if has.AxForge else 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-ovh',
   'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
   'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'qwen3-5-9b-ovh',
@@ -6551,18 +6551,6 @@ model_list:
       model: vercel_ai_gateway/deepseek/deepseek-v3.1
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Epoch AI's capabilities index, converted: 19.5, estimated, just under the threshold of "Auto-Pro", so "Auto-Flash"
-  # only.
-  - model_name: kimi-k2-7-code-vercel
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 256000
-      max_output_tokens: 32768
-      supports_vision: true
-    litellm_params:
-      model: vercel_ai_gateway/moonshotai/kimi-k2.7-code
-      litellm_credential_name: "vercel-ai-gateway"
-
   # Capabilities index 7.8, estimated.
   - model_name: glm-4-7-vercel
     model_info:
@@ -11434,9 +11422,6 @@ router_settings:
 {% if head['flash'] %}
 {% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
-{% if has.Vercel_AI_Gateway %}
-        - kimi-k2-7-code-vercel
-{% endif %}
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
 {% endif %}
