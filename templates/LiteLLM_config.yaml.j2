@@ -4406,6 +4406,36 @@ model_list:
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
 
+  # Not routed to: proposed by the drift run on 2026-12-25, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: claude-opus-5-6-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/claude-opus-5-6
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-25, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: claude-sonnet-5-6-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/claude-sonnet-5-6
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-25, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: hy4-1-flash-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/hy4.1-flash
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
 {% endif %}
 
 {% if has.AxForge %}
@@ -11520,28 +11550,6 @@ router_settings:
         - o3-mini-vercel
         - mistral-medium-3-5-vercel
 {% endif %}
-{% if has.OpenRouter %}
-        - nemotron-lightning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-lightning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-lightning-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-lightning-vercel
-{% endif %}
-        - nemotron-lightning-kilo
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
-{% if has.BazaarLink %}
-        - nemotron-lightning-bazaarlink
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - gpt-5-1-codex-vercel
-{% endif %}
         - Auto-Flash-Lite
 {% if has.OpenRouter %}
         - openrouter-auto-free
@@ -11761,6 +11769,28 @@ router_settings:
         - deepseek-v4-1-flash-1214-vercel
         - hy4-1-flash-vercel
         - step-3-7-flash-vercel
+{% endif %}
+{% if has.OpenRouter %}
+        - nemotron-lightning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-lightning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-lightning-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-lightning-vercel
+{% endif %}
+        - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - gpt-5-1-codex-vercel
 {% endif %}
         - omniroute-free-fast
 {% endfilter %}
@@ -12362,7 +12392,6 @@ router_settings:
         - gemma-4-26b-ovh
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
-        - nemotron-3-5-lightning-axforge
 {% endif %}
         - Auto-Flash-Lite-private
 {% endfilter %}
@@ -12407,6 +12436,9 @@ router_settings:
         - mistral-small-3-2-ovh
 {% if has.Gemini %}
         - gemini-4-helium
+{% endif %}
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
 {% endif %}
 {% endfilter %}
 {% endif %}
