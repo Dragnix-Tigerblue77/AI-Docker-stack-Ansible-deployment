@@ -561,7 +561,8 @@
    "aa_first_answer_seconds": 2.68
   },
   "o3-mini-vercel": {
-   "epoch_eci": 140.43
+   "epoch_eci": 140.43,
+   "lmarena_rating": 1319.64
   },
   "omniroute-aihorde-flux-1-schnell-fp8-compact": {
    "aa_image_elo": 743.0
@@ -823,6 +824,7 @@
   "nova-lite-vercel": "Amazon",
   "nova-micro-vercel": "Amazon",
   "nova-pro-vercel": "Amazon",
+  "o3-mini-vercel": "openai",
   "omniroute-cfp-llama-3-3-70b": "Meta",
   "omniroute-cfp-llama-4-scout": "Meta",
   "phi-4-axforge": "microsoft",

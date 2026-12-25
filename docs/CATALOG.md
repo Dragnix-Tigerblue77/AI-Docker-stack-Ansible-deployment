@@ -2348,7 +2348,7 @@ Sources : Artificial Analysis (artificialanalysis.ai), Epoch AI, benchmark data,
 | `muse-glimmer-1-5-vercel` | — | — | — | `Muse Glimmer 1.5` | 156,81 | — | — | — | — | — |
 | `deepseek-v4-1-flash-vercel` | — | — | — | `DeepSeek V4.1 Flash` | 156,66 | — | — | — | — | — |
 | `deepseek-v4-1-flash-1017-vercel` | — | — | — | `DeepSeek V4.1 Flash 1017` | 158,75 | — | — | — | — | — |
-| `o3-mini-vercel` | — | — | — | `o3-mini` | 140,43 | — | — | — | — | — |
+| `o3-mini-vercel` | — | — | — | `o3-mini` | 140,43 | — | `o3-mini` | 1319,64 | — | — |
 | `flux-2-flex-vercel` | — | — | — | — | — | — | `FLUX.2 [flex]` | 1156,5 | — | 1024 |
 | `flux-2-klein-4b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 4B` | 1030,02 | — | 835 |
 | `flux-2-klein-9b-vercel` | — | — | — | — | — | — | `FLUX.2 [klein] 9B` | 1070,2 | — | 929 |
