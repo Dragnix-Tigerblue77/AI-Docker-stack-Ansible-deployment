@@ -398,11 +398,6 @@
    "aa_first_answer_seconds": 34.71,
    "lmarena_rating": 1400.64
   },
-  "kimi-k2-7-code-vercel": {
-   "aa_first_answer_seconds": 23.98,
-   "epoch_eci": 151.02,
-   "epoch_code_position": 74.26
-  },
   "kimi-k3-1-pro-nvidia": {
    "epoch_eci": 161.08
   },
@@ -785,7 +780,6 @@
   "inkling-2-mini-vercel": "Thinking Machines",
   "inkling-2-small-nvidia": "Thinking Machines",
   "inkling-2-small-vercel": "Thinking Machines",
-  "kimi-k2-7-code-vercel": "Kimi",
   "lfm-3-1-7b-free": "Liquid AI",
   "ling-3-0-flash-fin-vercel": "InclusionAI",
   "ling-3-0-flash-vercel": "InclusionAI",

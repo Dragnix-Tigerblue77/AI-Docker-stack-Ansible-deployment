@@ -1774,16 +1774,6 @@ models:
     note: "Artificial Analysis has a Reasoning and a Non-reasoning record, neither with an index"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
-  kimi-k2-7-code-vercel:
-    slug: kimi-k2-7-code
-    level: n/a
-    level_source: "n/a: a model with one Artificial Analysis record and no level"
-    eci: "Kimi K2.7 Code"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch:
-      deepswe_external: [kimi-k2.7-code]
-      ale_bench_external: [kimi-k2.7-code]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   glm-4-7-vercel:
     lmarena: "GLM-4.7"
     slug: glm-4-7
