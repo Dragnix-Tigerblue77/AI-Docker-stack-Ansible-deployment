@@ -815,6 +815,17 @@ ZAI_PRICING = """\
 """
 # Cloudflare's pricing page as its documentation serves it: the allowance of the whole account, and the note that names the
 # models needing a paid billing method.
+# Anthropic's pricing page as a case that says nothing of it reads it: both tables, naming no model of any case.
+ANTHROPIC_PRICING = """\
+| Model | Base input tokens | Cache hits and refreshes | Output tokens |
+| --- | --- | --- | --- |
+| Claude Nobody 1 | $1 / MTok | $0.10 / MTok | $5 / MTok |
+
+| Model | Tool use system prompt tokens |
+| --- | --- |
+| Claude Nobody 1 | 100 |
+"""
+
 CLOUDFLARE_PRICING = """\
 # Pricing
 
@@ -908,6 +919,11 @@ def canned_opener(answers, calls):
             return answer if isinstance(answer, bytes) else answer.encode()
         if url == drift.CLOUDFLARE_FREE_PAGE:
             answer = answers.get("cloudflare_page", CLOUDFLARE_PRICING)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer if isinstance(answer, bytes) else answer.encode()
+        if url == drift.ANTHROPIC_PRICING_PAGE:
+            answer = answers.get("anthropic_page", ANTHROPIC_PRICING)
             if isinstance(answer, Exception):
                 raise answer
             return answer if isinstance(answer, bytes) else answer.encode()
@@ -12723,7 +12739,9 @@ def run_anthropic_cases():
     judged("a NEW model is given a slot in the router of its own, which is its alone",
            first_wrong((drift.slot_router("anthropic", "chat") == "paid", "router %r" % drift.slot_router("anthropic", "chat")),
                        (drift.slot_refusal("anthropic", "chat") is None, drift.slot_refusal("anthropic", "chat")),
-                       (drift.slot_lines("anthropic", "paid", "claude-new-9-anthropic") == ["        - claude-new-9-anthropic"],
+                       # Under its key's condition like the members beside it: the order of the cascades refuses a bare one.
+                       (drift.slot_lines("anthropic", "paid", "claude-new-9-anthropic")
+                        == ["{% if has.Anthropic %}", "        - claude-new-9-anthropic", "{% endif %}"],
                         "lines %r" % drift.slot_lines("anthropic", "paid", "claude-new-9-anthropic"))))
     return failures
 
@@ -12867,8 +12885,12 @@ def run_replaced_version_cases():
         return ("left", left[0]) if len(left) == 1 and not items else ("nothing", (items, left))
 
     judged("the tables of the comments of older versions hold together",
-           first_wrong((set(drift.REPLACEMENT_CATALOGUES) <= set(FREE_CATALOGUES), "a provider whose free tier no catalogue states"),
-                       (all(catalogue_url(provider) == "https://" + cited for provider, cited in drift.REPLACEMENT_CATALOGUES.items()),
+           # Anthropic is the one paid provider: its comparison reads the prices of its page, not a free tier.
+           first_wrong((set(drift.REPLACEMENT_CATALOGUES) - set(FREE_CATALOGUES) == {"anthropic"},
+                        "a paid provider whose prices nothing reads"),
+                       (all(catalogue_url(provider) == "https://" + cited for provider, cited in drift.REPLACEMENT_CATALOGUES.items()
+                            if provider in FREE_CATALOGUES)
+                        and drift.ANTHROPIC_PRICING_PAGE == "https://" + drift.REPLACEMENT_CATALOGUES["anthropic"],
                         "a catalogue cited is not the one read"),
                        (not set(drift.REPLACEMENT_CATALOGUES) & set(drift.SHORT_DEFAULT_ANSWER_PROVIDERS), "an answer length is required"),
                        (all(drift.REPOINTED_NOTE.fullmatch(drift.repointed_note(provider, "a-1", day))
@@ -12968,6 +12990,69 @@ def run_replaced_version_cases():
         found = mint(text, name="sage-3-mini-vercel" if "appelle" in needle else "mint-2-1-vercel")
         judged("nothing is written and it is said to a person when %s" % purpose,
                None if found[0] == "left" and needle in found[1] else "%r" % (found,))
+
+    # A new version that takes the place of an active one.
+    commented = REPLACED_TEMPLATE.replace("\n\n  - model_name: mint-2-5-vercel\n",
+                                          "\n\n  # The newest of the Mint line.\n  - model_name: mint-2-5-vercel\n")
+
+    def replacing(*models, text=commented, placed=()):
+        """{name: the entries it replaces} of the new Mint models the ready pull request holds."""
+        result = run_online(text, RANKING_KEYS, canned_opener(answers_of(text, *models), []), day)
+        result["placed"] = set(placed)
+        return {item["name"]: item.get("replaces") for item in propose_additions(text, result)["ready"]["items"]
+                if item["name"].startswith("mint-") and "repoint" not in item and "reactivate" not in item}
+
+    three = replaced_model("vendor/mint-3", window=1000000)
+    for purpose, expected, arguments, keywords in (
+            ("a newer version that gives everything takes the place of the active one", {"mint-3-vercel": ["mint-2-5-vercel"]}, (three,), {}),
+            ("of two new versions of a line only the newest takes the place",
+             {"mint-3-vercel": None, "mint-3-1-vercel": ["mint-2-5-vercel"]}, (three, replaced_model("vendor/mint-3.1", window=1000000)), {}),
+            ("a newer version that lacks something is added beside", {"mint-3-vercel": None},
+             (replaced_model("vendor/mint-3", window=1000000, tools=False),), {}),
+            ("an entry a placement names is not replaced", {"mint-3-vercel": None}, (three,), {"placed": ("mint-2-5-vercel",)}),
+            ("an entry with no comment of its own is not replaced", {"mint-3-vercel": None}, (three,), {"text": REPLACED_TEMPLATE}),
+            ("an entry with a slot the newer one would not be given is not replaced", {"mint-3-vercel": None}, (three,),
+             {"text": commented + "    - Auto-Code:\n        - mint-2-5-vercel\n"}),
+            ("an entry the rules moved up the ladder is replaced", {"mint-3-vercel": ["mint-2-5-vercel"]}, (three,),
+             {"text": commented + "    - Auto-Pro:\n        - mint-2-5-vercel\n        - reed-1-vercel\n"}),
+            ("an older version than the active one replaces nothing", {"mint-2-4-vercel": None},
+             (replaced_model("vendor/mint-2.4", window=1000000),), {})):
+        found = replacing(*arguments, **keywords)
+        judged(purpose, None if found == expected else "%r, expected %r" % (found, expected))
+
+    def paid(**changes):
+        facts = dict(usage=drift.CHAT, window=200000, answer=64000, images=True, tools=True,
+                     **{key: [(0, drift.decimal.Decimal(cost))] for key, cost in (("input", "3"), ("output", "15"), ("cache_read", "0.3"))})
+        facts.update(changes)
+        return facts
+
+    def steps(*pairs):
+        return [(start, drift.decimal.Decimal(cost)) for start, cost in pairs]
+
+    for purpose, expected, newer in (
+            ("a paid model that asks the same covers", (0, 0), paid()),
+            ("a paid model that asks less covers", (0, 0), paid(input=steps((0, "2")))),
+            ("a paid model that asks more for input covers, dearer", (0, 1), paid(input=steps((0, "4")))),
+            ("a paid model that asks more for output and a cache read says both", (0, 2),
+             paid(output=steps((0, "16")), cache_read=steps((0, "0.4")))),
+            ("a paid model dearer for long prompts the older one takes is dearer", (0, 1), paid(input=steps((0, "3"), (100000, "6")))),
+            ("a paid model with a shorter answer does not cover", (1, 0), paid(answer=32000)),
+            ("a paid model with a smaller window does not cover", (1, 0), paid(window=100000)),
+            ("a paid model whose longest answer nothing states does not cover", (1, 0), paid(answer=None)),
+            ("a paid model with no price of a cache read does not cover", (1, 0), paid(cache_read=None))):
+        why, dearer = drift.covering("anthropic", newer, paid())
+        judged(purpose, None if (len(why), len(dearer)) == expected else "%r" % ((why, dearer),))
+
+    # The row of a model written in the place of a head, which the document is read with at the first rank.
+    name = drift.ROUTER_PUBLIC_NAMES["paid"]
+    def cascade(first, second):
+        return "\n".join(("    - %s:" % name, "{% if has.Anthropic %}", "        - " + first, "        - " + second, "{% endif %}", ""))
+    table = "### `%s`\n\n| Rang | Entrée |\n| --- | --- |\n| 2 | `old-2` |\n| 3 | `new-9` |\n" % name
+    moved = drift.head_rows(table, cascade("new-9", "old-2"), [("anthropic", "paid", "new-9")])
+    judged("the row of a model written first in its cascade goes to the first rank of its table",
+           None if moved.split("\n")[4:6] == ["| 1 (tête) | `new-9` |", "| 2 | `old-2` |"] else "%r" % moved)
+    judged("the row of a model written further down stays where it is",
+           None if drift.head_rows(table, cascade("old-2", "new-9"), [("anthropic", "paid", "new-9")]) == table else "moved")
 
     # The comments that are followed, and the ones that are a person's or say nothing wrong.
     def names(text):

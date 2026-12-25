@@ -157,7 +157,7 @@ function removalsPatchProblem(patch) {
 const ADD_ENTRY = /^  (# )?- model_name: ([^\s#]+)\s*$/;
 const ADD_FIELD = /^\s+(model|api_key|litellm_credential_name|api_base|mode):\s*(?:"([^"]*)"|(\S+))\s*$/;
 const ADD_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const ADD_NOTE_START = /^  # (?:(?:Proposed|Not routed to: proposed) by the drift run on |Verified by )/;
+const ADD_NOTE_START = /^  # (?:(?:Proposed|Not routed to: proposed) by the drift run on |Verified by |Paid, from the balance of its provider, )/;
 const ADD_NOTE_FREE = /^  # Proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}: listed free by "[A-Za-z0-9._\/?=-]+" that day\.$/;
 const ADD_NOTE_PAID = /^  # Not routed to: proposed by the drift run on [0-9]{4}-[0-9]{2}-[0-9]{2}, paid: (?!.*[{}])[!-~](?:[ -~]{0,998}[!-~])?\.$/;
 // A model a person kept by reacting to its comment on the pull request to verify carries this note instead, active
@@ -170,7 +170,15 @@ const ADD_NOTE_UNCALLABLE = /^  # Not routed to: proposed by the drift run on [0
 // name it gives and the catalogue it cites, which is that of the prefix of the entry's model.
 const ADD_REPLACED_OPENING = /^Served, but not routed to: an older (?:version|snapshot) of /;
 const ADD_NOTE_REPOINTED = /^  # Served, but not routed to: an older version of its line, replaced by "([a-z0-9]+(?:-[a-z0-9]+)*)", which has at least its context window, image input and tool calls, at prices this one undercuts by less than 10 % \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
-const ADD_REPLACEMENT_CATALOGUES = { 'vercel_ai_gateway/': 'ai-gateway.vercel.sh/v1/models' };
+const ADD_REPLACEMENT_CATALOGUES = { 'vercel_ai_gateway/': 'ai-gateway.vercel.sh/v1/models', 'anthropic/': 'platform.claude.com/docs/en/about-claude/pricing.md' };
+// The providers of those whose API costs money: what a version of theirs takes the place of is written otherwise.
+const ADD_PAID_PREFIXES = ['anthropic/'];
+// The comment above a new paid entry that takes the place of older ones with no person asked, and above each paid one
+// it takes the place of. A free one is replaced under ADD_NOTE_REPOINTED.
+const ADD_NOTE_REPLACING = /^  # Paid, from the balance of its provider, in the place of an older version of its line, at prices no higher \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
+const ADD_NOTE_PAID_REPLACED = /^  # Served, but not routed to: an older version of its line, replaced by "([a-z0-9]+(?:-[a-z0-9]+)*)", which has at least its context window, longest answer, image input and tool calls, (and asks no higher price for input, output or a cache read|at a higher price a person accepted) \(([a-z0-9.\/-]+), read [0-9]{4}-[0-9]{2}-[0-9]{2} by the drift run\)\.$/;
+// The settings of "litellm_params" a new entry never copies from the others of its provider.
+const ADD_UNCOPIED_SETTINGS = ['model', 'api_key', 'litellm_credential_name', 'api_base', 'extra_headers', 'max_retries', 'num_retries', 'retry_policy', 'allowed_openai_params', 'max_tokens', 'reasoning_effort', 'max_completion_tokens', 'rpm', 'tpm', 'rpd', 'tpd'];
 const ADD_ID = /^(?!.*(?:::|\/\/))(?:@cf\/|~)?[A-Za-z0-9][A-Za-z0-9._:\/+~-]{0,198}[A-Za-z0-9]$/;
 const ADD_MODES = {
   embedding: 'Embeddings', audio_speech: 'TTS', audio_transcription: 'STT', evaluation: 'Decisions', extraction: 'Extraction',
@@ -216,6 +224,7 @@ const ADD_ROW_CELLS = [
   'proposé par la veille en queue de cascade, chiffres dans la pull request : la place se règle à la main si elle doit changer',
   'non mesuré', 'non mesuré : ni Artificial Analysis ni Epoch AI n\'a de chiffre sûr pour lui, donc en queue des membres gratuits de sa cascade',
   'gratuit, vérifié par une personne : voir le commentaire de l\'entrée',
+  'au jeton, sur le solde du compte',
 ];
 // What the builder writes of a specialised model a person kept, which is called by name: its kind, in English in its
 // row of LITELLM_CALLED_BY_NAME and in French in its row of docs/ROUTING.md, then the reason with the day of the
@@ -308,6 +317,52 @@ const addReplacedComment = (lines, entries, entry) => {
   if ((prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\.+|\.+$/g, '')))) return null;
   return first;
 };
+// The entries that are active in the base and written commented out in the head: those a new version takes the place of.
+const addReplacedNames = (baseText, newText) => {
+  const lines = new Set(String(newText).split('\n'));
+  return new Set((addBaseEntries(String(baseText).split('\n')) ?? [])
+    .filter((entry) => !entry.commented && !lines.has(`  - model_name: ${entry.name}`) && lines.has(`  # - model_name: ${entry.name}`))
+    .map((entry) => entry.name));
+};
+// The settings every active entry of the base of one provider and mode holds with the same lines, where there are two at
+// least: what the builder copies into a new entry of theirs. A provider is the prefix of its "model:" and its "api_base".
+const addCopiedSettings = (lines, entries, prefix, base, mode) => {
+  const settingsOf = (entry) => {
+    const block = lines.slice(entry.first, entry.end + 1);
+    const open = block.indexOf('    litellm_params:');
+    const settings = [];
+    let current = null;
+    for (const line of open < 0 ? [] : block.slice(open + 1)) {
+      const head = /^ {6}([A-Za-z_][A-Za-z0-9_]*):.*$/.exec(line);
+      if (head) {
+        current = ADD_UNCOPIED_SETTINGS.includes(head[1]) ? null : [line];
+        if (current) settings.push(current);
+      } else if (line.startsWith('       ')) {
+        if (current && !line.trimStart().startsWith('#')) current.push(line);
+      } else if (!line.startsWith('      #')) break;
+    }
+    return settings.map((setting) => setting.join('\n'));
+  };
+  const group = entries.filter((entry) => !entry.commented && `${(entry.fields.model ?? '').split('/')[0]}/` === prefix &&
+    entry.fields.api_base === base && entry.fields.mode === mode).map(settingsOf);
+  if (group.length < 2) return [];
+  return group[0].filter((setting) => group.slice(1).every((other) => other.includes(setting))).flatMap((setting) => setting.split('\n'));
+};
+// The first line of the comment of an active entry of the base, or null where it is not certainly its own.
+const addOwnComment = (lines, entries, entry) => {
+  let first = entry.first;
+  while (first > 0 && lines[first - 1].startsWith('  #')) first -= 1;
+  const next = lines[entry.last + 1] ?? '';
+  if (first === entry.first || first === 0 || lines[first - 1] !== '' || (next !== '' && !next.startsWith('{%'))) return null;
+  let prose = lines.slice(first, entry.first).map((line) => line.slice(3).trim()).join(' ');
+  if (prose.includes('drift-ignore') || prose.includes('====')) return null;
+  const others = new Set(entries.filter((each) => each !== entry).map((each) => each.name));
+  for (const other of others) {
+    const name = `(?<![A-Za-z0-9_.-])${other.replace(/[.]/g, '\\.')}(?![A-Za-z0-9_-])`;
+    prose = prose.replace(new RegExp(`replaced by "${name}"|(?:routes (?:API|its) requests|route) to ${name}|nam(?:es?|ing) ${name}(?:, routed above,)? as its replacement`, 'g'), ' ');
+  }
+  return (prose.match(/[A-Za-z0-9_.-]+/g) ?? []).some((word) => others.has(word.replace(/^\.+|\.+$/g, ''))) ? null : first;
+};
 const additionsProblem = (baseText, newText) => {
   const fail = (problem) => ({ problem });
   if (typeof baseText !== 'string' || typeof newText !== 'string') return fail('a template is no text');
@@ -342,6 +397,30 @@ const additionsProblem = (baseText, newText) => {
   let repointed = 0;
   let unsaid = 0;
   let asides = 0;
+  // The active entries of the base written commented out, by the first line of their comment, and the commented-out ones
+  // whose comment names one of them. What each is pointed at is asked once every new entry is read.
+  const replacedNames = addReplacedNames(baseText, newText);
+  const swaps = new Map();
+  for (const old of bases.filter((each) => replacedNames.has(each.name))) {
+    if (old.fields.mode !== undefined) return fail(`${old.name} is commented out and is no chat model`);
+    const first = addOwnComment(before, bases, old);
+    if (first === null) return fail(`${old.name} is commented out and the comment above it is not certainly its own`);
+    swaps.set(first, old);
+  }
+  const staying = bases.filter((each) => !replacedNames.has(each.name));
+  const followers = new Map(staying.filter((each) => each.commented && each.replaced === null)
+    .map((old) => [addReplacedComment(before, staying, old), old]).filter(([first]) => first !== null));
+  // { old, name } of each comment written, with the name it says replaces the model and, for a paid one, how.
+  const pointers = [];
+  const olderNote = (line, old) => {
+    const prefix = `${(old.fields.model ?? '').split('/')[0]}/`;
+    const paid = ADD_PAID_PREFIXES.includes(prefix);
+    const found = (paid ? ADD_NOTE_PAID_REPLACED : ADD_NOTE_REPOINTED).exec(line);
+    if (!found || found[paid ? 3 : 2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return null;
+    return { old, name: found[1], higher: paid && found[2] === 'at a higher price a person accepted' };
+  };
+  // Every member line of a replaced entry may be gone.
+  before.forEach((line, index) => { if (ADD_MEMBER.test(line) && replacedNames.has(line.slice(10))) gone.add(index); });
   const isNewName = (name) => ADD_NAME.test(name) && name.length <= 80 && (!words.has(name) || claimed.has(name));
 
   // One block, from its note: the lines of an entry exactly as the builder writes them, each checked against the
@@ -357,7 +436,8 @@ const additionsProblem = (baseText, newText) => {
     if (old !== null && !ADD_NOTE_FREE.test(note)) return { problem: `the comment above ${name} is not the one the builder writes for a free model, which an entry that is active again has` };
     if (anchor.uncallable) return { problem: `${name} follows an entry this run wrote as uncallable` };
     if (!commented && anchor.commented) return { problem: `${name} is active after an entry that is commented out` };
-    if (!ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
+    const replacing = commented ? null : ADD_NOTE_REPLACING.exec(note);
+    if (!replacing && !ADD_NOTE_VERIFIED.test(note) && (commented ? !ADD_NOTE_PAID.test(note) && !ADD_NOTE_UNCALLABLE.test(note) : !ADD_NOTE_FREE.test(note))) return { problem: `the comment above ${name} is not the one the builder writes for ${commented ? 'a paid model or one LiteLLM cannot call' : 'a free model'}` };
     const kept = ADD_NOTE_VERIFIED.exec(note)?.[1] ?? null;
     const lead = commented ? '  # ' : '  ';
     let cursor = at + 2;
@@ -412,6 +492,10 @@ const additionsProblem = (baseText, newText) => {
       }
     }
     for (const field of ['rpm', 'tpm', 'rpd', 'tpd', 'max_completion_tokens']) take(` {4}${field}: [1-9][0-9]{0,11}`);
+    for (const wanted of addCopiedSettings(before, bases, prefix, base ? base[1] : undefined, own.mode)) {
+      if (after[cursor] !== lead + wanted.slice(2)) return { problem: `${name} lacks a setting every entry of its provider holds, or holds it otherwise: ${wanted.trim().slice(0, 80)}` };
+      cursor += 1;
+    }
     if (old !== null && own.mode !== old.fields.mode) return { problem: `${name} is not of the mode of the entry it re-activates` };
     if (own.mode !== undefined && !Object.hasOwn(ADD_MODES, own.mode)) return { problem: `${name} has a mode the template does not know` };
     const wanted = own.mode === undefined ? 'LLM' : ADD_MODES[own.mode];
@@ -420,8 +504,10 @@ const additionsProblem = (baseText, newText) => {
     const groupless = commented && anchor.commented && anchor.fields.data === undefined;
     if (!groupless && groups[2] !== anchor.fields.data) return { problem: `${name} is in another data group than the entry it follows` };
     if (groups[1] !== wanted && groups[1] !== anchor.fields.group) return { problem: `${name} is in a type group its mode does not give, and that is not its provider's` };
+    if (replacing && (!ADD_PAID_PREFIXES.includes(prefix) || replacing[1] !== ADD_REPLACEMENT_CATALOGUES[prefix])) return { problem: `the comment above ${name} says it takes the place of a paid model, which its provider has none of, or cites another catalogue` };
     if (old !== null) reactivated.add(name);
-    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1], data: groups[2] });
+    entries.push({ name, commented, model: model[1], address, windowless: sheet.max_input_tokens !== true, kept, chat: own.mode === undefined, group: groups[1], data: groups[2],
+      prefix, base: base ? base[1] : undefined, credential: credential?.[1], key: key?.[1], paidNote: replacing !== null });
     return { next: cursor };
   };
 
@@ -472,33 +558,61 @@ const additionsProblem = (baseText, newText) => {
       return found && (!words.has(found[1]) || claimed.has(found[1])) ? found[1] : null;
     };
     const wrapped = /^\{% if (has\.[A-Za-z][A-Za-z0-9_]*) %\}$/.exec(line);
+    // Where a slot stands in the base, past the members that left the cascade with their entry.
+    let end = at;
+    while (gone.has(end)) end += 1;
     if (wrapped && slot(index + 1) !== null && after[index + 2] === '{% endif %}') {
       if (!conditions.has(wrapped[1])) return fail(`a slot is written under ${wrapped[1]}, a condition the template does not use`);
-      const tail = tailProblem(at);
+      const tail = tailProblem(end);
       if (tail) return fail(tail);
       slots.push(slot(index + 1));
-      cascades.push(cascadeOf(at));
+      cascades.push(cascadeOf(end));
       slotConditions.push(wrapped[1]);
       index += 3;
       continue;
     }
     if (slot(index) !== null) {
-      const tail = tailProblem(at);
+      const tail = tailProblem(end);
       if (tail) return fail(tail);
       slots.push(slot(index));
-      cascades.push(cascadeOf(at));
+      cascades.push(cascadeOf(end));
       slotConditions.push(null);
       index += 1;
       continue;
     }
     while (gone.has(at)) at += 1;
+    const swapped = swaps.get(at);
+    if (swapped !== undefined && line !== before[at]) {
+      const pointer = olderNote(line, swapped);
+      if (pointer === null) return fail(`the comment written above ${swapped.name}, commented out, is not the one of a replaced model of its provider`);
+      const block = before.slice(swapped.first, swapped.last + 1).map((each) => `  # ${each.slice(2)}`);
+      if (block.some((each, offset) => after[index + 1 + offset] !== each)) return fail(`${swapped.name} is changed otherwise than by commenting out its block line for line`);
+      pointers.push(pointer);
+      swaps.delete(at);
+      unsaid += swapped.last + 1 - at;
+      at = swapped.last + 1;
+      index += 1 + block.length;
+      continue;
+    }
+    const follower = followers.get(at);
+    if (follower !== undefined && line !== before[at]) {
+      const pointer = olderNote(line, follower);
+      if (pointer === null || pointer.higher) return fail(`the comment of ${follower.name} is not the one of an older version of its provider`);
+      const named = /replaced by "([^"]*)"/.exec(before.slice(at, follower.first).map((each) => each.slice(3).trim()).join(' '))[1];
+      pointers.push({ ...pointer, named });
+      followers.delete(at);
+      unsaid += follower.first - at;
+      at = follower.first;
+      index += 1;
+      continue;
+    }
     const old = stale.get(at);
     const pointed = old === undefined || line === before[at] ? null : ADD_NOTE_REPOINTED.exec(line);
     if (pointed) {
       const prefix = `${(old.fields.model ?? '').split('/')[0]}/`;
       if (pointed[2] !== ADD_REPLACEMENT_CATALOGUES[prefix]) return fail(`the comment of ${old.name} cites a catalogue that is not the one of its provider`);
       const target = bases.find((each) => each.name === pointed[1]);
-      if (target === undefined || target.commented) return fail(`the comment of ${old.name} names ${pointed[1].slice(0, 80)}, which is no active entry of the base`);
+      if (target === undefined || target.commented || replacedNames.has(target.name)) return fail(`the comment of ${old.name} names ${pointed[1].slice(0, 80)}, which is no active entry of the base`);
       if (target.fields.mode !== undefined || !(target.fields.model ?? '').startsWith(prefix) || target.fields.api_base !== old.fields.api_base) return fail(`the comment of ${old.name} names ${pointed[1].slice(0, 80)}, which is not a chat entry of its provider`);
       repointed += 1;
       unsaid += old.first - at;
@@ -516,6 +630,24 @@ const additionsProblem = (baseText, newText) => {
   while (gone.has(at)) at += 1;
   if (at !== before.length) return fail('a line of the base is changed, moved or missing');
   if ([...claimed.keys()].some((name) => !reactivated.has(name))) return fail('a commented-out block is taken out and not written again as an active entry');
+  if (swaps.size > 0) return fail(`${[...swaps.values()][0].name} is commented out under the comment it had`);
+  // Each replaced entry names a new one, called as it was. A paid model is active under the note that says it takes a place
+  // only when a replaced entry names it, and takes a place under no other note but a person's.
+  const took = new Set();
+  for (const { old, name, higher, named } of pointers) {
+    const entry = entries.find((each) => each.name === name && !each.commented);
+    if (entry === undefined || !entry.chat) return fail(`the comment of ${old.name} names ${name.slice(0, 80)}, which is no new active chat entry`);
+    const anchored = old.fields;
+    if (entry.prefix !== `${(anchored.model ?? '').split('/')[0]}/` || entry.base !== anchored.api_base || entry.credential !== anchored.litellm_credential_name || entry.key !== anchored.api_key) return fail(`${name} is not called the way ${old.name} is`);
+    if (higher && entry.kept === null) return fail(`${old.name} is replaced at a higher price with no person's decision above ${name}`);
+    if (named !== undefined) {
+      if (!pointers.some((each) => each.name === name && each.named === undefined && each.old.name === named)) return fail(`the comment of ${old.name} names ${name}, which does not take the place of the version it named`);
+    } else took.add(name);
+  }
+  for (const entry of entries.filter((each) => !each.commented)) {
+    if (entry.paidNote && !took.has(entry.name)) return fail(`the comment above ${entry.name} says it takes the place of an older version, and no entry is commented out for it`);
+    if (took.has(entry.name) && !entry.paidNote && entry.kept === null && ADD_PAID_PREFIXES.includes(entry.prefix)) return fail(`${entry.name} takes the place of a paid model under a comment that does not say it is paid`);
+  }
   if (entries.length === 0 && asides === 0 && repointed === 0) return fail('it adds no entry, sets no model aside and points no comment at another version');
   const active = new Set(entries.filter((each) => !each.commented).map((each) => each.name));
   // A slot in the private twin of a router ("Auto-<router>-private") is the one second slot an entry may have: the twin holds
@@ -547,7 +679,26 @@ const additionsProblem = (baseText, newText) => {
   const fictionSlots = new Set(slots.filter((name, position) => cascades[position] === ADD_FICTION_CASCADE));
   if ([...fictionSlots].some((name) => groupOf.get(name) !== ADD_FICTION_GROUP)) return fail('a slot of the cascade of Auto-Fiction names an entry that is not in the group Fiction');
   if (entries.some((each) => !each.commented && each.group === ADD_FICTION_GROUP && !fictionSlots.has(each.name))) return fail('an active entry of the group Fiction has no slot in the cascade of Auto-Fiction');
-  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, twinSlots: twins, removed: gone.size + unsaid, delta: after.length - before.length };
+  return { entries: entries.map(({ name, commented, windowless, kept, chat }) => ({ name, commented, windowless, kept, chat })), slots, twinSlots: twins, removed: gone.size + unsaid, delta: after.length - before.length,
+    replaced: [...replacedNames], names: [...companionNames(newText)] };
+};
+
+// One of the two files beside the template with the rows and declarations of the replaced entries taken out, as a
+// deletion takes them: what an addition that replaces them is read against, so that they are to be gone.
+const addWithoutReplaced = (path, baseText, found) => {
+  const gone = new Set(found.replaced ?? []);
+  if (gone.size === 0) return baseText;
+  const lines = baseText.split('\n');
+  if (path === 'docs/ROUTING.md') {
+    const names = new Set([...(found.names ?? []), ...gone]);
+    return lines.filter((line) => {
+      const named = line.startsWith('|') ? companionMentions(line, names) : [];
+      return !(named.length > 0 && named.every((name) => gone.has(name)));
+    }).join('\n');
+  }
+  const taken = new Set(companionUnits(path, lines).units.filter((unit) => gone.has(unit.subject))
+    .flatMap((unit) => Array.from({ length: unit.last - unit.first + 1 }, (_, at) => unit.first + at)));
+  return lines.filter((_, index) => !taken.has(index)).join('\n');
 };
 
 // What an addition may write in the two files beside the template, read whole: only lines of the shape the builder
@@ -557,7 +708,7 @@ const additionsProblem = (baseText, newText) => {
 const additionsCompanionProblem = (path, baseText, newText, found) => {
   if (typeof baseText !== 'string' || typeof newText !== 'string') return `${path} is no text`;
   if (baseText.includes('\r') || newText.includes('\r')) return `${path} holds a carriage return`;
-  const before = baseText.split('\n');
+  const before = addWithoutReplaced(path, baseText, found).split('\n');
   const after = newText.split('\n');
   const slotted = new Set(found.slots);
   const twinSlotted = new Set(found.twinSlots ?? []);
@@ -833,7 +984,7 @@ if (dependabot) {
   // What an addition writes beside the template is lines put in, never taken out, bar the rows of the routing document
   // the rules write in another order: each file must exist and gain at least one line, the compose check lose none,
   // and what they gain is read in the whole files below.
-  if (adds && companions.some((each) => !(each.additions >= 1) || each.status !== 'modified' || (!reordered(each) && each.deletions !== 0))) {
+  if (adds && companions.some((each) => each.status !== 'modified')) {
     core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by putting lines into a file that exists. It is waiting for a human.`);
     return;
   }
@@ -876,7 +1027,7 @@ if (dependabot) {
   // here is the one thing it cannot, that nothing but the order moved: the same members under the same
   // conditions, less the ones a deletion takes out. Every guard below is then asked of the head with the cascades
   // and the rows put back as the base writes them, and so of a file that holds the same lines in the same places.
-  const ordered = orderProblem(baseTemplate, headTemplate, removals, adds);
+  const ordered = orderProblem(baseTemplate, headTemplate, removals, adds, adds ? addReplacedNames(baseTemplate, headTemplate) : new Set());
   if (ordered.problem) {
     core.notice(`${label} does more to the cascades of ${process.env.DRIFT_FILE} than write them in another order: ${ordered.problem}. It is waiting for a human.`);
     return;
@@ -1005,6 +1156,11 @@ if (dependabot) {
       core.notice(`${label} puts in ${file.additions} and takes out ${file.deletions} line(s) of ${process.env.DRIFT_FILE} according to GitHub, which the two files do not bear out (${found.delta} more, ${found.removed} taken out). It is waiting for a human.`);
       return;
     }
+    // Lines leave the two files only with the rows of an entry that is replaced.
+    if (found.replaced.length === 0 && companions.some((each) => !(each.additions >= 1) || (!reordered(each) && each.deletions !== 0))) {
+      core.notice(`${label} changes ${companionPaths.join(' or ')} otherwise than by putting lines into a file that exists. It is waiting for a human.`);
+      return;
+    }
     for (const each of companions) {
       let headText = await read(headSha, each.filename);
       const headTextRead = headText;
@@ -1012,7 +1168,7 @@ if (dependabot) {
       // The routing document: its rows are the base's, in any order and numbered by the rules, and the rows of the
       // slots the guard above found, which the rules number and fill in as they do for every row.
       if (reordered(each)) {
-        const rows = routingOrderProblem(baseText, headText, false, new Set(found.slots));
+        const rows = routingOrderProblem(baseText, headText, false, new Set(found.slots), new Set(found.replaced));
         if (rows.problem) {
           core.notice(`${label} does more to ${each.filename} than write its rows in another order and add those of its slots: ${rows.problem}. It is waiting for a human.`);
           return;
@@ -1021,7 +1177,9 @@ if (dependabot) {
       }
       // A routing document whose rows only moved gains no row: the figures of the day reordered a cascade while the
       // additions route nothing into a router it has a table for (every one of them commented out, say).
-      const onlyMoved = reordered(each) && headText === baseText && headTextRead !== baseText;
+      // The same of a file that only loses the rows of the replaced entries.
+      const kept = addWithoutReplaced(each.filename, baseText, found);
+      const onlyMoved = headText === kept && (kept !== baseText || (reordered(each) && headTextRead !== baseText));
       const problem = onlyMoved ? null : additionsCompanionProblem(each.filename, baseText, headText, found);
       if (problem) {
         core.notice(`${label} puts into ${each.filename} more than the rows of the entries it adds: ${problem}. It is waiting for a human.`);

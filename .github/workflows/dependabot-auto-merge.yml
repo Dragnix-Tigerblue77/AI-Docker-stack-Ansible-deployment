@@ -193,6 +193,12 @@ name: Dependabot auto-merge
 #     as they are, and the line routes nothing. This step does not compare the two versions: the job that reads the
 #     catalogue does, and what a wrong comparison could do is name another active version in a comment, or route again
 #     a model of a provider the file already routes to, which an addition can do as well;
+#   * active entries of main may be commented out, line for line, under a note naming the new active chat entry of the
+#     same provider, address and credential that takes their place: their slots and their rows alone go. A paid new
+#     entry is active only when one of them names it, a higher price stands only under a person's note, and the comments
+#     that named one of them as replacing may name the new one. So a paid model is routed with nobody asked only in place of its
+#     older version, which the job that reads the catalogue says costs no more (the maintainer's choice of 2026-12-24);
+#   * a new entry carries exactly the settings every active entry of its provider and mode holds alike;
 #   * it adds an entry, sets a model aside or points such a comment at another version, one at least;
 #   * whole entries with no cap on their number, by the maintainer's choice of 2026-12-06: a cap bounded what one
 #     run adds and not what the next runs add, and held back every batch of models a person had kept, while the job

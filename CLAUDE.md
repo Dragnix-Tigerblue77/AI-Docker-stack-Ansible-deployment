@@ -566,7 +566,16 @@ comment by itself in the ready pull request, by the same comparison, made on wha
 the newest active version that gives everything the older one does, or routes the older one again where none does, and leaves
 to a person a comparison one fact is missing for (`REPLACEMENT_CATALOGUES` of `check_LiteLLM_model_drift.py` lists the
 providers whose catalogue states them all). The pull request that routes a new latest version comments out
-the one it replaces, or says why it keeps it. Different lines of one provider stay side by side: a router falls
+the one it replaces, or says why it keeps it. The drift run does it for a new chat model of those providers that its
+name says is newer than an active one: the older entry is commented out in the ready pull request when, by the
+catalogue, the new one covers it -- for a free one all that is above, for a paid one (Anthropic, whose prices and
+tool support its pricing page states) a window, a longest answer, images and tool calls at least equal and no higher
+price for input, output or a cache read at any length of prompt. A paid one that asks more, or that a fact is missing
+for, goes to the pull request to verify, which says which; a thumbs up then replaces at the higher price, and adds
+beside the older one where a fact is missing or something is lacking. An older entry a placement of the router
+contracts names, or that holds a slot in a cascade the new one is given none in, is a person's to replace, and of two
+newer versions of a line only the newest takes the place.
+A new entry also carries the settings every active entry of its provider and mode holds alike. Different lines of one provider stay side by side: a router falls
 back to the next member when one model fails for a reason of its own, which `docs/ROUTING.md` says. The maintainer
 set it on 2026-11-25, and the comparison with every newer version on 2026-11-26.
 
@@ -1269,7 +1278,13 @@ the role.
    that stops guarding fails CI instead of going unseen. The ready additions merge themselves too, and that
    is a risk taken knowingly: an addition routes traffic to one more model nobody has read. Its figures may rank
    it at the head of a router, the former head becoming the second and nothing removed: the maintainer accepted
-   that on 2026-12-02 rather than read every new head. What bounds it is
+   that on 2026-12-02 rather than read every new head. A paid model is routed without a person in one case, the
+   maintainer's choice of 2026-12-24: it takes the place of its older version at no higher price. The gate then asks,
+   in the two whole files, that it be active only when an entry of `main` is commented out for it, line for line, under
+   a note naming it, and that each entry commented out be so: a chat one, of the new one's provider, address and
+   credential, its slots and rows alone lost; that a higher price stand only under a person's note; and that a new entry carry
+   exactly the settings every active entry of its provider and mode holds alike. It compares no price or capability,
+   which is the reading job's, so a compromised `read` job could swap a model for a dearer one. What bounds the rest is
    the "additions guard" of the gate, read in the two whole template files and never in the body the workflow
    wrote: the head, put back in main's order with each new slot at the tail of its cascade and each new row at the end
    of its table (the order guard does that first, since the rules write the order and the number of a row of an addition
