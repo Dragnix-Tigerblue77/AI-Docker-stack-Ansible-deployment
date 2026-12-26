@@ -4881,41 +4881,11 @@ model_list:
   #     litellm_credential_name: "synap"
 
   # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
-  # - model_name: deepseek-v4-flash-synap
-  #   model_info:
-  #     access_groups: ["LLM", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/deepseek/deepseek-v4-flash
-  #     max_retries: 0
-  #     api_base: "https://synap402.com/v1"
-  #     litellm_credential_name: "synap"
-
-  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
-  # - model_name: deepseek-v4-flash-0731-synap
-  #   model_info:
-  #     access_groups: ["LLM", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/deepseek/deepseek-v4-flash-0731
-  #     max_retries: 0
-  #     api_base: "https://synap402.com/v1"
-  #     litellm_credential_name: "synap"
-
-  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
   # - model_name: deepseek-v4-pro-synap
   #   model_info:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/deepseek/deepseek-v4-pro
-  #     max_retries: 0
-  #     api_base: "https://synap402.com/v1"
-  #     litellm_credential_name: "synap"
-
-  # Not routed to: proposed by the drift run on 2026-12-13, paid: Synap prices it on its pricing page (synap402.com/free.html, 2026-12-13).
-  # - model_name: deepseek-v4-1-flash-1017-synap
-  #   model_info:
-  #     access_groups: ["LLM", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/deepseek/deepseek-v4.1-flash-1017
   #     max_retries: 0
   #     api_base: "https://synap402.com/v1"
   #     litellm_credential_name: "synap"
@@ -11535,6 +11505,25 @@ router_settings:
         - o3-mini-vercel
         - mistral-medium-3-5-vercel
 {% endif %}
+{% if has.OpenRouter %}
+        - nemotron-lightning-free
+{% endif %}
+{% if has.Requesty %}
+        - nemotron-lightning-requesty
+{% endif %}
+{% if has.NVIDIA %}
+        - nemotron-lightning-nvidia
+{% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - nemotron-lightning-vercel
+{% endif %}
+        - nemotron-lightning-kilo
+{% if has.AxForge %}
+        - nemotron-3-5-lightning-axforge
+{% endif %}
+{% if has.BazaarLink %}
+        - nemotron-lightning-bazaarlink
+{% endif %}
         - Auto-Flash-Lite
 {% if has.OpenRouter %}
         - openrouter-auto-free
@@ -11754,27 +11743,6 @@ router_settings:
         - deepseek-v4-1-flash-1214-vercel
         - hy4-1-flash-vercel
         - step-3-7-flash-vercel
-{% endif %}
-{% if has.OpenRouter %}
-        - nemotron-lightning-free
-{% endif %}
-{% if has.Requesty %}
-        - nemotron-lightning-requesty
-{% endif %}
-{% if has.NVIDIA %}
-        - nemotron-lightning-nvidia
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
-        - nemotron-lightning-vercel
-{% endif %}
-        - nemotron-lightning-kilo
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
-{% endif %}
-{% if has.BazaarLink %}
-        - nemotron-lightning-bazaarlink
-{% endif %}
-{% if has.Vercel_AI_Gateway %}
         - gpt-5-1-codex-vercel
 {% endif %}
         - omniroute-free-fast
@@ -12377,6 +12345,7 @@ router_settings:
         - gemma-4-26b-ovh
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
+        - nemotron-3-5-lightning-axforge
 {% endif %}
         - Auto-Flash-Lite-private
 {% endfilter %}
@@ -12421,9 +12390,6 @@ router_settings:
         - mistral-small-3-2-ovh
 {% if has.Gemini %}
         - gemini-4-helium
-{% endif %}
-{% if has.AxForge %}
-        - nemotron-3-5-lightning-axforge
 {% endif %}
 {% endfilter %}
 {% endif %}
