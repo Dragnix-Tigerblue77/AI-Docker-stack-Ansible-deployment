@@ -644,8 +644,9 @@ Artificial_Intelligence_secondary_egress_OmniRoute_port: 20128
 Artificial_Intelligence_secondary_egress_node: false
 
 # The node's stack name, apart from the full stack's, so that neither deployment takes the other's services for its
-# own.
-Artificial_Intelligence_secondary_egress_node_Docker_stack_name: "Artificial_Intelligence_secondary_egress"
+# own. Short, because Swarm prefixes every network, service, config and secret with it and refuses a name over 63
+# characters: a longer default named the internal network past that limit and the node could not be deployed.
+Artificial_Intelligence_secondary_egress_node_Docker_stack_name: "AI_secondary_egress"
 
 # --------------------------------------------------------------------------------------------------
 # Qdrant -- the Artificial Intelligence stack's vector engine (#3)
