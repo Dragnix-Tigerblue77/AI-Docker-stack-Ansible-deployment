@@ -7243,7 +7243,7 @@ def check_swarm_name_lengths(document, state, stack_name, failures):
                 failures.append(
                     f"[{state}] {kind[:-1]} {key!r} is named {name!r} under the stack {stack_name!r}, "
                     f"{length} characters with its checksum where one applies: Swarm refuses more than "
-                    f"{SWARM_NAME_LIMIT}, so shorten the stack name's default or the key")
+                    f"{SWARM_NAME_LIMIT}, so shorten the key")
 
 
 SWARM_NAME_LENGTH_CASES = [
@@ -8061,7 +8061,8 @@ def main():
     if SECONDARY_EGRESS_NODE_STATE in documents:
         check_egress_relay_service(
             documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,
-            defaults["Artificial_Intelligence_internal_Docker_network_name"], failures,
+            load_defaults(failures, overrides=SECONDARY_EGRESS_NODE)["Artificial_Intelligence_internal_Docker_network_name"],
+            failures,
             defaults["Artificial_Intelligence_secondary_egress_relay_port"])
         check_secondary_egress_node(
             documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,
