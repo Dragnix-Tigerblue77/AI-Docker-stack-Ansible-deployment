@@ -251,7 +251,8 @@ def scenarios():
             ("miniature", MINIATURE, ROUTER_ROW, LITE_ROW, "  - model_name: gamma\n    litellm_params:\n      model: groq/three\n"),
             ("real template", real, flash, pro, None)):
         if deletable is None:
-            deletable = "\n".join(real.split("\n")[real.split("\n").index("  - model_name: gemma-4-26b-gemini"):][:5]) + "\n"
+            gemini, groq = entry_of(real, "gemini"), entry_of(real, "groq")
+            deletable = entry_block(real, next(name for name in documented_entries() if name not in (gemini, groq)))
         gone = swap(base, deletable, "")
         router = router_row.split("'")[1]
         # A row that uses only names and providers the file has.
@@ -262,10 +263,10 @@ def scenarios():
             extra_condition = "  'router': 'alpha' if has.Gemini and 1 else 'omega',\n"
             jinja = "  'router': '{{ 1 }}',\n"
         else:
-            rewritten = "  'flash': 'gemini-3-8-flash' if has.Gemini else 'gpt-oss-120b-groq' if has.Groq else 'omniroute-free-auto',\n"
-            drifted_names = "  'flash': 'gemini-3-8-flash' if has.Gemini else 'nowhere' if has.Groq else 'omniroute-free-auto',\n"
-            other_provider = "  'flash': 'gemini-3-8-flash' if has.Cerebras else 'omniroute-free-auto',\n"
-            extra_condition = "  'flash': 'gemini-3-8-flash' if has.Gemini and 1 else 'omniroute-free-auto',\n"
+            rewritten = "  'flash': '%s' if has.Gemini else '%s' if has.Groq else false,\n" % (gemini, groq)
+            drifted_names = "  'flash': '%s' if has.Gemini else 'nowhere' if has.Groq else false,\n" % gemini
+            other_provider = "  'flash': '%s' if has.Cerebras else false,\n" % gemini
+            extra_condition = "  'flash': '%s' if has.Gemini and 1 else false,\n" % gemini
             jinja = "  'flash': '{{ 1 }}',\n"
         tag = label + ": "
         add(tag + "nothing changed", base, base, None)
@@ -675,17 +676,91 @@ def companion_guards(publish=None, gate=None):
     return [(SHARED_GUARDS, publish)]
 
 
-def companion_scenarios():
-    """({key: text}, [(name, case, expected)]), a case naming the base and new template and the base and new file of a
-    path among the texts, and expected None (accepted) or a text the reason contains. The deletions accepted are the
-    drift script's own, of entries of the real files chosen for the kinds of lines they take, so that the guard is held
-    to what the script takes out; what must be refused is made from the real files where they hold the shape, and from
-    files in miniature where they hold it nowhere stable."""
-    drift = drift_module()
-    real = TEMPLATE.read_text(encoding="utf-8")
+def active_entries(text):
+    """The names of the entries a template writes active, in its order. A scenario that needs a real entry takes it from
+    here and never by its name: the drift run deletes models every day, and a name written in a scenario fails the pull
+    request that deletes that model."""
+    return re.findall(r"^  - model_name: (\S+)$", text, re.M)
+
+
+def entry_block(text, name):
+    """The lines of the active entry "name" of a template, from its header to the line before what follows it."""
+    lines = text.split("\n")
+    start = lines.index("  - model_name: %s" % name)
+    end = start + 1
+    while lines[end].startswith("    "):
+        end += 1
+    return "\n".join(lines[start:end]) + "\n"
+
+
+def entry_of(text, provider):
+    """The first active entry of a template whose model is written "<provider>/..."."""
+    return next(name for name in active_entries(text)
+                if re.search(r"^      model: %s/" % re.escape(provider), entry_block(text, name), re.M))
+
+
+def documented_entries():
+    """The active entries that have a row of the routing document and a mapping of the contracts of their own, and no line of
+    the compose check: what the deletion of an ordinary model takes lines of."""
+    routing, contracts, compose = (path.read_text(encoding="utf-8") for path in (ROUTING_DOCUMENT, CONTRACTS_FILE, COMPOSE_CHECK))
+    return [name for name in active_entries(TEMPLATE.read_text(encoding="utf-8"))
+            if "\n  %s:\n    " % name in contracts and re.search(r"^\| .*`%s`" % re.escape(name), routing, re.M)
+            and '"%s"' % name not in compose]
+
+
+def entries_without_a_record(contracts):
+    """The entries whose mapping says why no record can describe them, in words the daily relinking never writes over."""
+    return re.findall(r'^  ([a-z0-9-]+):\n    no_record: "(?!No Artificial|Artificial Analysis lists no|Linked by the daily)', contracts, re.M)
+
+
+def planted_files():
+    """(template, {path: text}): the real files with entries of our own written into them, one or more for each kind of line
+    a deletion takes out. The scenarios delete these and no real model, so that the deletion of a real one breaks none."""
+    template = TEMPLATE.read_text(encoding="utf-8")
     files = {ROUTING_PATH: ROUTING_DOCUMENT.read_text(encoding="utf-8"),
              CONTRACTS_PATH: CONTRACTS_FILE.read_text(encoding="utf-8"),
              COMPOSE_PATH: COMPOSE_CHECK.read_text(encoding="utf-8")}
+
+    def after(text, pattern, added):
+        """"text" with "added" written after the first line that matches "pattern", "added" being what follows the line or a
+        function of that line."""
+        found = re.search(pattern, text, re.M)
+        assert found, "no line to plant after: %s" % pattern
+        return text[:found.end()] + (added(found[0]) if callable(added) else added) + text[found.end():]
+
+    everywhere = ("planted-one", "planted-two", "planted-stays", "planted-called", "planted-behind", "planted-anchor",
+                  "planted-candidate", "planted-last-resort")
+    names = everywhere + ("planted-called-stays", "planted-window", "planted-window-stays", "planted-window-other", "planted-speech")
+    template = after(template, r"^model_list:\n", "".join("  - model_name: %s\n" % name for name in names))
+    files[ROUTING_PATH] = after(files[ROUTING_PATH], r"^\| Rang \|.*\n\| ---.*\n",
+                                "".join("| 1 | `%s` | un modèle |\n" % name for name in everywhere))
+    contracts = after(files[CONTRACTS_PATH], r"^models:\n",
+                      "".join("  %s:\n    slug: %s\n    level: unknown\n" % (name, name) for name in everywhere))
+    contracts = after(contracts, r"^speech:\n", '  planted-speech: {id: "Planted", kind: stt}\n')
+    contracts = after(contracts, r"^placements:\n",
+                      "  planted-ladder:\n    - entry: planted-behind\n      after: planted-anchor\n"
+                      '      reason: "Planted."\n      source: "Planted"\n'
+                      "  planted-router:\n    - entry: planted-speech\n      rank: 1\n"
+                      '      reason: "Planted."\n      source: "Planted"\n')
+    contracts = after(contracts, r"^ +- \{entry: [^}]+\}\n", lambda line: re.sub(r"entry: [^}]+", "entry: planted-candidate", line))
+    files[CONTRACTS_PATH] = after(contracts, r"^      members:\n", "        - planted-last-resort\n")
+    compose = after(files[COMPOSE_PATH], r"^LITELLM_CALLED_BY_NAME = \{\n",
+                    '    "planted-called": "a reason planted here, "\n                      "over two lines",\n'
+                    '    "planted-called-stays": "a reason planted here",\n')
+    files[COMPOSE_PATH] = after(compose, r"^LITELLM_WINDOW_UNPUBLISHED = \{\n",
+                                "".join('    "%s": "a reason planted here",\n' % name
+                                        for name in ("planted-window", "planted-window-stays", "planted-window-other")))
+    return template, files
+
+
+def companion_scenarios():
+    """({key: text}, [(name, case, expected)]), a case naming the base and new template and the base and new file of a
+    path among the texts, and expected None (accepted) or a text the reason contains. The deletions accepted are the
+    drift script's own, of entries planted in the real files for the kinds of lines they take, so that the guard is held
+    to what the script takes out; what must be refused is made from the same files where they hold the shape, and from
+    files in miniature where they hold it nowhere stable."""
+    drift = drift_module()
+    real, files = planted_files()
     kinds = {ROUTING_PATH: "routing", CONTRACTS_PATH: "contracts", COMPOSE_PATH: "compose"}
     texts, keys, out = {}, {}, []
 
@@ -719,14 +794,14 @@ def companion_scenarios():
     # with them; a mapping of "speech:" on one line; a candidate in flow form; a member of a list in block form.
     made = {}
     for label, names, takes in (
-            ("one entry", ("gemma-4-26b-gemini",), (ROUTING_PATH, CONTRACTS_PATH)),
-            ("two entries", ("gemma-4-26b-gemini", "nemotron-lightning-free"), (ROUTING_PATH, CONTRACTS_PATH)),
-            ("an entry called by name", ("olala-translate-ovh",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
-            ("an entry with a row of the windows", ("inkling-2-mini-axforge",), (COMPOSE_PATH,)),
-            ("an entry placed by hand", ("gemini-3-7-flash",), (ROUTING_PATH, CONTRACTS_PATH)),
-            ("an entry of the speech section", ("gemini-3-5-transcribe",), (CONTRACTS_PATH,)),
-            ("an entry that is a candidate of a threshold", ("gemini-3-5-flash-lite",), (ROUTING_PATH, CONTRACTS_PATH)),
-            ("an entry of a last resort", ("kilo-auto-free",), (ROUTING_PATH, CONTRACTS_PATH))):
+            ("one entry", ("planted-one",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("two entries", ("planted-one", "planted-two"), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry called by name", ("planted-called",), (ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH)),
+            ("an entry with a row of the windows", ("planted-window",), (COMPOSE_PATH,)),
+            ("an entry placed by hand", ("planted-behind",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of the speech section", ("planted-speech",), (CONTRACTS_PATH,)),
+            ("an entry that is a candidate of a threshold", ("planted-candidate",), (ROUTING_PATH, CONTRACTS_PATH)),
+            ("an entry of a last resort", ("planted-last-resort",), (ROUTING_PATH, CONTRACTS_PATH))):
         new_template = without(*names)
         made[label] = drift.deletion_companions(real, new_template, files[ROUTING_PATH], files[CONTRACTS_PATH],
                                                 files[COMPOSE_PATH])
@@ -734,20 +809,20 @@ def companion_scenarios():
             assert made[label][kinds[path]] != files[path], "the drift script takes nothing of %s out of %s" % (label, path)
             case("the lines of %s deleted, taken out of %s" % (label, path), real, new_template, path, files[path],
                  made[label][kinds[path]], None)
-    one, routing, contracts, compose = without("gemma-4-26b-gemini"), files[ROUTING_PATH], files[CONTRACTS_PATH], files[COMPOSE_PATH]
+    one, routing, contracts, compose = without("planted-one"), files[ROUTING_PATH], files[CONTRACTS_PATH], files[COMPOSE_PATH]
     taken_routing = made["one entry"]["routing"]
     row = "is no table row that names deleted entries and no other"
     own = "is no line of a deleted entry's own"
 
     # The routing document.
-    kept_row = next(line for line in routing.split("\n") if line.startswith("| ") and "`gemma-4-31b-gemini`" in line)
+    kept_row = next(line for line in routing.split("\n") if line.startswith("| ") and "`planted-stays`" in line)
     case("a row of an entry that stays taken out", real, one, ROUTING_PATH, routing,
          taken_routing.replace(kept_row + "\n", "", 1), row)
     case("a line of prose taken out", real, one, ROUTING_PATH, routing, taken_routing.replace("## Les routeurs\n", "", 1), row)
     header = next(line for line in routing.split("\n") if line.startswith("| Rang |"))
     case("the header of a table taken out", real, one, ROUTING_PATH, routing, taken_routing.replace(header + "\n", "", 1), row)
     case("a line added to the routing document", real, one, ROUTING_PATH, routing,
-         taken_routing + "\n| 1 | `gemma-4-26b-gemini` | x |", "holds a line its base does not hold")
+         taken_routing + "\n| 1 | `planted-one` | x |", "holds a line its base does not hold")
     case("a row changed rather than taken out", real, one, ROUTING_PATH, routing,
          taken_routing.replace(kept_row, kept_row.replace("|", "| ", 1), 1), "holds a line its base does not hold")
     case("the routing document with nothing taken out", real, one, ROUTING_PATH, routing, routing, "takes out no line")
@@ -790,13 +865,13 @@ def companion_scenarios():
 
     # The router contracts.
     taken_contracts = made["one entry"]["contracts"]
-    kept_head = line_of(taken_contracts, "  gemma-4-31b-gemini:")
+    kept_head = line_of(taken_contracts, "  planted-stays:")
     kept_end = kept_head + 1
     while taken_contracts.split("\n")[kept_end].startswith("    "):
         kept_end += 1
     case("the mapping of an entry that stays taken out", real, one, CONTRACTS_PATH, contracts,
          taking(taken_contracts, *range(kept_head, kept_end)), "which the template keeps")
-    deleted_head = line_of(contracts, "  gemma-4-26b-gemini:")
+    deleted_head = line_of(contracts, "  planted-one:")
     case("a mapping of a deleted entry cut short", real, one, CONTRACTS_PATH, contracts,
          taking(contracts, deleted_head, deleted_head + 1), "are not taken whole")
     case("the line under a mapping taken without its head", real, one, CONTRACTS_PATH, contracts,
@@ -806,20 +881,20 @@ def companion_scenarios():
     case("a line of the header comment taken out", real, one, CONTRACTS_PATH, contracts, taking(contracts, 5), own)
     case("a contracts file with nothing taken out", real, one, CONTRACTS_PATH, contracts, contracts, "takes out no line")
     # The placement of an entry that stays, written after the entry deleted, is that entry's and stays.
-    anchored = without("gemini-3-8-flash")
-    placement = line_of(contracts, "    - entry: gemini-3-7-flash", line_of(contracts, "placements:"))
+    anchored = without("planted-anchor")
+    placement = line_of(contracts, "    - entry: planted-behind", line_of(contracts, "placements:"))
     case("the placement of an entry that stays, written after the entry deleted, taken out", real, anchored,
          CONTRACTS_PATH, contracts, taking(contracts, *range(placement, placement + 4)), "which the template keeps")
     case("the line of that placement that names the entry deleted, taken out alone", real, anchored, CONTRACTS_PATH,
          contracts, taking(contracts, placement + 1), "which the template keeps")
-    transcribe = without("gemini-3-5-transcribe")
-    stt = line_of(contracts, "  stt:", line_of(contracts, "placements:"))
-    case("the key of a router of placements taken without the item under it", real, transcribe, CONTRACTS_PATH,
-         contracts, taking(contracts, stt), "goes without every line under it")
-    case("the key of a router of placements taken without a line of its item", real, transcribe, CONTRACTS_PATH,
-         contracts, taking(contracts, stt, stt + 1, stt + 2, stt + 3), "goes without every line under it")
-    case("a placement taken without its key, which would hold no item", real, transcribe, CONTRACTS_PATH, contracts,
-         taking(contracts, stt + 1, stt + 2, stt + 3, stt + 4), "is left with no item")
+    speech = without("planted-speech")
+    alone_at = line_of(contracts, "  planted-router:", line_of(contracts, "placements:"))
+    case("the key of a router of placements taken without the item under it", real, speech, CONTRACTS_PATH,
+         contracts, taking(contracts, alone_at), "goes without every line under it")
+    case("the key of a router of placements taken without a line of its item", real, speech, CONTRACTS_PATH,
+         contracts, taking(contracts, alone_at, alone_at + 1, alone_at + 2, alone_at + 3), "goes without every line under it")
+    case("a placement taken without its key, which would hold no item", real, speech, CONTRACTS_PATH, contracts,
+         taking(contracts, alone_at + 1, alone_at + 2, alone_at + 3, alone_at + 4), "is left with no item")
     # Shapes the real file holds nowhere stable, in miniature.
     little = ("routers:\n  pro:\n    shared_with: [a, b]\n    last_resort:\n      members:\n        - a\n  flash:\n"
               "    last_resort:\n      members:\n        - a\n        - b\nranked_by:\n  pro:\n    - a\n    - b\n"
@@ -842,24 +917,22 @@ def companion_scenarios():
          "is left with no router")
 
     # The compose check: the declarations of LITELLM_CALLED_BY_NAME, and no other line of it.
-    called = without("olala-translate-ovh")
+    called = without("planted-called")
     declaration, summary = (next(number for number, line in enumerate(compose.split("\n")) if line.startswith('    "%s":' % name))
-                            for name in ("olala-translate-ovh", "olala-summarise-ovh"))
+                            for name in ("planted-called", "planted-called-stays"))
     case("the declaration of an entry that stays taken out", real, called, COMPOSE_PATH, compose,
          taking(compose, declaration, declaration + 1, summary), "which the template keeps")
     case("a declaration cut short", real, called, COMPOSE_PATH, compose, taking(compose, declaration), "are not taken whole")
     case("the comment above LITELLM_CALLED_BY_NAME taken out", real, called, COMPOSE_PATH, compose,
          taking(compose, declaration, declaration + 1, line_of(compose, "LITELLM_CALLED_BY_NAME = {") - 1), own)
     # The row of an entry in LITELLM_WINDOW_UNPUBLISHED, whole, and only an entry the template lost.
-    windowed = without("inkling-2-mini-axforge")
-    row_at = line_of(compose, '    "inkling-2-mini-axforge": "the catalogue of AxForge, read by the drift run that proposed it, '
-                              'states no window: to be read on the provider\'s page",')
-    kept_row_at = line_of(compose, '    "gemma-4-26b-a4b-axforge": "the catalogue of AxForge, read by the drift run that proposed it, '
-                                   'states no window: to be read on the provider\'s page",')
+    windowed = without("planted-window")
+    row_at, kept_row_at = (line_of(compose, '    "%s": "a reason planted here",' % name)
+                           for name in ("planted-window", "planted-window-stays"))
     case("the window row of an entry that stays taken out", real, windowed, COMPOSE_PATH, compose,
          taking(compose, row_at, kept_row_at), "which the template keeps")
     case("a window row changed rather than taken out", real, windowed, COMPOSE_PATH, compose,
-         taking(compose, row_at).replace("    \"phi-4-axforge\": ", "    \"phi-4-axforge\":  ", 1), "holds a line its base does not hold")
+         taking(compose, row_at).replace("    \"planted-window-other\": ", "    \"planted-window-other\":  ", 1), "holds a line its base does not hold")
     case("a window row of an entry the template did not lose", real, real, COMPOSE_PATH, compose, taking(compose, row_at),
          "which the template keeps")
     windows = 'A = {\n    "a": 1,\n}\nLITELLM_WINDOW_UNPUBLISHED = {\n    "a": "x"\n          "y",\n    "b": "z",\n}\n'
@@ -1201,7 +1274,7 @@ def order_scenarios():
     case("a head row written again with the same models", text.replace(row, row.replace("'%s'" % named[0], "'%s'" % named[-1]), 1),
          None, rebuilt=real)
     case("a head row that names what is no entry", text.replace(row, "  'pro': 'zzz-no-entry',", 1), "is no entry of the file")
-    case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': 'gemini-4-hydrogen' if has.Zzz else 'beam-kilo',", 1),
+    case("a head row that tests a provider the template does not declare", text.replace(row, "  'pro': '%s' if has.Zzz else '%s'," % (named[0], named[-1]), 1),
          "does not declare")
     # The extension of the head table an addition writes: a row ending in "false" gains a term for the first new slot of each provider
     # its cascade has no term for, written before the "false", and nothing else moves.
@@ -1582,8 +1655,7 @@ def links_scenarios():
     row = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
                if "\n    lmarena:" not in match.group(0) and "\n    eci:" not in match.group(0) and "no_record" not in match.group(0)
                and match.group(1) in names)
-    fixed = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
-                 if 'no_record: "A router that picks' in match.group(0) and match.group(1) in names)
+    fixed = next(name for name in entries_without_a_record(base) if name in names)
     fresh = "a-new-entry"
     dated = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", base, re.M)
                  if re.search(r'no_record: "(?:Artificial Analysis lists no .+|No Artificial Analysis record was matched to .+) on [0-9-]{10}"', match.group(0))
@@ -1649,8 +1721,8 @@ def links_scenarios():
     case("a new row of a record whose tools line is not the writer's", last(written(dict(record, entry=fresh)), '{support: "unknown"', '{support: "yes"'),
          "neither a line of the base")
     case("a record in the place of a no_record that says why no record describes the entry",
-         base.replace('    no_record: "A router that picks a model per request: no Artificial Analysis record describes it"\n',
-                      '    slug: "some-model-high"\n    level: high\n    level_source: "static reasoning_effort high in the template; the record was linked by the daily relinking"\n', 1),
+         re.sub(r'(?<=\n  %s:\n)    no_record: .*\n' % re.escape(fixed),
+                '    slug: "some-model-high"\n    level: high\n    level_source: "static reasoning_effort high in the template; the record was linked by the daily relinking"\n', base, count=1),
          "neither a line of the base")
     case("a record twice in a row", last(written(record), '    slug: "some-model-high"\n', '    slug: "some-model-high"\n    slug: "other"\n'), "neither a line of the base")
     case("a thumbs down that names another candidate than its key does", written({"entry": row, "key": "not_lmarena", "value": "Some Model"}).replace(
@@ -2683,9 +2755,19 @@ def builder_scenarios(real, drift):
     add("real template: a re-activated model beside a new one",
         [again("groq", "vendor/hear-nine", "hear-nine-groq", "transcription"),
          item("openrouter", "vendor/fresh-one:free", "fresh-one-free")], base=written)
+    # Written as a person writes one, right behind the entry above it: no blank line, and a reason in words of their own.
+    above = entry_block(written, entry_of(written, "openrouter"))
     add("real template: a commented-out entry this run did not write as uncallable is not re-activated",
-        [again("openrouter", "nvidia/nemotron-3.5-rerank-8b:free", "nemotron-3-5-rerank-8b-free", "rerank")],
-        "not one this run wrote as uncallable", base=written)
+        [again("openrouter", "vendor/sort-nine:free", "sort-nine-free", "rerank")],
+        "not one this run wrote as uncallable", base=written.replace(above, above + """  # Not routed to: LiteLLM has no rerank route for this provider.
+  # - model_name: sort-nine-free
+  #   model_info:
+  #     mode: rerank
+  #     access_groups: ["Rerank", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openrouter/vendor/sort-nine:free
+  #     litellm_credential_name: "openrouter"
+""", 1))
     by_hand = written.replace(", LiteLLM cannot call it: litellm.image_generation", ", written by hand: litellm.image_generation")
     add("real template: an entry written commented out by hand, with a blank line above its comment, is not re-activated",
         [again("openrouter", "vendor/paint-nine:free", "paint-nine-free", "image")], "not one this run wrote as uncallable",
@@ -2937,7 +3019,7 @@ def builder_scenarios(real, drift):
     add("a name that is a word of the template is refused (a router)", [item("openrouter", "vendor/a:free", "flash")],
         "already a word of the template")
     add("a name that is a word of the template is refused (an entry)",
-        [item("openrouter", "vendor/a:free", "gemma-4-31b-free")], "already a word of the template")
+        [item("openrouter", "vendor/a:free", entry_of(real, "openrouter"))], "already a word of the template")
     add("two items of one name are refused", [item("openrouter", "vendor/a:free", "same-free"),
                                               item("openrouter", "vendor/b:free", "same-free")],
         "already a word of the template or another item's")
@@ -3519,8 +3601,8 @@ def step_scenarios(real, drift, folder):
              broken=job_env["REMOVALS_BRANCH"])
     # The deletions share the step's code since the additions came: they are played too.
     removals_branch = job_env["REMOVALS_BRANCH"]
-    deleted = real.replace("\n".join(real.split("\n")[real.split("\n").index("  - model_name: gemma-4-26b-gemini"):][:5])
-                           + "\n", "", 1)
+    deleted_entry, kept_entry = documented_entries()[:2]
+    deleted = real.replace(entry_block(real, deleted_entry), "", 1)
     removal_files = {"removed.j2": deleted, "removal_body.md": "Suppressions.\n", "removal_commit.txt": "Delete\n",
                      "removed_catalog.md": removal_catalog, "removed_scores.json": removal_figures}
 
@@ -3583,14 +3665,12 @@ def step_scenarios(real, drift, folder):
              parts=empty_parts, files=with_companions, env_files=companion_env)
     # An entry called by name also loses its declaration in LITELLM_CALLED_BY_NAME of the compose check, whole.
     compose_base = COMPOSE_CHECK.read_text(encoding="utf-8")
-    template_lines = real.split("\n")
-    named_at = template_lines.index("  - model_name: olala-translate-ovh")
-    named_end = named_at + 1
-    while template_lines[named_end].startswith("    "):
-        named_end += 1
-    named_deleted = "\n".join(template_lines[:named_at] + template_lines[named_end:])
+    called_entry, called_kept = [name for name in active_entries(real)
+                                 if '\n    "%s": ' % name in compose_base.split("\nLITELLM_CALLED_BY_NAME = {", 1)[1].split("\n}\n", 1)[0]
+                                 and "\n  %s:\n    " % name in contracts_base and "`%s`" % name in routing_base][:2]
+    named_deleted = real.replace(entry_block(real, called_entry), "", 1)
     named_taken = drift.deletion_companions(real, named_deleted, routing_base, contracts_base, compose_base)
-    assert named_taken["compose"] != compose_base, "the drift script takes no declaration of olala-translate-ovh out"
+    assert named_taken["compose"] != compose_base, "the drift script takes no declaration of %s out" % called_entry
     with_declaration = dict(removal_files, **{"removed.j2": named_deleted, "ROUTING.md": named_taken["routing"],
                                               "LiteLLM_router_contracts.yaml": named_taken["contracts"],
                                               "check_compose_template.py": named_taken["compose"]})
@@ -3609,7 +3689,7 @@ def step_scenarios(real, drift, folder):
                   == [files_of_a_commit + [ROUTING_PATH, CONTRACTS_PATH, COMPOSE_PATH]],
                   "the commit does not hold the six files")),
              parts=empty_parts, files=with_declaration, env_files=declaration_env)
-    summary_line = next(line for line in named_taken["compose"].split("\n") if line.startswith('    "olala-summarise-ovh":'))
+    summary_line = next(line for line in named_taken["compose"].split("\n") if line.startswith('    "%s":' % called_kept))
     scenario("the deletions: a compose check that also loses the declaration of an entry that stays is not pushed, nor "
              "anything else",
              lambda r: first((not calls(r, "git.createCommit"), "it was pushed"),
@@ -3652,7 +3732,7 @@ def step_scenarios(real, drift, folder):
                   "it did not fail for the right reason: %s" % r["failures"][:1])),
              files={"ready_template_ordered.j2": ready_turned,
                     "ready_routing_ordered.md": ready_rows.replace("défaut du fournisseur", "défaut modifié", 1)})
-    kept_row = next(line for line in routing_base.split("\n") if "`gemma-4-31b-gemini`" in line)
+    kept_row = next(line for line in routing_base.split("\n") if line.startswith("| ") and "`%s`" % kept_entry in line)
     for what, files in (
             ("a routing document that loses the row of an entry that stays",
              dict(with_companions, **{"ROUTING.md": taken["routing"].replace(kept_row + "\n", "", 1)})),
@@ -3812,8 +3892,7 @@ def step_scenarios(real, drift, folder):
             ("a line removed", corrected.replace("model_list:\n", "", 1), "a line was added or removed"),
             ("another line changed", corrected.replace("model_list:\n", "model_list:  # changed\n", 1),
              "is not a sheet line"),
-            ("an entry renamed", corrected.replace("  - model_name: gemini-4-hydrogen\n",
-                                                   "  - model_name: gemini-4-hydrogen-two\n", 1),
+            ("an entry renamed", re.sub(r"^(  - model_name: \S+)$", r"\1-two", corrected, count=1, flags=re.M),
              "is not a sheet line"),
             ("a value that is no number", corrected.replace("max_input_tokens: 262144", "max_input_tokens: lots", 1),
              "is not a sheet line")):
@@ -4007,6 +4086,7 @@ def step_scenarios(real, drift, folder):
     # The links the daily relinking writes into the router contracts ride in this pull request: the contracts the other job hands over
     # are pushed only when they are main's with nothing but links written in.
     contracts_now = CONTRACTS_FILE.read_text(encoding="utf-8")
+    unlinkable = entries_without_a_record(contracts_now)[0]
     linkable = next(match.group(1) for match in re.finditer(r"^  ([a-z0-9-]+):\n(?:    .*\n)+", contracts_now, re.M)
                     if "\n    lmarena:" not in match.group(0) and "no_record" not in match.group(0)
                     and "- model_name: %s\n" % match.group(1) in real)
@@ -4028,7 +4108,7 @@ def step_scenarios(real, drift, folder):
             ("a line of the contracts removed", linked.replace("status: validated\n", "", 1), "is neither a line of the base"),
             ("a link with a brace in its name", linked.replace('"Some Model"', '"Some {{ Model"', 1), "is neither a line of the base"),
             ("a link in a row that says why no record describes it",
-             contracts_now.replace('\n  openrouter-auto-free:\n', '\n  openrouter-auto-free:\n    lmarena: "Some Model"\n', 1),
+             contracts_now.replace("\n  %s:\n" % unlinkable, '\n  %s:\n    lmarena: "Some Model"\n' % unlinkable, 1),
              "says why no record describes it"),
             ("nothing but the contracts of main", contracts_now, "writes no link")):
         scenario("the sheet corrections: contracts with %s are not pushed" % why,
