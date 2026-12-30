@@ -1328,6 +1328,18 @@ def order_scenarios():
     case("an addition: the row ends in a model, not in false",
          with_d(slotted(bison)).replace(d_row, extended([bison]).replace("else false", "else '%s'" % d_head)) + entry("new-bison"),
          "is not the base's, ending in \"false\"", additions=True, base=d_text)
+    free, other_free = ("new-free", None), ("new-other-free", None)
+    keyless = lambda *pairs: d_members + [(name, (key,) if key else ()) for name, key in pairs]
+    case("an addition: the row gains a term and ends in the first new slot that needs no key, which serves the router whatever the keys",
+         with_d(keyless(bison, free)).replace(d_row, extended([bison]).replace("else false", "else 'new-free'")) + entry("new-bison", "new-free"),
+         None, additions=True, base=d_text,
+         rebuilt=d_tail(wrapped("Vercel_AI_Gateway", "new-bison") + ["        - new-free"]) + entry("new-bison", "new-free"))
+    case("an addition: the row gains a term and ends in the second new slot that needs no key, not the first",
+         with_d(keyless(bison, free, other_free)).replace(d_row, extended([bison]).replace("else false", "else 'new-other-free'"))
+         + entry("new-bison", "new-free", "new-other-free"), "is not the base's, ending in \"false\"", additions=True, base=d_text)
+    case("an addition: the row gains a term and ends in a new slot that needs a key",
+         with_d(slotted(bison, judge)).replace(d_row, extended([bison]).replace("else false", "else 'new-judge'")) + entry("new-bison", "new-judge"),
+         "is not the base's, ending in \"false\"", additions=True, base=d_text)
     case("an addition: the term stands before the base's, not after",
          with_d(slotted(bison)).replace(d_row, d_row.replace("'%s' if has.%s else " % (d_head, d_key),
                                                              "'new-bison' if has.Vercel_AI_Gateway else '%s' if has.%s else " % (d_head, d_key))) + entry("new-bison"),
@@ -1517,6 +1529,7 @@ ORDER_GUARD_MUTATIONS = [
     ("hold the rows of the head table written again, where an addition is asked", "if (additions) writtenRows.push(", "if (false) writtenRows.push("),
     ("refuse a row that gains a term that is no new slot under its provider's key", "if (!found) return { problem: `the row of \"${written.router}\" gains the term",
      "if (false) return { problem: `the row of \"${written.router}\" gains the term"),
+    ("accept a row that ends in the first new slot that needs no key", "(now.last !== 'false' && !keyless)", "now.last !== 'false'"),
     ("refuse a term for the slot of another provider's condition", "where.split('\\u0000')[1] === key && ", ""),
     ("refuse a term for the slot of another router's cascade", "routerOf(where.split('\\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-')", "true"),
     ("name the first new slot of a provider, not a later one", "if (!firstFresh.has(where)) firstFresh.set(where, member.name);",
@@ -1524,7 +1537,7 @@ ORDER_GUARD_MUTATIONS = [
     ("refuse two terms for one provider", "if (new Set(gained.map((term) => term[1])).size !== gained.length) return",
      "if (false) return"),
     ("refuse a row that changes or moves a term the base had", "|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", ""),
-    ("refuse a row whose last alternative is no longer false", "if (was.last !== 'false' || now.last !== 'false' ||", "if ("),
+    ("refuse a row that ends in anything else than false or that slot", "if (was.last !== 'false' || (now.last !== 'false' && !keyless) ||", "if ("),
     ("put the cascades back as the base writes them",
      "if (!member || (pooled(head.router, member[1]) ? poolHeld[orderLadder(head.router)].has(member[1]) : seen.has(member[1]))) rebuilt.push(line);", "rebuilt.push(line);"),
     ("refuse a carriage return", "if (baseText.includes('\\r') || newText.includes('\\r')) return { problem: 'a template",
@@ -3073,7 +3086,9 @@ def builder_scenarios(real, drift):
     add("a Requesty id already an entry is refused",
         [item("requesty", held_identifier(held, "requesty"), "fresh-requesty")], "is already an entry")
     add("a ready model of a provider whose API states a price and no free tier is refused",
-        [item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh")], "free tier, and only")
+        [item("aionlabs", "aion-labs/fresh-eight-1", "fresh-eight-1-aion-labs")], "free tier, and only")
+    add("a ready model of OVHcloud, whose answers state its limit without a key, is written after its entry in use",
+        [item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh")])
     add("a ready model of a provider that states nothing is refused",
         [item("nvidia", "vendor/fresh-seven", "fresh-seven-nvidia")], "free tier, and only")
     kilo_set_aside = miniature.replace(
@@ -4443,7 +4458,8 @@ ADDITION_MUTATIONS = [
     ("give a role-play model the slot of the router of Fiction", "const router = heldRouter ?? slotRouter(", "const router = slotRouter("),
     ("write a specialised entry's row of the entries called by name", "if (named.length > 0) {", "if (false) {"),
     ("declare a specialised entry in LITELLM_CALLED_BY_NAME", "'LITELLM_CALLED_BY_NAME = {', named.map(", "'LITELLM_CALLED_BY_NAME = {', [].map("),
-    ("complete the row of the head table for the first member of a provider", "if (fresh !== '') lines[row.line] =", "if (false) lines[row.line] ="),
+    ("complete the row of the head table for the first member of a provider", "lines[row.line] = `${row.lead}", "if (false) lines[row.line] = `${row.lead}"),
+    ("end the row with the first member that needs no key", "if (key === null) {", "if (key === null) { if (key === null) continue;"),
     ("write one term for a provider, not one for each of its members", "if (present.has(key)) continue;", ""),
     ("leave a row that ends in a model as it is", "if (!row.chain.endsWith('false')) continue;", ""),
     ("write a term under the key of its own provider", "fresh += `'${name}' if has.${key} else `;", "fresh += `'${name}' if has.Gemini else `;"),
@@ -4634,7 +4650,7 @@ ADDITION_MUTATIONS = [
      "apiBase.includes('egress_relay:8080/ovhcloud/')) return null;"),
     ("attribute the entries served through Requesty to it", "apiBase.includes('requesty.ai')) return 'requesty';",
      "apiBase.includes('requesty.ai')) return null;"),
-    ("model OVHcloud's entries on a plain marker", "label: 'OVHcloud', keyless: true", "label: 'OVHcloud'"),
+    ("model OVHcloud's entries on a plain marker", "keyless: true, data: 'Private-Data', cell: '![OVHcloud", "data: 'Private-Data', cell: '![OVHcloud"),
     ("state Requesty's free tier from its catalogue", "label: 'Requesty', free: 'router.eu.requesty.ai/v1/models'",
      "label: 'Requesty'"),
     ("state Vercel AI Gateway's free tier from its models page",

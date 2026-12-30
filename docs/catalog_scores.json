@@ -55,9 +55,6 @@
   "deepseek-v4-1-flash-axforge": {
    "epoch_eci": 156.68
   },
-  "deepseek-v4-1-flash-ovh": {
-   "epoch_eci": 158.84
-  },
   "deepseek-v4-1-flash-vercel": {
    "epoch_eci": 156.68
   },
@@ -191,10 +188,6 @@
    "lmarena_rating": 1434.57
   },
   "gemma-4-26b-gemini": {
-   "epoch_eci": 141.24,
-   "lmarena_rating": 1434.57
-  },
-  "gemma-4-26b-ovh": {
    "epoch_eci": 141.24,
    "lmarena_rating": 1434.57
   },
@@ -332,11 +325,6 @@
    "epoch_code_position": 86.99,
    "lmarena_rating": 1365.66
   },
-  "gpt-oss-120b-ovh": {
-   "epoch_eci": 139.6,
-   "epoch_code_position": 86.99,
-   "lmarena_rating": 1365.66
-  },
   "gpt-oss-120b-vercel": {
    "epoch_eci": 139.6,
    "epoch_code_position": 86.99,
@@ -348,11 +336,6 @@
    "lmarena_rating": 1287.74
   },
   "gpt-oss-20b-groq": {
-   "epoch_eci": 134.72,
-   "epoch_code_position": 90.73,
-   "lmarena_rating": 1287.74
-  },
-  "gpt-oss-20b-ovh": {
    "epoch_eci": 134.72,
    "epoch_code_position": 90.73,
    "lmarena_rating": 1287.74
@@ -611,13 +594,6 @@
   "qwen2-5-coder-1-5b-inpherio": {
    "epoch_eci": 87.83
   },
-  "qwen3-5-397b-ovh": {
-   "epoch_eci": 147.61,
-   "lmarena_rating": 1437.42
-  },
-  "qwen3-5-9b-ovh": {
-   "epoch_eci": 139.35
-  },
   "qwen3-5-flash-vercel": {
    "epoch_eci": 144.07
   },
@@ -626,9 +602,6 @@
   },
   "qwen3-6-27b-vercel": {
    "epoch_eci": 146.67
-  },
-  "qwen3-6-35b-ovh": {
-   "epoch_eci": 143.84
   },
   "qwen3-6-35b-vercel": {
    "epoch_eci": 143.84
@@ -739,7 +712,6 @@
   "gemma-4-26b-cloudflare": "google",
   "gemma-4-26b-free": "google",
   "gemma-4-26b-gemini": "google",
-  "gemma-4-26b-ovh": "google",
   "gemma-4-26b-vercel": "google",
   "gemma-4-31b-free": "google",
   "gemma-4-31b-gemini": "google",
@@ -768,11 +740,9 @@
   "gpt-5-2-vercel": "openai",
   "gpt-oss-120b-cloudflare": "openai",
   "gpt-oss-120b-groq": "openai",
-  "gpt-oss-120b-ovh": "openai",
   "gpt-oss-120b-vercel": "openai",
   "gpt-oss-20b-cloudflare": "openai",
   "gpt-oss-20b-groq": "openai",
-  "gpt-oss-20b-ovh": "openai",
   "gpt-oss-20b-vercel": "openai",
   "hy3-vercel": "Tencent",
   "inkling-2-mini-axforge": "Thinking Machines",
@@ -818,7 +788,6 @@
   "nemotron-ultra-nvidia": "NVIDIA",
   "nemotron-ultra-requesty": "NVIDIA",
   "nemotron-ultra-vercel": "NVIDIA",
-  "nemotron3-omni-30b-ovh": "NVIDIA",
   "nova-lite-vercel": "Amazon",
   "nova-micro-vercel": "Amazon",
   "nova-pro-vercel": "Amazon",
@@ -828,7 +797,6 @@
   "phi-4-axforge": "microsoft",
   "qwen-3-30b-vercel": "alibaba",
   "qwen-3-32b-vercel": "alibaba",
-  "qwen3-5-397b-ovh": "alibaba",
   "qwen3-6-plus-vercel": "Alibaba",
   "qwen3-8-27b-axforge": "Alibaba",
   "qwen3-8-27b-cloudflare": "Alibaba",

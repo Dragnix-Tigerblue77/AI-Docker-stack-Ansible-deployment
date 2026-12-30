@@ -3550,7 +3550,7 @@ LITELLM_MEDIA_ROUTERS = {
     # The models of Vercel's free tier that take a source image, in their own mode and group so that a key can hold edits alone.
     "image_edit": (frozenset({"Vercel_AI_Gateway"}), "image_edit"),
 }
-# The media routers that also hold members needing no key (OmniRoute's AI Horde models, OVHcloud AI Endpoints), which
+# The media routers that also hold members needing no key (OmniRoute's AI Horde models), which
 # serve them whatever the keys: such a router is never absent, where the others exist exactly when a provider they
 # route to has a key.
 LITELLM_ROUTERS_WITH_KEYLESS_MEMBERS = frozenset({"image"})
@@ -3644,13 +3644,6 @@ LITELLM_CALLED_BY_NAME = {
                                 "kept for whoever wants to follow releases without editing the file",
     "glm-4-6v-flash-zai": "a vision model whose context and tool support no page gives, so no cascade that asks for "
                           "either holds it",
-    "olala-summarise-ovh": "a task-specific summary model, which no cascade holds",
-    "olala-translate-ovh": "a task-specific translation model that asks for a 'source_language' field of its own, "
-                           "which no cascade holds",
-    "qwen3-vl-30b-ovh": "a vision model, which no cascade holds",
-    "qwen2-5-vl-72b-ovh": "a vision model, which no cascade holds",
-    "qwen3guard-gen-0-6b-ovh": "a guard model that answers with a verdict on a text rather than a reply",
-    "qwen3guard-gen-8b-ovh": "a guard model that answers with a verdict on a text rather than a reply",
     "cosmos-reason2-8b-nvidia": "a vision model whose card declares no tool support, so no cascade that asks for "
                                 "tools holds it",
     "ising-calibration-1-5-31b-nvidia": "a quantum calibration model, not a conversation model, which no cascade "
@@ -3660,9 +3653,6 @@ LITELLM_CALLED_BY_NAME = {
                                          "reply",
     "nemotron-safety-guard-8b-v3-nvidia": "a safety filter whose card describes a verdict on a text rather than a "
                                           "reply",
-    "whisper-large-v3-ovh": "a speech-to-text model on a keyless provider, untried: the speech router exists only when "
-                            "a keyed provider can answer, which a keyless member would change",
-    "whisper-large-v3-turbo-ovh": "the turbo version of the one above, for the same reason",
     "omniroute-aihorde-a-zovya-rpg-inpainting": "an image-editing model that needs a source image and a mask, which a "
                                                 "generation request has no field for",
     "omniroute-aihorde-anything-diffusion-inpainting": "an image-editing model, for the same reason as the first of them",
@@ -3671,11 +3661,6 @@ LITELLM_CALLED_BY_NAME = {
     "omniroute-aihorde-epic-diffusion-inpainting": "an image-editing model, for the same reason as the first of them",
     "omniroute-aihorde-realistic-vision-inpainting": "an image-editing model, for the same reason as the first of them",
     "omniroute-aihorde-icomix-inpainting": "an image-editing model, for the same reason as the first of them",
-    "nvr-tts-en-us-ovh": "a Riva voice with no French on a keyless provider, untried: the speech router exists only "
-                         "when a keyed provider can answer, which a keyless member would change",
-    "nvr-tts-es-es-ovh": "a Riva voice, for the same reason as the English one",
-    "nvr-tts-it-it-ovh": "a Riva voice, for the same reason as the English one",
-    "nvr-tts-de-de-ovh": "a Riva voice, for the same reason as the English one",
     "orpheus-v1-english-groq": "text to speech with no French, which the speech router asks for, and untried: no page "
                                "read confirms LiteLLM's route for this id",
     "orpheus-arabic-saudi-groq": "text to speech with no French, for the same reason as the English one",
@@ -3951,10 +3936,7 @@ LITELLM_REASONING_EFFORTS = {
     ("openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", _REQUESTY_BASE): (_ALL_SIX, _REQUESTY),
     ("openai/nvidia/nemotron-3.5-lightning-30b-a3b", _REQUESTY_BASE): (_ALL_SIX, _REQUESTY),
     ("openai/google/gemma-4-31b-it", _REQUESTY_BASE): (("high",), _REQUESTY),
-    **{(f"openai/{model}", _OVHCLOUD_BASE): ((), _OVHCLOUD) for model in (
-        "DeepSeek-V4.1-Flash-1017", "Qwen3.5-397B-A17B", "gpt-oss-120b", "Qwen3.8-27B", "qwen3.6-35b-a3b",
-        "nemotron3-omni-30b", "Mistral-Small-3.2-24B-Instruct-2506", "gpt-oss-20b", "gemma-4-26b-a4b",
-        "nemotron3-nano-30b", "Qwen3.5-9B", "Olala-v1.0-mini-7A1B", "laguna-xs-2.1")},
+    ("openai/Qwen3.8-27B", _OVHCLOUD_BASE): ((), _OVHCLOUD),
     ("openai/hy4-flash:free", "https://api.cent-ai.dev/v1"): (
         (), "no page of Cent AI read on 2026-11-24 says which values the model takes"),
     **{(f"openai/aion-labs/{model}", _AION_BASE): (("low", "high", "max"), _AION) for model in (
@@ -5043,8 +5025,8 @@ def check_litellm_private_twins(entries, orders, state, failures, references=Non
     key that may reach private data alone holds the twin and never the router, so a twin's head is what keeps that key
     on private entries: LiteLLM checks a key before each fallback, but not the head of a router the key names. A twin with
     no such member is not served, and one whose router is not served is not either. A served twin falls back, after its
-    members, on the twins of the routers its router falls back on, in the same order, and on nothing else: `references`
-    is LITELLM_REFERENCES, by short id, so that the key holding the twins walks the ladder its router walks, and never a
+    members, on the twins of the routers its router falls back on, the served ones, in the same order, and on nothing
+    else: `references` is LITELLM_REFERENCES, by short id, so that the key holding the twins walks the ladder its router walks, and never a
     public router, whose head LiteLLM would call whatever its group."""
     references = references or {}
     private = {}
@@ -5071,7 +5053,7 @@ def check_litellm_private_twins(entries, orders, state, failures, references=Non
         if twin not in orders:
             continue
         wanted_references = [LITELLM_PRIVATE_TWINS[target] for target in references.get(router, [])
-                             if target in LITELLM_PRIVATE_TWINS]
+                             if LITELLM_PRIVATE_TWINS.get(target) in orders]
         if list(references.get(twin, [])) != wanted_references:
             failures.append(
                 f"[{state}] the cascade of {twin!r} falls back on {list(references.get(twin, []))!r}, where {router!r} falls "
@@ -5941,16 +5923,18 @@ def _twin_document(twin, pro=("gemini-3-8-flash", "g", "h")):
         cascades, aliases), "GEMINI_API_KEY"))
 
 
-def _twin_ladder_document(references):
+def _twin_ladder_document(references, flash_is_private=True):
     """_twin_document's "pro" and its twin, with a "flash" router over one more Gemini entry and its twin, and the routers
-    each cascade falls back on as litellm_logical_document leaves them: `references`, by short id."""
+    each cascade falls back on as litellm_logical_document leaves them: `references`, by short id. Without
+    `flash_is_private`, the entry of "flash" is Groq's, which is public, and its twin is not served."""
+    twin = [("flash-private", ["f"])] if flash_is_private else []
     document = _litellm_document(
         [("gemini-3-8-flash", "os.environ/GEMINI_API_KEY"), ("g", "os.environ/GROQ_API_KEY"), ("h", "os.environ/GEMINI_API_KEY"),
-         ("f", "os.environ/GEMINI_API_KEY")],
+         ("f", "os.environ/GEMINI_API_KEY" if flash_is_private else "os.environ/GROQ_API_KEY")],
         [("pro", ["gemini-3-8-flash", "g", "h"]), ("flash", ["f"]), ("code-agent", ["gemini-3-8-flash"]),
-         ("pro-private", ["gemini-3-8-flash", "h"]), ("flash-private", ["f"])],
+         ("pro-private", ["gemini-3-8-flash", "h"])] + twin,
         {"pro": "gemini-3-8-flash", "flash": "f", "code-agent": "gemini-3-8-flash", "pro-private": "gemini-3-8-flash",
-         "flash-private": "f"})
+         **{name: members[0] for name, members in twin}})
     document["router_settings"]["max_fallbacks"] = 4294967295
     document["router_settings"][LITELLM_REFERENCES] = references
     return _with_tts(_with_stt(document, "GEMINI_API_KEY"))
@@ -6540,6 +6524,8 @@ LITELLM_CONFIG_CASES = [
     ("a private twin falling back on nothing where its router falls back on a router",
      _twin_ladder_document({"pro": ["flash"]}), {"Gemini", "Groq"},
      "the cascade of 'pro-private' falls back on [], where 'pro' falls back on ['flash'], whose twins are ['flash-private']"),
+    ("a private twin falling back on nothing where the twin it would fall back on has no member and is not served",
+     _twin_ladder_document({"pro": ["flash"]}, flash_is_private=False), {"Gemini", "Groq"}, None),
     ("a private twin falling back on a public router", _twin_ladder_document({"pro": ["flash"], "pro-private": ["flash"]}),
      {"Gemini", "Groq"}, "the cascade of 'pro-private' falls back on ['flash']"),
     ("a private twin falling back on a router where its router falls back on none",

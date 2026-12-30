@@ -712,8 +712,9 @@ and no second name stands beside it: two names for one router are two cascades t
 between them chooses by luck. The one exception is `<router>-private`, the private twin of `Auto-Pro`, `Auto-Flash`,
 `Auto-Flash-Lite` and `Auto-Code`: a router of its own, not a second name, whose cascade is its router's `Private-Data`
 members, in its router's order and under the same keys, so that its head is private by construction, and which then
-falls back on the twin of the router its router falls back on, never on a public router: the twins nest as their
-routers do. It exists for a key that may reach private data alone, Open WebUI's second connection, which holds
+falls back on the twin of the router its router falls back on, or on nothing where the provider keys given leave that
+twin with no member and so not served, never on a public router: the twins nest as their routers do. It exists for a
+key that may reach private data alone, Open WebUI's second connection, which holds
 `Private-Data` and the twins and no public router, since LiteLLM checks a key before each fallback but lets any key
 that holds a router reach its head. Nobody keeps a twin level by hand: `generate_cascade_order.py` writes its cascade,
 its row of the `head` table, its alias and its table of `docs/ROUTING.md` from its router's on every run,
@@ -794,9 +795,11 @@ when it can. The maintainer set it on 2026-12-02.
 **A free tier that covers a whole account is recorded once per provider, and a new model of it is free unless the
 provider names it as excluded.** Cloudflare's pricing page states one allocation of Neurons for the whole account and
 names, in a note, the few models that need a paid billing method: the drift run reads that note, so a new Cloudflare
-model is free and one the note names is written commented out as paid. NVIDIA's and OVHcloud's pages were read on
-2026-12-01 and state no such thing unambiguously (NVIDIA's names four models free, OVHcloud's offers a sandbox and a
-voucher), so their new models stay to verify. A page that cannot be read leaves a provider's models to verify, never
+model is free and one the note names is written commented out as paid. NVIDIA's page was read on 2026-12-01 and states
+no such thing unambiguously (it names four models free), so its new models stay to verify. OVHcloud's says nothing true of
+the access without a key, which the headers of its answers give model by model: the drift run asks each chat model for
+its limit with a conversation of no message, which costs nothing, and a model limited by the day or less is free, while
+one that answers once a year is not. A page that cannot be read leaves a provider's models to verify, never
 free. Wherever a provider's API states the fact a page reading gives, the API is read and not the page (Groq's answer for
 one model gives the longest answer); Vercel's free tier, Groq's limits, Z AI's prices and Voyage's lifecycles are in no
 API, which is why those four pages are still read.

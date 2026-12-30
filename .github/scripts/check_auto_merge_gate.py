@@ -3672,7 +3672,7 @@ MUTATIONS = [
         ("if (!firstFresh.has(where)) firstFresh.set(where, member.name);", "firstFresh.set(where, member.name);")]),
     ("a row may gain two terms for one provider", [("if (new Set(gained.map((term) => term[1])).size !== gained.length) return", "if (false) return")]),
     ("a row may change or move a term the base had", [("|| JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))", "")]),
-    ("a row that gains a term may end in something else than false", [("if (was.last !== 'false' || now.last !== 'false' ||", "if (")]),
+    ("a row that gains a term may end in something else than false", [("if (was.last !== 'false' || (now.last !== 'false' && !keyless) ||", "if (")]),
     ("a new row is taken for one whatever the slots are", [("fresh !== null && fresh.has(row[3]) &&", "fresh !== null &&")]),
     ("a new row whose generated cell is markup passes", [("!/^[^{}<>\\[\\]]{0,1500}$/.test(cell)", "false")]),
     ("a new row's other cells are not the builder's but pass", [("ORDER_GENERATED.has(names[at]) ? ' à compléter ' : cell", "' à compléter '")]),

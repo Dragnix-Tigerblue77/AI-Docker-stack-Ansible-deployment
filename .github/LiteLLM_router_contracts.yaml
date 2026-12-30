@@ -884,32 +884,6 @@ models:
     no_record: "Artificial Analysis lists no Glyph Cluster on 2026-11-21"
     tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
     epoch: unknown
-  deepseek-v4-1-flash-ovh:
-    slug: deepseek-v4-1-flash-1017-high
-    level: unknown
-    level_source: "unknown: the OVHcloud AI Endpoints catalogue card of DeepSeek-V4.1-Flash-1017, read 2026-11-22, gives no default reasoning level"
-    eci: "DeepSeek V4.1 Flash 1017"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch:
-      ale_bench_external: [deepseek-v4.1-flash-1017_max, deepseek-v4.1-flash_max]
-  qwen3-5-397b-ovh:
-    eci: "Qwen3.5 397B-A17B"
-    lmarena: "Qwen3.5-397B-A17B"
-    no_record: "No Artificial Analysis record was matched to Qwen3.5-397B-A17B on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  gpt-oss-120b-ovh:
-    lmarena: "gpt-oss-120b"
-    slug: gpt-oss-120b
-    level: unknown
-    level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gpt-oss-120b, read 2026-11-22, gives no default reasoning level"
-    eci: "gpt-oss-120b"
-    note: "Artificial Analysis ranks it at Low and High only, the record kept is High"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch:
-      terminalbench_external: [gpt-oss-120b, gpt-oss-120b_unknown]
-      ale_bench_external: [gpt-oss-120b]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
   qwen3-8-27b-cloudflare:
     lmarena: "Qwen3.8-27B"
     slug: qwen3-8-27b
@@ -922,61 +896,6 @@ models:
     lmarena: "Qwen3.8-27B"
     no_record: "No Artificial Analysis record was matched to Qwen3.8-27B at the level the endpoint calls it at on 2026-11-22"
     eci: "Qwen 3.8 27B"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  qwen3-6-35b-ovh:
-    eci: "Qwen 3.6 35B-A3B"
-    no_record: "No Artificial Analysis record was matched to qwen3.6-35b-a3b on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  nemotron3-omni-30b-ovh:
-    slug: nemotron-3-nano-omni-30b-a3b
-    level: unknown
-    level_source: "unknown: the OVHcloud AI Endpoints catalogue card of nemotron3-omni-30b, read 2026-11-22, gives no default reasoning level"
-    note: "Artificial Analysis publishes one record and no figure for it, matched by its name"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  mistral-small-3-2-ovh:
-    no_record: "No Artificial Analysis record was matched to Mistral-Small-3.2-24B-Instruct-2506 on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  gpt-oss-20b-ovh:
-    lmarena: "gpt-oss-20b"
-    slug: gpt-oss-20b
-    level: unknown
-    level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gpt-oss-20b, read 2026-11-22, gives no default reasoning level"
-    eci: "gpt-oss-20b"
-    note: "Artificial Analysis ranks it at Low and High only, the record kept is High"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch:
-      terminalbench_external: [gpt-oss-20b, gpt-oss-20b_unknown]
-      ale_bench_external: [gpt-oss-20b]
-    epoch_note: "some ids carry no effort suffix: the effort of those runs is not stated"
-  gemma-4-26b-ovh:
-    lmarena: "Gemma 4 26B A4B"
-    slug: gemma-4-26b-a4b
-    level: unknown
-    level_source: "unknown: the OVHcloud AI Endpoints catalogue card of gemma-4-26b-a4b, read 2026-11-22, gives no default reasoning level"
-    eci: "Gemma 4 26B A4B"
-    note: "Artificial Analysis has a Reasoning and a Non-reasoning record"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch:
-      ale_bench_external: [gemma-4-26b-a4b]
-  nemotron3-nano-30b-ovh:
-    no_record: "No Artificial Analysis record was matched to nemotron3-nano-30b on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  qwen3-5-9b-ovh:
-    eci: "Qwen3.5-9B"
-    no_record: "No Artificial Analysis record was matched to Qwen3.5-9B on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  olala-mini-ovh:
-    no_record: "No Artificial Analysis record was matched to Olala-v1.0-mini-7A1B on 2026-11-22"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  laguna-xs-2-1-ovh:
-    no_record: "Artificial Analysis lists no Laguna on 2026-11-21"
     tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
     epoch: unknown
   gpt-oss-120b-cloudflare:
@@ -1579,38 +1498,6 @@ models:
   mistral-7b-instruct-v0-2-lora-cloudflare:
     no_record: "No Artificial Analysis record was matched to Mistral 7B Instruct v0.2 on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
     tools: {support: "no", source: "developers.cloudflare.com/workers-ai/models/mistral-7b-instruct-v0.2-lora/, read 2026-11-24: no function calling listed"}
-    epoch: unknown
-  llama-3-3-70b-ovh:
-    no_record: "No Artificial Analysis record was matched to Llama 3.3 70B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, Function Calling on the model card, read 2026-11-22"}
-    epoch: unknown
-  qwen3-6-27b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3.6 27B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "yes", source: "OVHcloud AI Endpoints catalogue, marked Being retired, read 2026-11-22: the card was not read again, a keyless chat call answered on 2026-11-24"}
-    epoch: unknown
-  olala-summarise-ovh:
-    no_record: "No Artificial Analysis record was matched to Olala-v1.0-summarise on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "unknown", source: "no card read declares it"}
-    epoch: unknown
-  olala-translate-ovh:
-    no_record: "No Artificial Analysis record was matched to Olala-v1.0-translate on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "unknown", source: "no card read declares it"}
-    epoch: unknown
-  qwen3-vl-30b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3-VL 30B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "unknown", source: "no card read declares it"}
-    epoch: unknown
-  qwen2-5-vl-72b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen2.5-VL 72B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "no", source: "an earlier reading of the catalogue, 2026-11-22, said it takes no tool calls"}
-    epoch: unknown
-  qwen3guard-gen-0-6b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3Guard-Gen-0.6B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "no", source: "a guard model that answers a verdict on a text"}
-    epoch: unknown
-  qwen3guard-gen-8b-ovh:
-    no_record: "No Artificial Analysis record was matched to Qwen3Guard-Gen-8B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"
-    tools: {support: "no", source: "a guard model that answers a verdict on a text"}
     epoch: unknown
   cosmos-reason2-8b-nvidia:
     no_record: "No Artificial Analysis record was matched to Cosmos Reason 2 8B on 2026-11-24, and neither the capabilities index nor the code benchmarks of Epoch AI hold it"

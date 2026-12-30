@@ -156,10 +156,10 @@ providers:
   OVHcloud:
     scope: model
     source: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
-    read: "2026-12-13"
+    read: "2026-12-29"
     limits:
       - {unit: requests, amount: 2, period: minute}
-    note: "par adresse IP et par modèle, sans clé ; 400 par minute, par projet et par modèle, avec une clé, mais un moyen de paiement est alors exigé"
+    note: "par adresse IP, sans clé, pour Qwen3.8 27B seul, d'après les en-têtes de ses réponses : tout autre modèle n'accepte sans clé qu'un appel par an et n'est pas routé, bien que la page annonce 2 par minute pour tous ; 400 par minute, par projet et par modèle, avec une clé, mais un moyen de paiement est alors exigé"
   Vercel_AI_Gateway:
     scope: account
     source: https://vercel.com/docs/ai-gateway/pricing

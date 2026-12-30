@@ -17,7 +17,7 @@ Le relais est un nginx posé entre LiteLLM et trois sources sans clé, OVHcloud 
 
 ### OVHcloud refuse tout en-tête `Authorization`
 
-Le point d'accès d'OVHcloud (`https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`, compatible OpenAI) sert des modèles gratuits sans clé, mais seulement dans un cas précis :
+Le point d'accès d'OVHcloud (`https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`, compatible OpenAI) répond sans clé, mais seulement dans un cas précis :
 
 | Requête | Réponse d'OVHcloud |
 |---|---|
@@ -39,7 +39,7 @@ Chez Kilo Gateway, l'en-tête vide suffit : c'est la forme que le gabarit lui do
 
 | Source | Limite sans clé | Où elle est lue |
 |---|---|---|
-| OVHcloud AI Endpoints | 2 requêtes par minute, par adresse IP et par modèle | observée le 2026-11-22, voir [plus bas](#les-limites-dovhcloud-mesurées-et-pourquoi-on-ne-lit-pas-ses-en-têtes) |
+| OVHcloud AI Endpoints | 2 requêtes par minute et par adresse IP pour Qwen3.8 27B, le seul modèle routé | mesurée le 2026-12-29, voir [plus bas](#les-limites-dovhcloud-mesurées) |
 | Kilo Gateway | 200 requêtes par heure, par adresse IP | [`docs/PROVIDERS.md`](docs/PROVIDERS.md) |
 | OmniRoute, `cfp` (AI Playground de Cloudflare) et `ddgw` (Duck.ai) | non publiées, comptées chez Cloudflare et DuckDuckGo par l'adresse qui les appelle | [`docs/GATEWAY.md`](docs/GATEWAY.md#omniroute----le-repli-gratuit-et-sans-clé) |
 
@@ -221,14 +221,18 @@ Le gabarit est `templates/egress_relay.conf.j2`, rendu par le rôle et monté su
 
 L'image est `nginx/nginx-unprivileged`, publiée par NGINX lui-même (dépôt `github.com/nginx/docker-nginx-unprivileged`). Elle remplace `nginxinc/nginx-unprivileged`, son ancienne adresse, archivée. L'étiquette est celle par défaut, la variante Debian de la branche principale, reconstruite chaque semaine ; son Dockerfile installe `ca-certificates` et `curl`, que le relais utilise. Pages lues le 2026-11-24.
 
-## Les limites d'OVHcloud, mesurées, et pourquoi on ne lit pas ses en-têtes
+## Les limites d'OVHcloud, mesurées
 
-Le relais ne change rien aux limites d'OVHcloud : il les subit, par adresse IP et par modèle, et chaque sortie secondaire en ouvre un compteur de plus. Deux observations, qu'il ne faut pas confondre :
+Le relais ne change rien aux limites d'OVHcloud : il les subit, par adresse IP et par modèle, et chaque sortie secondaire en ouvre un compteur de plus. Mesuré sans clé le 2026-12-29, deux appels de suite sur la même connexion, donc depuis la même adresse :
 
-- **Depuis le réseau du mainteneur, le 2026-11-22 :** 2 requêtes par minute, par adresse IP et par modèle. Un appel anonyme à gpt-oss-120b a répondu, un second dans la minute a reçu un `429`. Ce chiffre est une observation, écrite sur aucune page lue.
-- **Depuis une adresse de sortie partagée d'un nuage, le 2026-11-24 :** Qwen3.5 397B a répondu 8 appels sur 8 (4 d'un coup, 3 une minute après, 1 deux minutes après), ce que 2 par minute n'explique pas ; gpt-oss-20b a répondu `429` à chaque appel pendant plusieurs minutes.
+| Modèle | En-tête de la réponse | Ce que l'appel suivant reçoit |
+|---|---|---|
+| Qwen3.8 27B | `x-ratelimit-limit-minute: 2` | `200`, puis `429` jusqu'à la minute suivante |
+| Tous les autres modèles essayés | `x-ratelimit-limit-year: 1` | `429` jusqu'au 1er janvier |
 
-Chaque réponse d'OVHcloud, `200` comprises, porte `ratelimit-limit: 1` et `x-ratelimit-limit-year: 1`. Les `200` contredisent ces en-têtes : ils ne décrivent pas la limite réellement appliquée, et **aucun chiffre du dépôt n'en est tiré**. Les routeurs qui portent des entrées `-ovh` les traitent comme un dernier recours gratuit, derrière tout membre gratuit et devant les membres payants ([`docs/ROUTING.md`](docs/ROUTING.md) dit où chacune est placée).
+La passerelle ne route donc que Qwen3.8 27B. La veille quotidienne relit cet en-tête pour chaque modèle de texte ([`docs/PROVIDERS.md`](docs/PROVIDERS.md#ovhcloud-ai-endpoints--un-modèle-gratuit-sans-clé-deux-requêtes-par-minute)).
+
+Ce document disait le contraire jusque-là : le 2026-11-24, Qwen3.5 397B avait répondu 8 appels sur 8 alors que ses en-têtes annonçaient une limite d'un appel par an. L'adresse de sortie changeait d'un appel à l'autre, et chaque adresse avait son compteur.
 
 ## Ce qui est laissé de côté
 
@@ -289,7 +293,7 @@ def call(url, payload=None, headers=None):
 
 status, _, _ = call("http://egress_relay:8080/healthz")
 print("relay /healthz           :", status)
-for model in ("mistral-small-3-2-ovh", "glm-5-3-kilo", "omniroute-free-auto"):
+for model in ("qwen3-8-27b-ovh", "glm-5-3-kilo", "omniroute-free-auto"):
     status, body, seconds = call(
         "http://localhost:4000/v1/chat/completions",
         {"model": model, "max_tokens": 8, "messages": [{"role": "user", "content": "Reply with the single word OK."}]},
@@ -311,7 +315,7 @@ Ce qu'il faut lire :
 | `relay /healthz` en erreur de connexion | Le relais ne tourne pas, ou le nom `egress_relay` ne résout pas depuis LiteLLM. |
 | `429` d'une entrée | La limite de la source pour cette entrée, depuis la maison **et**, avec des sorties secondaires, depuis chacune. |
 | `502` d'une entrée, avec des sorties secondaires | Un nœud est injoignable ou l'a refusé : voir le test des nœuds ci-dessous. |
-| `400` ou `403` de `mistral-small-3-2-ovh` | L'en-tête arrive jusqu'à OVHcloud : `check_compose_template.py` l'aurait refusé ; relire le `model_list` rendu. |
+| `400` ou `403` de `qwen3-8-27b-ovh` | L'en-tête arrive jusqu'à OVHcloud : `check_compose_template.py` l'aurait refusé ; relire le `model_list` rendu. |
 | `404` d'une entrée, venu de LiteLLM | Le nom de l'entrée n'existe pas dans la configuration rendue. |
 
 Avec des sorties secondaires, depuis le conteneur du relais, qui lit dans sa propre configuration l'adresse et les ports de chaque nœud et appelle le `/healthz` de son relais et la liste des modèles de son OmniRoute :

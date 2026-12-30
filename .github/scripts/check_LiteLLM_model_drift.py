@@ -302,8 +302,10 @@ Requesty lists every model it relays, nearly all of them paid, each with the "in
 whose model is still listed but no longer priced 0 is a NOTICE and never RETIRED, as Kilo's is. A "retires"
 timestamp is a NOTICE too, read as seconds since the epoch, which is what its values look like. NVIDIA,
 OVHcloud, Z AI and Cent AI are read as plain lists of ids. OVHcloud states a price per token and says nothing
-of the keyless access its entries are called through, so its NEW models are listed to examine and never
-claimed free; NVIDIA, Z AI and Cent AI state nothing per model either.
+of the keyless access its entries are called through; the headers of its answers do, one model at a time
+(add_ovhcloud_limits): a NEW chat model limited by the second, the minute, the hour or the day without a key is free,
+one that answers once a year is not, an ACTIVE entry that falls to that is a NOTICE, and a commented-out one that
+leaves it is BACK. NVIDIA, Z AI and Cent AI state nothing per model.
 
 Aion Labs' catalogue is public and lists its models with a price each: its free tier is the allowance of
 the account and no model's own, so no model of it is ever read as free, and a NEW one is listed to examine and
@@ -909,7 +911,8 @@ would then say nothing.
   tier, stated by its provider's own API or page (FREE_CATALOGUES: OpenRouter's ":free", both prices
   "0", Kilo's "isFree", Requesty's two prices at 0, "availableToFreeTier" on Vercel's page, the Free plan's "freeRows"
   of Groq's rate-limits page, whose row also gives the limits the entry carries, and "Free" in both price columns of
-  Z AI's pricing page, a price by the token on AxForge's; FREE_LISTED names the providers whose page says it), and, for a model that
+  Z AI's pricing page, a price by the token on AxForge's, a limit without a key by the day or less in the headers of
+  OVHcloud's answers; FREE_LISTED names the providers whose page or answers say it), and, for a model that
   is no chat one, a route the file serves already, or one LiteLLM's own dispatch has a handler of its own for (see
   LiteLLMLookup; a refusal sets the model aside instead). A provider whose free tier becomes machine-readable is added to
   FREE_CATALOGUES, and nothing else changes;
@@ -980,7 +983,7 @@ fact, something lacking or a line the names do not tell, where it adds beside; a
 contracts names is never replaced. Of two new versions of a line, the newest alone takes a place.
 
 What no entry is made of rides on the body of the pull request it concerns (carried_sections), which
-notifies the people it is assigned to: a commented-out model free again on OpenRouter on the ready one
+notifies the people it is assigned to: a commented-out model free again on OpenRouter or OVHcloud on the ready one
 (on the one to verify when no ready one is opened), the NEW models no pull request proposes on the
 one to verify, and an announced retirement (NOTICE) on the deletion pull request, under a heading that
 does not hold its merge. A section that would take a body past the size GitHub accepts loses its
@@ -3342,8 +3345,8 @@ def add_ovhcloud_page(opener, url, catalogue):
     it is priced: the kind its category names replaces the one its id suggests, and a model with a price above 0 in any unit
     is a paid one ("priced_listed"). A price of 0 is never read as a free model, in any unit: the API's list shows 0 for every
     unit that is not tokens, and the access without a key that the entries use is on no page, so "free_listed" is not set
-    and a model priced at 0 still has its card to check, as every other model of OVHcloud has. The page offers no model of its own and
-    deletes nothing. It is public and no key is sent to it."""
+    here (add_ovhcloud_limits sets it). The page offers no model of its own and deletes nothing. It is public and no key is
+    sent to it."""
     raw = fetch_raw(opener, url, {"User-Agent": USER_AGENT, "Accept": "text/html"}, OVHCLOUD_PAGE_LIMIT)
     if len(raw) > OVHCLOUD_PAGE_LIMIT:
         raise FetchError("the catalogue page is too big to read")
@@ -3360,6 +3363,52 @@ def add_ovhcloud_page(opener, url, catalogue):
         if any(price > 0 for _, price in model["prices"]):
             priced.add(identifier)
     catalogue["priced_listed"] = priced
+
+
+# Without a key OVHcloud limits each model for each address, and not all alike: the headers of an answer say by which
+# period, "x-ratelimit-limit-minute: 2" or "x-ratelimit-limit-year: 1" (measured 2026-12-29). A conversation with no message
+# is refused before anything is generated, and the refusal carries that header, as does the 429 of an address that has
+# spent its call: the question costs no text. Only the chat route says it for an empty request.
+OVHCLOUD_CHAT = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
+OVHCLOUD_LIMIT_HEADER = "x-ratelimit-limit-"
+OVHCLOUD_USABLE_PERIODS = ("second", "minute", "hour", "day")
+OVHCLOUD_RARE_PERIODS = ("month", "year")
+
+
+def ovhcloud_limit_period(opener, identifier):
+    """The shortest period the limit of "identifier" without a key is counted by, or None where no answer says one."""
+    body = json.dumps({"model": identifier, "messages": []}).encode()
+    headers = {"User-Agent": USER_AGENT, "Content-Type": "application/json", "Accept": "application/json"}
+    try:
+        opener(OVHCLOUD_CHAT, headers, PROBE_READ, body)
+    except urllib.error.HTTPError as error:
+        stated = {name.lower() for name in (error.headers.keys() if error.headers else ())}
+        return next((period for period in OVHCLOUD_USABLE_PERIODS + OVHCLOUD_RARE_PERIODS
+                     if OVHCLOUD_LIMIT_HEADER + period in stated), None)
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
+    return None
+
+
+def add_ovhcloud_limits(opener, catalogue, active, commented, ignored):
+    """Ask OVHcloud, with no key, how often each chat model it lists may be called: one limited by the day or less is free
+    ("free_listed", whatever its page prices it at with a key), an active entry limited by the month or the year is a
+    notice, and a commented-out one limited by the day or less is "usable" again. The entries in use are asked first, and at
+    most LOOKUP_LIMIT models are asked, one request each. A model whose answer states no period is left as it was: nothing
+    is guessed, and nothing is deleted on it. The limit is the one of the machine that asks, by its address, and the
+    period is OVHcloud's for everybody."""
+    free, usable = set(), set()
+    chat = [identifier for identifier in catalogue["members"] if identifier not in ignored
+            and entry_usage(catalogue.get("usages", {}).get(identifier, CHAT)) == CHAT]
+    for identifier in sorted(chat, key=lambda each: (each not in active, each in commented, each))[:LOOKUP_LIMIT]:
+        period = ovhcloud_limit_period(opener, identifier)
+        if period in OVHCLOUD_USABLE_PERIODS:
+            free.add(identifier)
+            if identifier in commented and identifier not in active:
+                usable.add(identifier)
+        elif period in OVHCLOUD_RARE_PERIODS and identifier in active:
+            catalogue["notices"].setdefault(identifier, {"what": "rare"})
+    catalogue["free_listed"], catalogue["usable"] = free, usable
 
 
 def add_groq_answer_lengths(opener, catalogue, headers, known):
@@ -3997,8 +4046,8 @@ ACCOUNT_VARIABLES = {"cloudflare": "MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID"}
 ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 FREE_READABLE = {"openrouter", "kilo", "requesty", "vercel", "bazaarlink", "meganova", "typhoon", "moondream", "sealion", "inpherio"}
 # The providers whose API does not say which models are free, and whose pricing page does, model by model: a NEW model
-# is free when the page lists it ("free_listed" of its catalogue), and not otherwise.
-FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap"}
+# is free when the page lists it ("free_listed" of its catalogue), and not otherwise. OVHcloud's answers say it instead of a page.
+FREE_LISTED = {"groq", "zai", "cloudflare", "axforge", "synap", "ovhcloud"}
 # Anthropic's pricing page, as Markdown: what its models API omits of a model, its prices and whether it takes tools. A
 # table is read by its header, never its place, and only what reads whole is kept: the page is untrusted data.
 ANTHROPIC_PRICING_PAGE = "https://platform.claude.com/docs/en/about-claude/pricing.md"
@@ -4448,6 +4497,8 @@ def diff(provider, catalogue, active, commented, ignored):
                     and twin not in active):
                 findings.append({"kind": "back", "id": twin, "names": names})
                 back.add(twin)
+    findings += [{"kind": "back", "id": identifier, "names": commented[identifier]}
+                 for identifier in sorted(catalogue.get("usable", ()))]
 
     known = set(active) | set(commented) | set(ignored)
     for identifier, label in sorted(catalogue["candidates"].items()):
@@ -4984,6 +5035,8 @@ def run_online(text, environment, opener, today):
                         "sa page des modèles, qui liste des modèles que son API omet, n'a pas pu être lue")}
         if name == "groq" and report["status"] != "error":
             add_groq_answer_lengths(opener, catalogue, headers, set(active) | set(commented) | set(ignored))
+        if name == "ovhcloud":
+            add_ovhcloud_limits(opener, catalogue, active, commented, ignored)
         report["members"] = len(catalogue["members"])
         report["candidates"] = len(catalogue["candidates"])
         report["unsafe"] = catalogue["unsafe"]
@@ -10003,12 +10056,14 @@ def notice_head(what, date, french=False):
         text = {"expiration": "expiration annoncée", "deprecation": "déprécié",
                 "inactive": "marqué inactif", "paid": "n'est plus gratuit",
                 "credit": "gratuit seulement pour un compte qui a du crédit",
-                "priced": "n'est plus à 0 $"}.get(what, what)
+                "priced": "n'est plus à 0 $",
+                "rare": "ne répond plus sans clé qu'une fois par mois ou par an"}.get(what, what)
         return text + (" (`%s`)" % date if date else "")
     text = {"expiration": "expires", "deprecation": "deprecated",
             "inactive": "listed as inactive", "paid": "no longer flagged free",
             "credit": "free only for an account in credit",
-            "priced": "no longer priced at 0"}.get(what, what)
+            "priced": "no longer priced at 0",
+            "rare": "answers without a key only once a month or a year"}.get(what, what)
     return text + (" on %s" % date if date else "")
 
 
@@ -10252,7 +10307,7 @@ def render_text(result, config_name):
         "retired": "RETIRED  active here, no longer listed -- delete it and its cascade slots",
         "gone": "GONE     commented out here, no longer listed -- delete the commented-out entry",
         "notice": "NOTICE   marked for removal by the provider or by LiteLLM's map, or not listed by a catalogue that omits served models",
-        "back": "BACK     commented out here, free again on OpenRouter -- reconsider its reason",
+        "back": "BACK     commented out here, free again on OpenRouter or OVHcloud -- reconsider its reason",
         "new": "NEW      listed upstream, unknown here",
     }
     count = 0
@@ -10726,8 +10781,9 @@ def summary_body(result, config_name, link, snippets):
                      "Entrées, actives ou commentées, que le catalogue de leur fournisseur ne liste pas, "
                      "alors qu'il omet des modèles qu'il sert : l'absence ne prouve pas un retrait, donc "
                      "rien n'est supprimé. À vérifier à la main, par un appel au modèle."),
-        "back": ("De nouveau gratuits sur OpenRouter",
-                 "Entrées commentées dont la variante `:free` est au catalogue, à 0 $ : relire la "
+        "back": ("De nouveau gratuits",
+                 "Entrées commentées dont la variante `:free` est au catalogue d'OpenRouter, à 0 $, ou qu'OVHcloud sert "
+                 "de nouveau sans clé avec une limite comptée au jour ou moins : relire la "
                  "raison écrite au-dessus, et décommenter si elle ne tient plus. La pull request "
                  "des modèles prêts les liste aussi quand elle est ouverte, sinon celle des modèles "
                  "à vérifier."),
@@ -11258,10 +11314,10 @@ FREE_TIER_CHECKS = {
                  "entrées SambaNova",
     "nvidia": "la page d'accueil du catalogue et la fiche du modèle : l'offre est celle d'un service d'essai, "
               "annoncée pour le service et non modèle par modèle, et l'API ne dit rien de la gratuité d'un modèle",
-    "ovhcloud": "la fiche du modèle dans le catalogue : elle donne son prix et l'unité dont il est facturé (un modèle "
-                "à plus de 0 est écrit payant ; un prix à 0 ne dit pas qu'il est gratuit, l'unité n'étant pas toujours le "
-                "jeton), mais l'accès sans clé que les entrées d'OVHcloud utilisent n'y est pas décrit ; vérifier les appels d'outils annoncés "
-                "(« Function Calling ») et que le modèle est servi sans clé, comme les autres entrées OVHcloud",
+    "ovhcloud": "la fiche du modèle dans le catalogue : elle donne son prix avec une clé et l'unité dont il est facturé (un "
+                "modèle à plus de 0 est écrit payant), mais l'accès sans clé que les entrées d'OVHcloud utilisent n'y est pas "
+                "décrit : l'appeler sans clé et lire l'en-tête de sa réponse, `x-ratelimit-limit-minute` pour un modèle "
+                "utilisable, `x-ratelimit-limit-year` pour un modèle qui ne répond qu'une fois par an, donc à écarter",
     "zai": "la page des tarifs, qui nomme les modèles gratuits : la gratuité d'un modèle n'est lue nulle part "
            "dans l'API de Z AI, dont la réponse n'est pas documentée",
     "centai": "la page d'accueil, qui annonce le modèle gratuit avec sa date de fin : la gratuité d'un modèle "
@@ -11407,6 +11463,7 @@ FREE_CATALOGUES = {"openrouter": "openrouter.ai/api/v1/models", "kilo": "ai-gate
                    "groq": "console.groq.com/docs/rate-limits", "zai": "docs.z.ai/guides/overview/pricing.md",
                    "cloudflare": "developers.cloudflare.com/workers-ai/platform/pricing/",
                    "axforge": "axforge.ai/pricing/", "synap": "synap402.com/free.html",
+                   "ovhcloud": OVHCLOUD_CHAT.split("://", 1)[1],
                    "bazaarlink": "api.bazaarlink.ai/v1/models", "meganova": "api.meganova.ai/v1/models", "typhoon": "api.opentyphoon.ai/v1/models", "moondream": "moondream.ai/pricing",
                    "sealion": "docs.sea-lion.ai/overview/readme/faq.md", "inpherio": "inpherio.co.uk/free-models"}
 # The providers that spend one quota or balance for every model, and state everything an older version is compared with a
@@ -11448,7 +11505,7 @@ def paid_reason(provider, anchor):
 
 
 # The page each provider states a price on, for a model its API does not say is paid: those whose pricing page lists
-# the free models (FREE_LISTED), and OVHcloud, whose catalogue page prices every model in the unit it is billed in.
+# the free models (FREE_LISTED), OVHcloud's being its catalogue page, which prices every model in the unit it is billed in.
 PRICE_PAGES = {**{name: FREE_CATALOGUES[name] for name in FREE_LISTED},
                "ovhcloud": "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/"}
 
@@ -11685,9 +11742,10 @@ HEAD_TERM = re.compile(r"'(?P<name>[^']+)'[ \t]+if[ \t]+has\.(?P<key>\w+)[ \t]+e
 def head_extension(text, terms):
     """The text with the row of each router in "terms" ({router: [(key, name)]}, in the order the slots were written) completed
     for the keys it has no term for: one "'name' if has.Key else" before its last alternative, which must be "false", for the
-    first member the same change writes for that key. A row whose last alternative is a model needs none: the router exists
-    whatever the keys, and its first member is that model. A file with no head table has nothing to complete. (the text, None), or
-    (None, why) for a row that cannot be written."""
+    first member the same change writes for that key. A member that needs no key, its key None, takes the place of that
+    "false", since the router exists whatever the keys from then on, and no member written after it is ever the first. A row
+    whose last alternative is a model needs nothing, for the same reason. A file with no head table has nothing to complete.
+    (the text, None), or (None, why) for a row that cannot be written."""
     if not terms or not HEAD_STATEMENT.search(text):
         return text, None
     rows = read_head(text)
@@ -11701,13 +11759,15 @@ def head_extension(text, terms):
         if not row["chain"].endswith("false"):
             continue
         present = {each.group("key") for each in HEAD_TERM.finditer(row["chain"])}
-        fresh = []
+        fresh, last = [], "false"
         for key, name in written:
+            if key is None:
+                last = "'%s'" % name
+                break
             if key not in present:
                 present.add(key)
                 fresh.append("'%s' if has.%s else " % (name, key))
-        if fresh:
-            lines[row["line"]] = head_row_text(router, row, row["chain"][:-len("false")] + "".join(fresh) + "false")
+        lines[row["line"]] = head_row_text(router, row, row["chain"][:-len("false")] + "".join(fresh) + last)
     return "\n".join(lines), None
 
 
@@ -12363,13 +12423,13 @@ def build_additions(text, date, kind, items):
         router = held_by or slot_router(provider, usage)
         if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
-            if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
-                terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+            key = SLOT_CONDITIONS[provider][len("has."):] if SLOT_CONDITIONS[provider] else None
+            if cascade_tail(lines, router) is not None:
+                terms.setdefault(router, []).append((key, name))
             twin = twin_slot(provider, router, lines)
             if twin:
                 slots.setdefault(twin, []).extend(slot_lines(provider, router, name))
-                if SLOT_CONDITIONS[provider]:
-                    terms.setdefault(twin, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+                terms.setdefault(twin, []).append((key, name))
     text, problem = head_extension(text, terms)
     if problem:
         return None, problem
@@ -12890,6 +12950,8 @@ def missing_facts(result, provider, finding, entries=(), lookup=None):
     if not finding.get("free"):
         missing.append(("free", "sa gratuité ne se lit pas dans l'API de %s" % PROVIDER_LABELS[provider]
                         if provider not in FREE_LISTED else
+                        "sans clé, les réponses d'OVHcloud n'énoncent pour lui aucune limite comptée au jour ou moins"
+                        if provider == "ovhcloud" else
                         "sa gratuité se lit sur la page de %s, qui ne le liste pas gratuit" % PROVIDER_LABELS[provider]))
     # A specialised model is called by name, so no figure places it, and it answers on the chat route.
     if finding["usage"] in SPECIALISED_USAGES:
@@ -12985,7 +13047,8 @@ def reactivations(text, entries, result, lookup=None):
             continue
         provider = (attribute(model, entry["fields"].get("api_base")) or (None,))[0]
         usage = next((each for each, each_mode in USAGE_MODES.items() if each_mode == mode), CHAT)
-        if (provider not in FREE_CATALOGUES or provider not in reports or reports[provider]["status"] != "read"
+        # What OVHcloud serves without a key is read for its chat models only, and an uncallable one is of another kind.
+        if (provider not in FREE_CATALOGUES or provider == "ovhcloud" or provider not in reports or reports[provider]["status"] != "read"
                 or usage not in LITELLM_DISPATCH or lookup.verdict(usage, provider) != "supported"):
             continue
         prefix = litellm_id(provider, "")[0]
@@ -13455,16 +13518,17 @@ def decided_item(report, finding, name, decision, result):
 
 def carried_sections(result, kind, back, snippets):
     """What the addition pull request of "kind" carries beside its entries, in French: the commented-out
-    models free again on OpenRouter, in the pull request "back" names,
+    models free again (kind "back"), in the pull request "back" names,
     and, in the one of the models to verify, every NEW model no pull request proposes, with why and the
     entry to complete, and the comments this run could not correct (replacements_section)."""
     out = []
     returning = [(report, finding) for report in result["providers"] for finding in report["findings"]
                  if finding["kind"] == "back"]
     if returning and kind == back:
-        out += ["## De nouveau gratuits sur OpenRouter", "",
+        out += ["## De nouveau gratuits", "",
                 "Entrées commentées du fichier dont la variante `:free` est au catalogue d'OpenRouter, à "
-                "0 $ : relire la raison écrite au-dessus de chacune, et la décommenter, dans un commit à "
+                "0 $, ou qu'OVHcloud sert de nouveau sans clé avec une limite comptée au jour ou moins : "
+                "relire la raison écrite au-dessus de chacune, et la décommenter, dans un commit à "
                 "part, si elle ne tient plus. Cette pull request ne les touche pas.", ""]
         out += capped([finding_line(report, finding) for report, finding in returning]) + [""]
     left = [(report, finding) for report in result["providers"] for finding in report["findings"]
@@ -13744,6 +13808,9 @@ FREE_READINGS = {"openrouter": "un identifiant `:free`, un prix de 0 en entrée 
                  "axforge": "les 3 millions de jetons gratuits par période de 30 jours sont ceux du compte et paient les "
                             "modèles que sa page des prix tarife au jeton ; un modèle qu'elle tarife à ce qu'il produit (une "
                             "image, une minute, des caractères, une page) est écrit payant (son API ne dit aucun prix)",
+                 "ovhcloud": "cette page donne le prix avec une clé ; sans clé, l'en-tête des réponses dit la limite de chaque "
+                             "modèle de texte, et un modèle est gratuit quand elle est comptée au jour ou moins (un appel par "
+                             "an, la limite de la plupart, n'en fait pas un modèle gratuit)",
                  "synap": "le seul modèle que sa page de l'offre gratuite nomme, lue à l'adresse que la page lit elle-même, est "
                           "gratuit, et tout autre modèle de son catalogue est écrit payant (son catalogue ne marque aucun "
                           "modèle gratuit)",

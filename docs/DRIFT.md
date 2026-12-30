@@ -96,7 +96,7 @@ entrées actives dont la fiche (`max_input_tokens`, `max_output_tokens`, `suppor
 que le catalogue de leur fournisseur, quand ce catalogue publie le champ, avec ce que la pull request des
 fiches (plus bas) en porte et ce qu'elle laisse à corriger à la main. Ce qu'une personne doit lire va dans le
 corps de la pull request qu'il concerne, assignée à tigerblue77 : les retraits annoncés dans celle des
-suppressions, les modèles redevenus gratuits sur OpenRouter dans celle des modèles prêts (dans celle
+suppressions, les modèles redevenus gratuits sur OpenRouter ou chez OVHcloud dans celle des modèles prêts (dans celle
 des modèles à vérifier quand la première n'est pas ouverte), et les nouveaux modèles qu'aucun ajout ne
 peut porter -- un identifiant d'une autre forme, un fournisseur sans entrée, au-delà du plafond, un
 corps trop long --, avec leur entrée à compléter et la raison, dans celle des modèles à vérifier. Une
@@ -358,8 +358,9 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
   le fichier a une entrée active, reste proposé « à vérifier » : c'est alors à une personne de répondre ;
 - **`claude/LiteLLM-model-additions-to-verify`, les modèles à vérifier, en brouillon** : tous ceux à qui
   il manque au moins une de ces informations, quel que soit leur fournisseur -- une gratuité que ni
-  l'API ni la page du fournisseur ne disent (Gemini, Cerebras, SambaNova, Cloudflare, NVIDIA, OVHcloud, Cent AI,
-  Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas), une lecture des deux classements qui a échoué, ou, hors chat, une
+  l'API ni la page du fournisseur ne disent (Gemini, Cerebras, SambaNova, NVIDIA, Cent AI,
+  Mistral, DeepSeek, et tout modèle que la page de Groq ou de Z AI ne liste pas ou qu'OVHcloud ne sert pas sans clé à
+  un rythme utilisable), une lecture des deux classements qui a échoué, ou, hors chat, une
   route que le fichier ne sert encore chez aucune entrée du même fournisseur et que la recherche dans LiteLLM n'a pas tranchée. L'entrée est écrite quand même, avec le `mode`
   de LiteLLM pour son type, dans aucune cascade s'il n'a pas de routeur, et la personne la garde ou l'écarte par une
   ligne `drift-ignore`. Y va aussi, quoi que l'exécution sache de lui, un **modèle spécialisé** (un traducteur, un
@@ -418,7 +419,9 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   cascade d'un routeur dont la ligne finit par `false`, elle gagne `'<entrée>' if has.<Clé> else`, juste avant ce `false`, pour
 >   le premier nouveau membre de la cascade sous exactement cette clé, un seul terme par fournisseur, et les termes de `main`
 >   restent, dans leur ordre. Un terme qui nomme une entrée qui n'est pas ce membre, un autre fournisseur ou la cascade d'un autre
->   routeur, un terme de `main` changé ou déplacé, une ligne qui ne finit plus par `false` : la pull request attend une personne.
+>   routeur, un terme de `main` changé ou déplacé : la pull request attend une personne. Le `false` final ne cède sa place
+>   qu'au premier nouveau membre de la cascade écrit sans condition, celui d'un fournisseur sans clé, qui sert le routeur
+>   quelles que soient les clés ; toute autre fin de ligne attend une personne.
 >   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`
@@ -730,7 +733,7 @@ d'autres routeurs, en sont exemptés.
 | ![Cloudflare Workers AI][badge-Cloudflare] | `api.cloudflare.com/client/v4/accounts/<compte>/ai/models/search` | `MODEL_DRIFT_CLOUDFLARE_API_KEY` et `MODEL_DRIFT_CLOUDFLARE_ACCOUNT_ID` | rien |
 | ![Kilo Gateway][badge-Kilo] | `ai-gateway.kilo.ai/api/v1/models` | aucun | le drapeau `isFree` |
 | ![NVIDIA][badge-NVIDIA] | `integrate.api.nvidia.com/v1/models` | aucun | rien |
-| ![OVHcloud AI Endpoints][badge-OVHcloud] | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models`, puis la page du catalogue `www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/` | aucun | rien dans l'API, dont le prix est à 0 pour toute unité qui n'est pas le jeton (une heure d'audio, par exemple) ; la page porte, pour chaque modèle, sa catégorie (qui dit son type : décision, transcription, voix, image, vecteurs) et ses prix avec leur unité (`price_unit`), lus dans les données que Next.js envoie au navigateur, en une seule requête pour tout le catalogue. Un modèle à plus de 0 est écrit payant, commenté ; un prix à 0 ne fait jamais un modèle gratuit, l'accès sans clé des entrées n'étant décrit nulle part : il reste à vérifier |
+| ![OVHcloud AI Endpoints][badge-OVHcloud] | `oai.endpoints.kepler.ai.cloud.ovh.net/v1/models`, puis la page du catalogue `www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/`, puis une question par modèle de texte à `/v1/chat/completions` | aucun | rien dans l'API, dont le prix est à 0 pour toute unité qui n'est pas le jeton (une heure d'audio, par exemple) ; la page porte, pour chaque modèle, sa catégorie (qui dit son type : décision, transcription, voix, image, vecteurs) et ses prix avec leur unité (`price_unit`), lus dans les données que Next.js envoie au navigateur, en une seule requête pour tout le catalogue. Un modèle à plus de 0 est écrit payant, commenté ; un prix à 0 ne fait jamais un modèle gratuit. Ce que le modèle accepte **sans clé** se lit dans les en-têtes de ses réponses : la veille lui envoie une conversation vide, qu'OVHcloud refuse sans rien générer en énonçant quand même la limite. `x-ratelimit-limit-minute` (ou `-hour`, `-day`) fait un modèle gratuit, quel que soit son prix avec une clé ; `x-ratelimit-limit-year`, un modèle qui ne répond qu'une fois par an : un nouveau n'est pas gratuit, une entrée active est signalée. Une entrée commentée dont la limite redevient utilisable est listée sous « De nouveau gratuits » |
 | ![Requesty][badge-Requesty] | `router.eu.requesty.ai/v1/models` | aucun | `input_price` et `output_price` à 0 |
 | ![Z AI][badge-Zai] | `api.z.ai/api/paas/v4/models`, puis la page des prix `docs.z.ai/guides/overview/pricing.md` | `MODEL_DRIFT_ZAI_API_KEY` | rien dans l'API ; la page dit « Free » en entrée et en sortie pour un modèle gratuit, et ce modèle est alors gratuit |
 | ![Cent AI][badge-Cent_AI] | `api.cent-ai.dev/v1/models` | `MODEL_DRIFT_CENT_AI_API_KEY` | rien |

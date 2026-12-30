@@ -787,8 +787,8 @@ SELFTEST_KEYS = {
 }
 
 
-def http_error(status):
-    return urllib.error.HTTPError("https://selftest.invalid/", status, "selftest", None,
+def http_error(status, headers=None):
+    return urllib.error.HTTPError("https://selftest.invalid/", status, "selftest", headers,
                                   io.BytesIO(b"{}"))
 
 
@@ -905,6 +905,14 @@ def canned_opener(answers, calls):
             if status == 200:
                 return b"{}"
             raise http_error(status)
+        if url == drift.OVHCLOUD_CHAT:
+            # OVHcloud, asked for its limit without a key: a case gives the period of a model in "ovhcloud_limits" ("minute",
+            # "year"), or an exception, and the others get a refusal whose headers state none.
+            answers.setdefault("limit_requests", []).append((url, dict(headers), data))
+            period = answers.get("ovhcloud_limits", {}).get(json.loads(data)["model"])
+            if isinstance(period, Exception):
+                raise period
+            raise http_error(400, {"X-RateLimit-Limit-" + period.title(): "1"} if period else {})
         if data is not None:
             # A probe: the model it asks about is in its body, and a probe nobody wrote is a call too far.
             answers.setdefault("probe_requests", []).append((url, dict(headers), data))
@@ -2354,7 +2362,7 @@ model_list:
 router_settings:
   fallbacks:
 {% if head['router'] %}
-{% filter replace('    - router:\\n        - ' ~ head['router'] ~ '\\n', '    - router: []\\n') | replace(': []\\n        - ', ':\\n        - ') %}
+{% filter replace('    - router:\\n', '    - router: []\\n') | replace('        - ' ~ head['router'] ~ '\\n', '', 1) | replace(': []\\n        - ', ':\\n        - ') %}
     - router:
 {% if has.Gemini %}
         - gem-one
@@ -2373,7 +2381,7 @@ router_settings:
 {% endfilter %}
 {% endif %}
 {% if head['lite'] %}
-{% filter replace('    - lite:\\n        - ' ~ head['lite'] ~ '\\n', '    - lite: []\\n') | replace(': []\\n        - ', ':\\n        - ') %}
+{% filter replace('    - lite:\\n', '    - lite: []\\n') | replace('        - ' ~ head['lite'] ~ '\\n', '', 1) | replace(': []\\n        - ', ':\\n        - ') %}
     - lite:
 {% if has.Gemini %}
         - gem-lite
@@ -2436,6 +2444,14 @@ HEAD_CASES = (
     ("the model that answers whatever the keys goes, and the next one takes its place at the end of "
      "the row",
      (), [("groq", "vendor/local-a", "retired")],
+     [(LOCAL_A, ""), ("        - local-a\n", ""),
+      (HEAD_ROW_ROUTER, head_row(("gem-one", "Gemini"), ("free-one", "OpenRouter"), ("large", "Mistral"),
+                                 default="local-b"))],
+     {}),
+    ("the last member a router has whatever the keys goes, and its last resort, behind the router it falls back on, takes "
+     "its place: the template takes that one out of the cascade although a line stands above it",
+     (("        - local-a\n        - local-b\n", "        - local-a\n        - Auto-Flash\n        - local-b\n"),),
+     [("groq", "vendor/local-a", "retired")],
      [(LOCAL_A, ""), ("        - local-a\n", ""),
       (HEAD_ROW_ROUTER, head_row(("gem-one", "Gemini"), ("free-one", "OpenRouter"), ("large", "Mistral"),
                                  default="local-b"))],
@@ -6632,7 +6648,7 @@ def run_carried_cases():
                (REVIEW_HEADING not in (pr or ""), "the announcement asks for a reading, which holds the merge back")))
     judged("a model free again is in the body of the pull request of ready additions, and not in the other one",
            first_wrong(
-               ("`openrouter/vendor/paid-one:free` (`paid-one`)" in section(ready, "## De nouveau gratuits sur OpenRouter"),
+               ("`openrouter/vendor/paid-one:free` (`paid-one`)" in section(ready, "## De nouveau gratuits"),
                 "the ready pull request does not carry it"),
                ("## De nouveau gratuits" not in to_verify, "the one to verify carries it too")))
     left = section(to_verify, UNCARRIED_HEADING)
@@ -6649,7 +6665,7 @@ def run_carried_cases():
     judged("the run's summary has all of it, the router contracts' place and the coverage included",
            first_wrong(
                (all(heading in summary for heading in ("## Supprimés par la pull request", "## Retraits annoncés",
-                                                       "## De nouveau gratuits sur OpenRouter",
+                                                       "## De nouveau gratuits",
                                                        "## Nouveaux modèles à examiner", "## Couverture")),
                 "a section is missing from the summary"),
                ("`cerebras/cb-new`" in summary and "Aucune dérive." not in summary, "what nothing carries is not there"),
@@ -6660,7 +6676,7 @@ def run_carried_cases():
            first_wrong(
                (proposals["ready"]["items"] == [], "a model is ready"),
                ("`openrouter/vendor/paid-one:free` (`paid-one`)" in section(proposals["to_verify"]["body"],
-                                                          "## De nouveau gratuits sur OpenRouter"),
+                                                          "## De nouveau gratuits"),
                 "the pull request to verify does not carry it")))
 
     result, new_text, proposals, summary, pr = week(news(dict(answers_listing(SELFTEST_TEMPLATE),
@@ -6670,7 +6686,7 @@ def run_carried_cases():
                (pr is None and new_text == SELFTEST_TEMPLATE, "something was deleted"),
                (not any(part["items"] for part in proposals.values()), "something was proposed"),
                ("`openrouter/vendor/one:free`" in section(summary, "## Retraits annoncés")
-                and "`openrouter/vendor/paid-one:free` (`paid-one`)" in section(summary, "## De nouveau gratuits sur OpenRouter"),
+                and "`openrouter/vendor/paid-one:free` (`paid-one`)" in section(summary, "## De nouveau gratuits"),
                 "the summary does not carry them"),
                (exit_status(result) == 1 and unreadable_providers(result) == [],
                 "a run of drift alone names a catalogue as unreadable")))
@@ -10930,7 +10946,9 @@ def run_coverage_cases():
            "token in a header and never in an address, and nothing is found",
            first_wrong(
                (found(result) == [] and exit_status(result) == 0, "findings %r" % found(result)),
-               (all(len(each) == 1 for each in keyless.values()), "asked %r" % {k: len(v) for k, v in keyless.items()}),
+               # OVHcloud is asked twice: for its list, and for the limit of the one model the file has an entry of.
+               (all(len(each) == (2 if host.startswith("oai.") else 1) for host, each in keyless.items()),
+                "asked %r" % {k: len(v) for k, v in keyless.items()}),
                (not any(key.lower() in ("authorization", "x-api-key") or "key" in key.lower()
                         for each in keyless.values() for _, headers in each for key in headers),
                 "a public catalogue was asked with a credential"),
@@ -14440,7 +14458,57 @@ def run_ovhcloud_page_cases():
                (addition_problem(COVERAGE_TEMPLATE, to_verify["text"], to_verify["items"]) is None,
                 "the file to verify does not read back")))
 
+    # The limit without a key, read off the headers of an answer to a conversation with no message.
+    answers = coverage_answers()
+    answers["ovhcloud"]["data"] += [{"id": name, "pricing": {"prompt": "0", "completion": "0"}} for name, _, _ in models]
+    answers["ovhcloud_page"] = page
+    answers["ovhcloud_limits"] = {"chat-paid-sample": "minute", "chat-free-sample": "year", "OvhOne": "year"}
+    answers["ovhcloud"]["data"] += [{"id": "OvhAside"}]
+    answers["rankings"] = ranking_page(ranking_model("nothing-9", "Nothing 9", 40, 30, 200, 0.0))
+    in_use = '      api_base: "http://egress_relay:8080/ovhcloud/v1"\n      api_key: "ovh-no-key-needed"\n\n'
+    template = COVERAGE_TEMPLATE.replace(in_use, in_use + (
+        "  # Not routed to: without a key it answers one call a year.\n  # - model_name: ovh-aside\n  #   litellm_params:\n"
+        '  #     model: openai/OvhAside\n  #     api_base: "http://egress_relay:8080/ovhcloud/v1"\n'
+        '  #     api_key: "ovh-no-key-needed"\n\n'), 1)
+    result, proposals = proposal_run(template, answers, RANKING_KEYS)
+    ready, to_verify = proposals["ready"], proposals["to_verify"]
+    report = next(each for each in result["providers"] if each["name"] == "ovhcloud")
+    asked = [json.loads(data) for _, _, data in answers["limit_requests"]]
+    notices = {finding["id"]: finding["notice"] for finding in report["findings"] if finding["kind"] == "notice"}
+    judged("each OVHcloud chat model is asked for its limit once, with no key and no message, the entries in use first",
+           first_wrong(
+               (asked[0] == {"model": "OvhOne", "messages": []}, "the first one asked: %r" % asked[:1]),
+               (sorted(each["model"] for each in asked) == sorted(
+                   {"OvhOne", "OvhAside", "chat-free-sample", "chat-paid-sample", "odd-unit-sample"}), "asked: %r" % asked),
+               (not any(name.lower() == "authorization" for _, headers, _ in answers["limit_requests"] for name in headers),
+                "a key was sent")))
+    judged("a new OVHcloud model limited by the minute without a key is ready, though its page prices it with one, "
+           "and one that answers once a year stays to verify",
+           first_wrong(
+               (("ovhcloud", "chat-paid-sample") in ids(ready) and ("ovhcloud", "chat-free-sample") in ids(to_verify),
+                "ready: %r, to verify: %r" % (ids(ready), ids(to_verify))),
+               ('listed free by "oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions" that day.\n'
+                '  - model_name: chat-paid-sample-ovh\n' in ready["text"], "it is not written active under the citation"),
+               (addition_problem(template, ready["text"], ready["items"]) is None, "the ready file does not read back")))
+    judged("an OVHcloud entry in use that answers once a year only is a notice, and is neither deleted nor new",
+           first_wrong(
+               (notices.get("OvhOne") == {"what": "rare"}, "the notices: %r" % notices),
+               (not any(finding["kind"] == "retired" for finding in report["findings"]), "it is retired"),
+               ("ne répond plus sans clé qu'une fois par mois ou par an" in render_summary(result, "selftest"), "the summary does not say it")))
+    answers["ovhcloud_limits"] = {"OvhOne": "minute", "OvhAside": "minute", "chat-free-sample": OSError("cut")}
+    result, _ = proposal_run(template, answers, COVERAGE_KEYS)
+    report = next(each for each in result["providers"] if each["name"] == "ovhcloud")
+    judged("a commented-out OVHcloud entry limited by the minute is free again, and an answer that is cut says nothing",
+           first_wrong(
+               ([finding["id"] for finding in report["findings"] if finding["kind"] == "back"] == ["OvhAside"],
+                "back: %r" % [finding for finding in report["findings"] if finding["kind"] == "back"]),
+               (report["status"] == "read" and not any(
+                   finding["kind"] == "new" and finding["free"] for finding in report["findings"]), "a model was free"),
+               ("## De nouveau gratuits" in render_summary(result, "selftest"), "the summary does not list it")))
+
     # A page that cannot be read: the API alone is what the run has, and nothing is paid on a guess.
+    answers = coverage_answers()
+    answers["ovhcloud"]["data"] += [{"id": name, "pricing": {"prompt": "0", "completion": "0"}} for name, _, _ in models]
     for label, bad in (("an HTTP error", http_error(503)), ("a page that is not the list", b"<html>moved</html>")):
         answers["ovhcloud_page"] = bad
         result, proposals = proposal_run(COVERAGE_TEMPLATE, answers, COVERAGE_KEYS)
@@ -14553,6 +14621,12 @@ def run_ovhcloud_page_cases():
                         "the row: %r %r" % (done, why)),
                        (drift.head_extension(head, {"b": [("L", "n")]}) == (head, None), "a row that ends in a model changed"),
                        (drift.head_extension(head, {"a": [("K", "n")]}) == (head, None), "a term the row has was written again"),
+                       (drift.head_extension(head, {"a": [("L", "n1"), (None, "n2"), ("M", "n3"), (None, "n4")]})[0]
+                        == head.replace("else false,\n  'b'", "else 'n1' if has.L else 'n2',\n  'b'"),
+                        "a member that needs no key does not end the row, or one behind it is in the row"),
+                       (drift.head_extension(head, {"c": [(None, "n")]})[0] == head.replace("'c': false", "'c': 'n'"),
+                        "a router no key served is not served by a member that needs none"),
+                       (drift.head_extension(head, {"b": [(None, "n")]}) == (head, None), "a row that ends in a model changed for another"),
                        (drift.head_extension(head, {})[0] == head, "no slot changed the table"),
                        (drift.head_extension("no table here\n", {"a": [("L", "n")]}) == ("no table here\n", None),
                         "a file with no head table was refused"),
