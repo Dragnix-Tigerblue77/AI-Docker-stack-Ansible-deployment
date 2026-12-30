@@ -24,9 +24,31 @@ runs:
 
     # Without it, ansible-lint and "--syntax-check" cannot resolve the argument spec of
     # "community.docker.docker_host_info" and "community.docker.docker_container_exec".
+    #
+    # Galaxy can be down for days, and these jobs are required: when it does not answer, the latest release of each
+    # collection comes from the repository it is published from. "--no-deps" because resolving a dependency asks Galaxy
+    # even then, so the one dependency is named here. The last line installs nothing and asks Galaxy nothing when
+    # "requirements.yml" is satisfied, and fails the step when the list below no longer covers it.
     - name: Install the collections
       shell: bash
-      run: ansible-galaxy collection install -r requirements.yml
+      run: |
+        if timeout 180 ansible-galaxy collection install -r requirements.yml; then
+          exit 0
+        fi
+        echo "::warning title=Ansible Galaxy did not answer::The collections are installed from their GitHub repositories."
+        sources=()
+        for collection in community.docker community.library_inventory_filtering; do
+          repository="https://github.com/ansible-collections/$collection.git"
+          release="$(timeout 60 git ls-remote --tags --refs --sort=-version:refname "$repository" \
+            | sed -nE 's#.*refs/tags/([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' | sed -n 1p)"
+          if [ -z "$release" ]; then
+            echo "::error::No release tag could be read from $repository."
+            exit 1
+          fi
+          sources+=("git+$repository,$release")
+        done
+        timeout 180 ansible-galaxy collection install --no-deps "${sources[@]}"
+        timeout 180 ansible-galaxy collection install -r requirements.yml
 
     # This repository IS the role, and Ansible's own role search never looks at the current
     # directory: the example playbook's bare "- role: deploy_Artificial_Intelligence_Docker_stack"
