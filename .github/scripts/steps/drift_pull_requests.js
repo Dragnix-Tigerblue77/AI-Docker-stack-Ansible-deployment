@@ -275,7 +275,8 @@ const slotLines = (provider, router, name) => {
 // The row of a router in the template's "head" table, completed for the providers that have a member of its cascade:
 // the first member of a provider the row has no term for is written with "'name' if has.Key else", before the row's
 // last alternative, which must be "false" (a row that ends in a model needs none: the router exists whatever the
-// keys); a file with no head table has nothing to complete. "terms" is { router: [[key, name]] } in the order the slots were written. Returns { text } or { problem }.
+// keys), and the first member that needs no key, its key null, takes the place of that "false", no member written after it
+// being ever the first; a file with no head table has nothing to complete. "terms" is { router: [[key, name]] } in the order the slots were written. Returns { text } or { problem }.
 const ADDITION_HEAD_BLOCK = /\{%-?\s*set\s+head\s*=\s*\{([\s\S]*?)\}\s*-?%\}/;
 const ADDITION_HEAD_ROW = /^([ \t]*)'([^']+)'[ \t]*:[ \t]*((?:'[^']+'[ \t]+if[ \t]+has\.\w+[ \t]+else[ \t]+)*(?:'[^']+'|false))(,?)[ \t]*$/;
 // The rows of the "head" table as { index, chain }; none where there is no table.
@@ -309,12 +310,17 @@ const additionHeadExtension = (text, terms) => {
     if (!row.chain.endsWith('false')) continue;
     const present = new Set([...row.chain.matchAll(/'[^']+'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g)].map((m) => m[1]));
     let fresh = '';
+    let last = 'false';
     for (const [key, name] of written) {
+      if (key === null) {
+        last = `'${name}'`;
+        break;
+      }
       if (present.has(key)) continue;
       present.add(key);
       fresh += `'${name}' if has.${key} else `;
     }
-    if (fresh !== '') lines[row.line] = `${row.lead}'${router}': ${row.chain.slice(0, -'false'.length)}${fresh}false${row.comma}`;
+    lines[row.line] = `${row.lead}'${router}': ${row.chain.slice(0, -'false'.length)}${fresh}${last}${row.comma}`;
   }
   return { text: lines.join('\n') };
 };
@@ -790,7 +796,8 @@ const additionsTemplate = (baseText, date, kind, items) => {
       const router = heldRouter ?? slotRouter(provider, hasUsage ? item.usage : 'chat');
       if (router !== null) {
         slots.set(router, (slots.get(router) ?? []).concat(slotLines(provider, router, name)));
-        if (ADDITION_SLOT_CONDITIONS[provider] !== null && cascadeTail(lines, router) !== null) terms.set(router, (terms.get(router) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));
+        const key = ADDITION_SLOT_CONDITIONS[provider] === null ? null : ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length);
+        if (cascadeTail(lines, router) !== null) terms.set(router, (terms.get(router) ?? []).concat([[key, name]]));
         const windowless = ADDITION_TABLE_ROUTERS.includes(router) && !(Object.hasOwn(item, 'sheet') && Object.hasOwn(item.sheet, 'max_input_tokens'));
         slotted.push({ provider, router, name, windowless, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
         // The private twin of the router, where the template has one, holds the entry too when it is in "Private-Data",
@@ -798,7 +805,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
         const twin = ADDITION_ROUTERS[router].twin;
         if (twin !== undefined && spec.data === 'Private-Data' && cascadeTail(lines, twin) !== null) {
           slots.set(twin, (slots.get(twin) ?? []).concat(slotLines(provider, router, name)));
-          if (ADDITION_SLOT_CONDITIONS[provider] !== null) terms.set(twin, (terms.get(twin) ?? []).concat([[ADDITION_SLOT_CONDITIONS[provider].slice('has.'.length), name]]));
+          terms.set(twin, (terms.get(twin) ?? []).concat([[key, name]]));
           slotted.push({ provider, router: twin, name, windowless: false, unmeasured: Object.hasOwn(item, 'unmeasured'), verified: Object.hasOwn(item, 'verified') });
         }
       }

@@ -14621,6 +14621,12 @@ def run_ovhcloud_page_cases():
                         "the row: %r %r" % (done, why)),
                        (drift.head_extension(head, {"b": [("L", "n")]}) == (head, None), "a row that ends in a model changed"),
                        (drift.head_extension(head, {"a": [("K", "n")]}) == (head, None), "a term the row has was written again"),
+                       (drift.head_extension(head, {"a": [("L", "n1"), (None, "n2"), ("M", "n3"), (None, "n4")]})[0]
+                        == head.replace("else false,\n  'b'", "else 'n1' if has.L else 'n2',\n  'b'"),
+                        "a member that needs no key does not end the row, or one behind it is in the row"),
+                       (drift.head_extension(head, {"c": [(None, "n")]})[0] == head.replace("'c': false", "'c': 'n'"),
+                        "a router no key served is not served by a member that needs none"),
+                       (drift.head_extension(head, {"b": [(None, "n")]}) == (head, None), "a row that ends in a model changed for another"),
                        (drift.head_extension(head, {})[0] == head, "no slot changed the table"),
                        (drift.head_extension("no table here\n", {"a": [("L", "n")]}) == ("no table here\n", None),
                         "a file with no head table was refused"),

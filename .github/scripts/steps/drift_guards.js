@@ -415,9 +415,10 @@ const orderProblem = (baseText, newText, deletions, additions = false, dropped =
     }
   }
   // A row that gains a term for a provider the base's row has none for is the one extension the builder writes, and is held
-  // to it whole: each such term stands directly before the row's last alternative, which is the base's, names the first
-  // new slot of its router's cascade under exactly that provider's condition, and is the only one for its provider; the
-  // terms the base had stay as they were, in their order. A row written again that gains no such term (the order the
+  // to it whole: each such term stands directly before the row's last alternative, names the first new slot of its
+  // router's cascade under exactly that provider's condition, and is the only one for its provider; the terms the base had
+  // stay as they were, in their order. The last alternative is the base's "false", or the first new slot of the cascade that
+  // is under no condition, which serves the router whatever the keys. A row written again that gains no such term (the order the
   // figures give) is only held to naming entries of the file, as above, and to what the check of every pull request
   // says of the order.
   const KEYED = /'([^']+)'[ \t]+if[ \t]+has\.(\w+)[ \t]+else[ \t]+/g;
@@ -438,11 +439,14 @@ const orderProblem = (baseText, newText, deletions, additions = false, dropped =
     const gained = now.keyed.filter((term) => !wasKeys.has(term[1]));
     if (gained.length === 0) continue;
     if (new Set(gained.map((term) => term[1])).size !== gained.length) return { problem: `the row of "${written.router}" gains two terms for one provider` };
-    if (was.last !== 'false' || now.last !== 'false' || JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))) {
+    const firstSlot = (name, key) => [...firstFresh].some(([where, first]) => first === name && where.split('\u0000')[1] === key && routerOf(where.split('\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-'));
+    const ends = /^'([^']+)'$/.exec(now.last);
+    const keyless = ends !== null && firstSlot(ends[1], '');
+    if (was.last !== 'false' || (now.last !== 'false' && !keyless) || JSON.stringify(now.keyed) !== JSON.stringify(was.keyed.concat(gained))) {
       return { problem: `the row of "${written.router}" is not the base's, ending in "false", with a term for each new provider written before it` };
     }
     for (const [name, key] of gained) {
-      const found = [...firstFresh].some(([where, first]) => first === name && where.split('\u0000')[1] === key && routerOf(where.split('\u0000')[0]) === written.router.toLowerCase().replace(/_/g, '-'));
+      const found = firstSlot(name, key);
       if (!found) return { problem: `the row of "${written.router}" gains the term "${name}", which is not the first new slot of its cascade under exactly the condition of its provider` };
     }
   }

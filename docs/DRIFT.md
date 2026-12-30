@@ -419,7 +419,9 @@ les modèles selon ce que l'exécution sait d'eux, jamais selon leur fournisseur
 >   cascade d'un routeur dont la ligne finit par `false`, elle gagne `'<entrée>' if has.<Clé> else`, juste avant ce `false`, pour
 >   le premier nouveau membre de la cascade sous exactement cette clé, un seul terme par fournisseur, et les termes de `main`
 >   restent, dans leur ordre. Un terme qui nomme une entrée qui n'est pas ce membre, un autre fournisseur ou la cascade d'un autre
->   routeur, un terme de `main` changé ou déplacé, une ligne qui ne finit plus par `false` : la pull request attend une personne.
+>   routeur, un terme de `main` changé ou déplacé : la pull request attend une personne. Le `false` final ne cède sa place
+>   qu'au premier nouveau membre de la cascade écrit sans condition, celui d'un fournisseur sans clé, qui sert le routeur
+>   quelles que soient les clés ; toute autre fin de ligne attend une personne.
 >   Une ligne réécrite sans terme neuf (l'ordre que donnent les chiffres) reste tenue par ce que la CI dit de l'ordre ;
 > - **les lignes écrites à côté sont celles que ses places demandent** : une ligne de tableau de `docs/ROUTING.md` (à la fin
 >   d'un tableau, dont chaque cellule est une de celles que le constructeur écrit, le fournisseur y étant sa pastille seule, comme dans toutes les autres lignes : `![Google Gemini][badge-Gemini]`, et `![OpenRouter][badge-OpenRouter] (:free)` pour OpenRouter, dont les modèles sont tous `:free`) et une ligne de `LITELLM_WINDOW_UNPUBLISHED`

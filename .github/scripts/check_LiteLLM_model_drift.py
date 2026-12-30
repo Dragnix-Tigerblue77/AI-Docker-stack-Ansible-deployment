@@ -11742,9 +11742,10 @@ HEAD_TERM = re.compile(r"'(?P<name>[^']+)'[ \t]+if[ \t]+has\.(?P<key>\w+)[ \t]+e
 def head_extension(text, terms):
     """The text with the row of each router in "terms" ({router: [(key, name)]}, in the order the slots were written) completed
     for the keys it has no term for: one "'name' if has.Key else" before its last alternative, which must be "false", for the
-    first member the same change writes for that key. A row whose last alternative is a model needs none: the router exists
-    whatever the keys, and its first member is that model. A file with no head table has nothing to complete. (the text, None), or
-    (None, why) for a row that cannot be written."""
+    first member the same change writes for that key. A member that needs no key, its key None, takes the place of that
+    "false", since the router exists whatever the keys from then on, and no member written after it is ever the first. A row
+    whose last alternative is a model needs nothing, for the same reason. A file with no head table has nothing to complete.
+    (the text, None), or (None, why) for a row that cannot be written."""
     if not terms or not HEAD_STATEMENT.search(text):
         return text, None
     rows = read_head(text)
@@ -11758,13 +11759,15 @@ def head_extension(text, terms):
         if not row["chain"].endswith("false"):
             continue
         present = {each.group("key") for each in HEAD_TERM.finditer(row["chain"])}
-        fresh = []
+        fresh, last = [], "false"
         for key, name in written:
+            if key is None:
+                last = "'%s'" % name
+                break
             if key not in present:
                 present.add(key)
                 fresh.append("'%s' if has.%s else " % (name, key))
-        if fresh:
-            lines[row["line"]] = head_row_text(router, row, row["chain"][:-len("false")] + "".join(fresh) + "false")
+        lines[row["line"]] = head_row_text(router, row, row["chain"][:-len("false")] + "".join(fresh) + last)
     return "\n".join(lines), None
 
 
@@ -12420,13 +12423,13 @@ def build_additions(text, date, kind, items):
         router = held_by or slot_router(provider, usage)
         if router and not anchor["commented"] and "uncallable" not in item and "paid" not in item:
             slots.setdefault(router, []).extend(slot_lines(provider, router, name))
-            if SLOT_CONDITIONS[provider] and cascade_tail(lines, router) is not None:
-                terms.setdefault(router, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+            key = SLOT_CONDITIONS[provider][len("has."):] if SLOT_CONDITIONS[provider] else None
+            if cascade_tail(lines, router) is not None:
+                terms.setdefault(router, []).append((key, name))
             twin = twin_slot(provider, router, lines)
             if twin:
                 slots.setdefault(twin, []).extend(slot_lines(provider, router, name))
-                if SLOT_CONDITIONS[provider]:
-                    terms.setdefault(twin, []).append((SLOT_CONDITIONS[provider][len("has."):], name))
+                terms.setdefault(twin, []).append((key, name))
     text, problem = head_extension(text, terms)
     if problem:
         return None, problem
