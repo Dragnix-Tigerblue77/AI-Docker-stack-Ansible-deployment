@@ -1383,7 +1383,10 @@ cloud environment's Network access setting.** Step 2 of the hook installs `requi
 * **Trusted** -- the setting the environment dialog *recommends*, and the one that breaks this. PyPI
   and `github.com` stay allowed; `galaxy.ansible.com` is refused at the CONNECT with a 403 (`curl`
   reports HTTP 000). The hook says so on stderr and carries on without the collection, having no
-  other route by choice (#264).
+  other route by choice.
+
+CI has one more route: when Galaxy does not answer, the local action its Ansible jobs share takes the latest release of
+the collections from their GitHub repositories, since those jobs are required and Galaxy has been down for days.
 
 Changing that setting reaches sessions **already running**, although the dialog says it applies to
 new sessions: test the session you are in before recreating one to pick a policy change up.
