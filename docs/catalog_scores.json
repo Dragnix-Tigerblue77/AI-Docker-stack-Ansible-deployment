@@ -49,6 +49,9 @@
   "deepseek-v4-1-flash-1017-vercel": {
    "epoch_eci": 158.84
   },
+  "deepseek-v4-1-flash-1214-vercel": {
+   "epoch_eci": 160.33
+  },
   "deepseek-v4-1-flash-axforge": {
    "epoch_eci": 156.68
   },
