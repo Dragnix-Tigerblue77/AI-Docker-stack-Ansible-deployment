@@ -4369,6 +4369,16 @@ model_list:
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
 
+  # Not routed to: proposed by the drift run on 2026-12-30, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: glm-5-4-uncensored-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/glm-5.4-uncensored
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
 {% endif %}
 
 {% if has.AxForge %}
@@ -7759,6 +7769,24 @@ model_list:
       model: vercel_ai_gateway/openai/o3-mini
       litellm_credential_name: "vercel-ai-gateway"
 
+  # Not routed to: proposed by the drift run on 2026-12-30, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-30).
+  # - model_name: scribe-v3-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/scribe-v3
+  #     litellm_credential_name: "vercel-ai-gateway"
+
+  # Not routed to: proposed by the drift run on 2026-12-30, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-30).
+  # - model_name: scribe-v3-live-vercel
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: vercel_ai_gateway/elevenlabs/scribe-v3-live
+  #     litellm_credential_name: "vercel-ai-gateway"
+
   # Not routed to: proposed by the drift run on 2026-12-24, LiteLLM cannot call it: ai-gateway.vercel.sh answers 404 to POST /v1/audio/transcriptions, where LiteLLM sends it (read 2026-12-24).
   # - model_name: inworld-stt-1-5-vercel
   #   model_info:
@@ -8509,6 +8537,15 @@ model_list:
       access_groups: ["Decisions", "Public-Data-Only"]
     litellm_params:
       model: vercel_ai_gateway/langchain/raven-1
+      litellm_credential_name: "vercel-ai-gateway"
+
+  # Proposed by the drift run on 2026-12-30: listed free by "vercel.com/ai-gateway/models?freeTier=true" that day.
+  - model_name: drex-max-v2-5-vercel
+    model_info:
+      mode: evaluation
+      access_groups: ["Decisions", "Public-Data-Only"]
+    litellm_params:
+      model: vercel_ai_gateway/nace-ai/drex-max-v2.5
       litellm_credential_name: "vercel-ai-gateway"
 
   # Not routed to: proposed by the drift run on 2026-12-07, LiteLLM cannot call it: litellm._arealtime refuses the vercel_ai_gateway prefix (read 2026-12-07).
@@ -11895,6 +11932,7 @@ router_settings:
 {% if has.Vercel_AI_Gateway %}
         - subq-snap-1-3-vercel
         - raven-1-vercel
+        - drex-max-v2-5-vercel
 {% endif %}
 {% endfilter %}
 {% endif %}
