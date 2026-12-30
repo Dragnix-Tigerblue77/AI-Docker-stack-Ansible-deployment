@@ -697,14 +697,19 @@ def twin_block_span(lines, blocks, twin):
 
 
 def twin_lines(router, members, number):
-    """The lines of the whole block of the twin of "router", for "members" ([(name, conditions)], head first)."""
+    """The lines of the whole block of the twin of "router", for "members" ([(name, conditions)], head first). A twin holds
+    the "Private-Data" members alone, so the one it falls back on can have none under the keys given and not be served, where a
+    router always is: the filter that takes the head out of the cascade then takes that name out too, since LiteLLM refuses
+    the request that reaches a name nobody serves."""
     twin = drift.PRIVATE_TWINS[router]
     public = drift.ROUTER_PUBLIC_NAMES[twin]
     references = [name for name, _ in members if name in drift.ROUTER_OF_PUBLIC_NAME]
     return twin_comment(router, number, references[0] if references else None) + [
         "{%% if head['%s'] %%}" % twin,
-        "{%% filter replace('    - %s:\\n        - ' ~ head['%s'] ~ '\\n', '    - %s: []\\n') | replace(': []\\n        - ', ':\\n        - ') %%}"
-        % (public, twin, public),
+        "{%% filter replace('    - %s:\\n', '    - %s: []\\n') | replace('        - ' ~ head['%s'] ~ '\\n', '', 1) | replace(': []\\n        - ', ':\\n        - ')%s %%}"
+        % (public, public, twin, "".join(
+            " | replace('' if head['%s'] else '        - %s\\n', '')" % (drift.ROUTER_OF_PUBLIC_NAME[name], name)
+            for name in references)),
         "    - %s:" % public,
     ] + cascade_lines(members) + ["{% endfilter %}", "{% endif %}"]
 
@@ -1138,7 +1143,7 @@ model_list:
 router_settings:
   fallbacks:
 {% if head['pro'] %}
-{% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Pro:\n', '    - Auto-Pro: []\n') | replace('        - ' ~ head['pro'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
 {% if has.Gemini %}
         - alpha
@@ -1154,7 +1159,7 @@ router_settings:
 {% endfilter %}
 {% endif %}
 {% if head['stt'] %}
-{% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-STT:\n', '    - Auto-STT: []\n') | replace('        - ' ~ head['stt'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
 {% if has.Groq %}
         - one
@@ -1227,7 +1232,7 @@ model_list:
 router_settings:
   fallbacks:
 """ + "".join("""{%% if head['%(id)s'] %%}
-{%% filter replace('    - %(public)s:\\n        - ' ~ head['%(id)s'] ~ '\\n', '    - %(public)s: []\\n') | replace(': []\\n        - ', ':\\n        - ') %%}
+{%% filter replace('    - %(public)s:\\n', '    - %(public)s: []\\n') | replace('        - ' ~ head['%(id)s'] ~ '\\n', '', 1) | replace(': []\\n        - ', ':\\n        - ') %%}
     - %(public)s:
 %(members)s{%% endfilter %%}
 {%% endif %%}
@@ -1441,6 +1446,9 @@ def selftest_cases():
          and nested_lines.get("flash-private") == ["        - f1", "{% if has.Groq %}", "        - nest", "{% endif %}",
                                                    "        - Auto-Flash-Lite-private"]
          and nested_lines.get("flash-lite-private") == ["        - l1"]),
+        ("a twin that falls back drops the name of the twin under it where that one is not served, and the lowest twin has no "
+         "such filter", nested_written.count("| replace('' if head['flash-lite-private'] else '        - Auto-Flash-Lite-private\\n', '') %}")
+         == 1 and nested_written.count("| replace('' if head[") == 2),
         ("a twin's order holds its members alone, not the twin it falls back on",
          nested_orders.get("pro-private") == ["p1"] and nested_orders.get("flash-private") == ["f1", "nest"]),
         ("the comment above a twin that falls back names the twin it falls back on, and that of the lowest names none",

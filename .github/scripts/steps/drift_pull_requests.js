@@ -182,7 +182,7 @@ const ADDITION_PROVIDERS = {
   cloudflare: { prefix: 'cloudflare/', label: 'Cloudflare', free: 'developers.cloudflare.com/workers-ai/platform/pricing/', data: 'Private-Data', cell: '![Cloudflare Workers AI][badge-Cloudflare]' },
   kilo: { prefix: 'openai/', label: 'Kilo Gateway', free: 'ai-gateway.kilo.ai/api/v1/models', keyless: true, blanksAuthorization: true, data: 'Public-Data-Only', cell: '![Kilo Gateway][badge-Kilo]' },
   nvidia: { prefix: 'nvidia_nim/', label: 'NVIDIA', data: 'Public-Data-Only', cell: '![NVIDIA][badge-NVIDIA]' },
-  ovhcloud: { prefix: 'openai/', label: 'OVHcloud', keyless: true, data: 'Private-Data', cell: '![OVHcloud AI Endpoints][badge-OVHcloud]' },
+  ovhcloud: { prefix: 'openai/', label: 'OVHcloud', free: 'oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', keyless: true, data: 'Private-Data', cell: '![OVHcloud AI Endpoints][badge-OVHcloud]' },
   requesty: { prefix: 'openai/', label: 'Requesty', free: 'router.eu.requesty.ai/v1/models', data: 'Public-Data-Only', cell: '![Requesty][badge-Requesty]' },
   zai: { prefix: 'zai/', label: 'Z AI', free: 'docs.z.ai/guides/overview/pricing.md', data: 'Public-Data-Only', cell: '![Z AI][badge-Zai]' },
   centai: { prefix: 'openai/', label: 'Cent AI', data: 'Public-Data-Only', cell: '![Cent AI][badge-Cent_AI]' },
@@ -745,7 +745,7 @@ const additionsTemplate = (baseText, date, kind, items) => {
     else if (Object.hasOwn(item, 'uncallable')) note = `Not routed to: proposed by the drift run on ${date}, LiteLLM cannot call it: ${item.uncallable}.`;
     else if (Object.hasOwn(item, 'paid')) note = `Not routed to: proposed by the drift run on ${date}, paid: ${item.paid}.`;
     else if (anchor.commented) note = `Not routed to: proposed by the drift run on ${date}, its free tier on ${spec.label} not verified yet.`;
-    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
+    else if (spec.free !== undefined && (kind === 'ready' || !['groq', 'zai', 'cloudflare', 'axforge', 'synap', 'ovhcloud'].includes(provider))) note = `Proposed by the drift run on ${date}: listed free by "${spec.free}" that day.`;
     else note = `Proposed by the drift run on ${date}: its free tier on ${spec.label} is not verified yet.`;
     // A paid one that takes the place of its older version with no person asked says so: nothing else says it costs money.
     if (Object.hasOwn(item, 'replaces') && !Object.hasOwn(item, 'verified') && spec.free === undefined) note = additionReplacingNote(provider, date);

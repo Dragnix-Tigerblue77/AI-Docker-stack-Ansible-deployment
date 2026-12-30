@@ -56,14 +56,14 @@
 # A cascade writes each member under the condition of its provider's key, even where one provider holds them all: without
 # it the row says more than its cascade gives, and would keep its old head the day the order moves.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'muse-ember-vercel' if has.Vercel_AI_Gateway else 'mimo-v2-6-flash-axforge' if has.AxForge else 'glm-5-3-free' if has.OpenRouter else 'solar-mini-4-5-kilo',
+  'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'mimo-v2-6-flash-axforge' if has.AxForge else 'qwen3-8-27b-cloudflare' if has.Cloudflare else false,
   'flash': 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'gemma-3-12b-nvidia' if has.NVIDIA else 'command-a-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-kilo',
   'flash-private': 'qwen3-8-27b-axforge' if has.AxForge else 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-ovh',
   'flash-lite': 'deepseek-r1-vercel' if has.Vercel_AI_Gateway else 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'omniroute-cfp-llama-4-scout',
-  'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'qwen3-5-9b-ovh',
-  'code': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
-  'code-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
+  'flash-lite-private': 'llama-4-scout-17b-16e-instruct-cloudflare' if has.Cloudflare else 'phi-4-axforge' if has.AxForge else 'gemini-4-helium' if has.Gemini else false,
+  'code': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-ovh',
+  'code-private': 'gemini-4-hydrogen' if has.Gemini else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'qwen3-8-27b-ovh',
   'code-agent': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'glm-4-7-flash-cloudflare' if has.Cloudflare else 'glm-4-7-flash-zai' if has.Zai else 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'qwen3-coder-30b-synap' if has.Synap else false,
   'stt': 'gemini-transcribe-1-gemini' if has.Gemini else 'whisper-large-v3-groq' if has.Groq else 'faster-whisper-large-v3-meganova' if has.MegaNova else false,
   'tts': 'gemini-3-8-flash-tts' if has.Gemini else false,
@@ -2192,7 +2192,7 @@ model_list:
       litellm_credential_name: "cloudflare"
       max_tokens: 8192
 
-  # Qwen3.8 27B, the model Groq and OVHcloud serve above, with 262,144 tokens of context and function calling
+  # Qwen3.8 27B, with 262,144 tokens of context and function calling
   # (its model page, read 2026-11-22). Not among the models the pricing page
   # (developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-22) says need a paid billing
   # method. It is absent from LiteLLM's model map, and its default reasoning level is Xhigh, which nothing
@@ -2914,19 +2914,18 @@ model_list:
         Authorization: ""
 
   # ============================================================================
-  # OVHcloud AI Endpoints -- anonymous, keyless, rate limited per model (see the note at the top of this file).
+  # OVHcloud AI Endpoints -- anonymous and keyless (see the note at the top of this file).
   #
-  # Read 2026-11-22. The models list the endpoint serves without a key, and the public catalogue page, give each
-  # model below as a chat model with "Function Calling" on its card; the card also says what is left out, see
-  # docs/PROVIDERS.md. The limit is 2 requests per minute per IP address and per model, observed from the
-  # maintainer's network (a second call within the minute answered 429) and written on no page read: each
-  # entry has a pool of its own, and each pool is one for the whole house, being counted per IP address. From a shared
-  # cloud address on 2026-11-24, Qwen3.5-397B answered 8 calls out of 8 and GPT-OSS 20B answered 429 to every call
-  # for minutes; the rate-limit headers of every answer, 200 included, say a limit of 1, so none is read from them.
-  # That makes the section a last resort of the cascades that hold it (the contracts' last resort tier). The "Confidentiality" lines of the AI Endpoints page say the service is
-  # "hosted and run in the European Union", that "your data is never used to train our models" and that
-  # OVHcloud keeps "only the data required for billing"; that page describes the paid service, and that the
-  # anonymous one is held to the same is UNVERIFIED. No entry reads a key, so none belongs to an account.
+  # Without a key the limit is counted per IP address and per model, and it is not the same for every model: the headers
+  # of an answer state it, "x-ratelimit-limit-minute" where the model can be used and "x-ratelimit-limit-year: 1" where
+  # it answers once a year (measured 2026-12-29, two calls on one connection). The drift run reads that header every day.
+  # With the key of a Public Cloud project, which asks for a payment method, the catalogue marks a few models "Free" and
+  # bills the others; no key of OVHcloud is read here, since it opens the billed models as well and no spending cap exists.
+  #
+  # The "Confidentiality" lines of the AI Endpoints page say the service is "hosted and run in the European Union", that
+  # "your data is never used to train our models" and that OVHcloud keeps "only the data required for billing"; that page
+  # describes the paid service, and that the anonymous one is held to the same is UNVERIFIED. No entry reads a key, so
+  # none belongs to an account.
   #
   # The entries reach OVHcloud through the "egress_relay" service of the compose file: the endpoint answers
   # a request with no Authorization header at all and refuses an empty one (400) or any bearer token (403),
@@ -2936,49 +2935,48 @@ model_list:
   #
   # No entry sets a level, although requests are counted: neither the models list nor the catalogue page (read
   # 2026-11-24) says which "reasoning_effort" values these models take.
-  # Every model the catalogue lists at a price of 0 is routed, a chat model that takes tool calls in a cascade and
-  # the others by their own name, at the end of this section: a model the catalogue marks "Being retired" stays until
-  # its end of life, the task-specific, vision and guard models answer a chat call, and the embedding models answer
-  # "/embeddings" (calls made without a key on 2026-11-24). The transcription and speech models have an entry too, by
-  # name: each call made on the same day from the address that wrote this was refused with the "API rate limit
-  # exceeded" of the endpoint, which says nothing of the model, so those entries are untried. The image model has an
-  # entry at the end of the section, in "Auto-Image".
   # ============================================================================
-  - model_name: deepseek-v4-1-flash-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 1048576
-      max_output_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: openai/DeepSeek-V4.1-Flash-1017
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: deepseek-v4-1-flash-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 1048576
+  #     max_output_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/DeepSeek-V4.1-Flash-1017
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: qwen3-5-397b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: openai/Qwen3.5-397B-A17B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-5-397b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/Qwen3.5-397B-A17B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: gpt-oss-120b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 131072
-      supports_vision: false
-    litellm_params:
-      model: openai/gpt-oss-120b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: gpt-oss-120b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 131072
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/gpt-oss-120b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
   - model_name: qwen3-8-27b-ovh
     model_info:
@@ -2992,224 +2990,242 @@ model_list:
       api_base: "http://egress_relay:8080/ovhcloud/v1"
       api_key: "ovh-no-key-needed"
 
-  - model_name: qwen3-6-35b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 65536
-      supports_vision: false
-    litellm_params:
-      model: openai/qwen3.6-35b-a3b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-6-35b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/qwen3.6-35b-a3b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: nemotron3-omni-30b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 65536
-      supports_vision: true
-    litellm_params:
-      model: openai/nemotron3-omni-30b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: nemotron3-omni-30b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 65536
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/nemotron3-omni-30b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: mistral-small-3-2-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 131072
-      supports_vision: true
-    litellm_params:
-      model: openai/Mistral-Small-3.2-24B-Instruct-2506
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: mistral-small-3-2-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 131072
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/Mistral-Small-3.2-24B-Instruct-2506
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: gpt-oss-20b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 65536
-      supports_vision: false
-    litellm_params:
-      model: openai/gpt-oss-20b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: gpt-oss-20b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/gpt-oss-20b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: gemma-4-26b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 65536
-      supports_vision: false
-    litellm_params:
-      model: openai/gemma-4-26b-a4b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: gemma-4-26b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/gemma-4-26b-a4b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: nemotron3-nano-30b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 65536
-      supports_vision: false
-    litellm_params:
-      model: openai/nemotron3-nano-30b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: nemotron3-nano-30b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/nemotron3-nano-30b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: qwen3-5-9b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 65536
-      supports_vision: true
-    litellm_params:
-      model: openai/Qwen3.5-9B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-5-9b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 65536
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/Qwen3.5-9B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: olala-mini-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 16384
-      supports_vision: false
-    litellm_params:
-      model: openai/Olala-v1.0-mini-7A1B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: olala-mini-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 16384
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/Olala-v1.0-mini-7A1B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  - model_name: laguna-xs-2-1-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 65536
-      supports_vision: false
-    litellm_params:
-      model: openai/laguna-xs-2.1
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: laguna-xs-2-1-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 65536
+  #     supports_vision: false
+  #   litellm_params:
+  #     model: openai/laguna-xs-2.1
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10:
-  # served until then (the endpoint listed it on 2026-11-24 and a call that day was refused with its rate limit),
-  # so routed until the endpoint stops listing it, when the drift check deletes it.
-  - model_name: llama-3-3-70b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 131072
-      max_output_tokens: 131072
-    litellm_params:
-      model: openai/Meta-Llama-3_3-70B-Instruct
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10.
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: llama-3-3-70b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 131072
+  #     max_output_tokens: 131072
+  #   litellm_params:
+  #     model: openai/Meta-Llama-3_3-70B-Instruct
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10, and
-  # replaced by "qwen3-8-27b-ovh"; it answered a chat call on 2026-11-24, and is routed until then. It reads
-  # images (the "Vision" tag of the catalogue page, www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read
-  # 2026-11-29).
-  - model_name: qwen3-6-27b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 262144
-      max_output_tokens: 262144
-      supports_vision: true
-    litellm_params:
-      model: openai/Qwen3.6-27B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Marked "Being retired" on the catalogue page of OVHcloud (read 2026-11-22), with an end of life of 2027-02-10.
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-6-27b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 262144
+  #     max_output_tokens: 262144
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/Qwen3.6-27B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # Called by name only, no cascade holding a model of this kind. It answered a keyless chat call on 2026-11-24.
-  # Olala summarise: a task-specific model of the summary kind.
-  - model_name: olala-summarise-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 16384
-    litellm_params:
-      model: openai/Olala-v1.0-summarise
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: olala-summarise-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 16384
+  #   litellm_params:
+  #     model: openai/Olala-v1.0-summarise
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # Called by name only, no cascade holding a model of this kind. Olala translate: a task-specific model, which asks
-  # for a "source_language" field of its own in the request body
-  # (the endpoint answered "The `source_language` field is required" to a plain chat call), so a caller passes it
-  # as an extra body field.
-  - model_name: olala-translate-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 8192
-      max_output_tokens: 8192
-    litellm_params:
-      model: openai/Olala-v1.0-translate
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Olala translate asks for a "source_language" field of its own in the request body, which a caller passes as an extra
+  # body field.
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: olala-translate-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 8192
+  #     max_output_tokens: 8192
+  #   litellm_params:
+  #     model: openai/Olala-v1.0-translate
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # A vision model: Qwen3-VL 30B with 32K tokens of context. It reads images (the "Vision" tag of the catalogue page,
-  # www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read 2026-11-29).
-  - model_name: qwen3-vl-30b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 16384
-      supports_vision: true
-    litellm_params:
-      model: openai/qwen3-vl-30b-a3b
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-vl-30b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 16384
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/qwen3-vl-30b-a3b
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # A vision model: Qwen2.5-VL 72B, which the earlier reading of the catalogue marked retired and without tool calls
-  # and which still answered a chat call. It reads images (the "Vision" tag of the catalogue page,
-  # www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, read 2026-11-29).
-  - model_name: qwen2-5-vl-72b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 32768
-      supports_vision: true
-    litellm_params:
-      model: openai/Qwen2.5-VL-72B-Instruct
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen2-5-vl-72b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 32768
+  #     supports_vision: true
+  #   litellm_params:
+  #     model: openai/Qwen2.5-VL-72B-Instruct
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # A guard model: it answered a chat call with a verdict ("Safety: Safe", "Categories: ..."), which is how it is used.
-  - model_name: qwen3guard-gen-0-6b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 16384
-    litellm_params:
-      model: openai/Qwen3Guard-Gen-0.6B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3guard-gen-0-6b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 16384
+  #   litellm_params:
+  #     model: openai/Qwen3Guard-Gen-0.6B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
-  # A guard model: it answered a chat call with a verdict ("Safety: Safe", "Categories: ..."), which is how it is used.
-  - model_name: qwen3guard-gen-8b-ovh
-    model_info:
-      access_groups: ["LLM", "Private-Data"]
-      max_input_tokens: 32768
-      max_output_tokens: 16384
-    litellm_params:
-      model: openai/Qwen3Guard-Gen-8B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3guard-gen-8b-ovh
+  #   model_info:
+  #     access_groups: ["LLM", "Private-Data"]
+  #     max_input_tokens: 32768
+  #     max_output_tokens: 16384
+  #   litellm_params:
+  #     model: openai/Qwen3Guard-Gen-8B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
 
   # It answered "model_not_found" on the chat and transcription routes on 2026-11-24.
   # Not routed to: proposed by the drift run on 2026-12-06, paid: OVHcloud prices it on its pricing page (www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, 2026-12-06).
@@ -3223,70 +3239,65 @@ model_list:
   #     api_base: "http://egress_relay:8080/ovhcloud/v1"
   #     api_key: "ovh-no-key-needed"
 
-  # An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable, so a fallback
-  # or an alias would change the vector space of a collection already filled. It answered an "/embeddings" call on
-  # 2026-11-24 with a vector of 1,024 values. The per-model limit described in the header of this section applies.
-  - model_name: bge-m3-ovh
-    litellm_params:
-      model: openai/bge-m3
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: bge-m3-ovh
+  #   litellm_params:
+  #     model: openai/bge-m3
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Private-Data"]
 
-  # An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable, so a fallback
-  # or an alias would change the vector space of a collection already filled. It answered an "/embeddings" call on
-  # 2026-11-24 with a vector of 3,584 values. The per-model limit described in the header of this section applies.
-  - model_name: bge-multilingual-gemma2-ovh
-    litellm_params:
-      model: openai/bge-multilingual-gemma2
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: bge-multilingual-gemma2-ovh
+  #   litellm_params:
+  #     model: openai/bge-multilingual-gemma2
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Private-Data"]
 
-  # An embedding model, in no cascade and behind no alias: the vectors of two models are not comparable, so a fallback
-  # or an alias would change the vector space of a collection already filled. It answered an "/embeddings" call on
-  # 2026-11-24 with a vector of 4,096 values. The per-model limit described in the header of this section applies.
-  - model_name: qwen3-embedding-8b-ovh
-    litellm_params:
-      model: openai/Qwen3-Embedding-8B
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the token.
+  # - model_name: qwen3-embedding-8b-ovh
+  #   litellm_params:
+  #     model: openai/Qwen3-Embedding-8B
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: embedding
+  #     access_groups: ["Embeddings", "Private-Data"]
 
-  # Transcription, untried (see the header of this section): Whisper large v3 through "/audio/transcriptions". "Auto-STT"
-  # holds no keyless member: that router exists exactly when a keyed provider can answer, which a keyless member would
-  # change.
-  - model_name: whisper-large-v3-ovh
-    litellm_params:
-      model: openai/whisper-large-v3
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_transcription
-      access_groups: ["STT", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the hour of audio.
+  # - model_name: whisper-large-v3-ovh
+  #   litellm_params:
+  #     model: openai/whisper-large-v3
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
 
-  # Transcription, untried (see the header of this section): Whisper large v3 turbo through "/audio/transcriptions". "Auto-STT"
-  # holds no keyless member: that router exists exactly when a keyed provider can answer, which a keyless member would
-  # change.
-  - model_name: whisper-large-v3-turbo-ovh
-    litellm_params:
-      model: openai/whisper-large-v3-turbo
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_transcription
-      access_groups: ["STT", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is billed by the hour of audio.
+  # - model_name: whisper-large-v3-turbo-ovh
+  #   litellm_params:
+  #     model: openai/whisper-large-v3-turbo
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_transcription
+  #     access_groups: ["STT", "Private-Data"]
 
   # It answered "model_not_found" on the chat and transcription routes on 2026-11-24.
   # Not routed to: proposed by the drift run on 2026-12-06, paid: OVHcloud prices it on its pricing page (www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/, 2026-12-06).
@@ -3300,74 +3311,66 @@ model_list:
   #     api_base: "http://egress_relay:8080/ovhcloud/v1"
   #     api_key: "ovh-no-key-needed"
 
-  # Speech, untried (see the header of this section): an NVIDIA Riva voice of the catalogue, in English, through
-  # "/audio/speech" (the catalogue has no French voice). "Auto-TTS" holds no keyless member: that router exists exactly
-  # when a keyed provider can answer, which a keyless member would change.
-  - model_name: nvr-tts-en-us-ovh
-    litellm_params:
-      model: openai/nvr-tts-en-us
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: nvr-tts-en-us-ovh
+  #   litellm_params:
+  #     model: openai/nvr-tts-en-us
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
 
-  # Speech, untried (see the header of this section): an NVIDIA Riva voice of the catalogue, in Spanish, through
-  # "/audio/speech" (the catalogue has no French voice). "Auto-TTS" holds no keyless member: that router exists exactly
-  # when a keyed provider can answer, which a keyless member would change.
-  - model_name: nvr-tts-es-es-ovh
-    litellm_params:
-      model: openai/nvr-tts-es-es
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: nvr-tts-es-es-ovh
+  #   litellm_params:
+  #     model: openai/nvr-tts-es-es
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
 
-  # Speech, untried (see the header of this section): an NVIDIA Riva voice of the catalogue, in Italian, through
-  # "/audio/speech" (the catalogue has no French voice). "Auto-TTS" holds no keyless member: that router exists exactly
-  # when a keyed provider can answer, which a keyless member would change.
-  - model_name: nvr-tts-it-it-ovh
-    litellm_params:
-      model: openai/nvr-tts-it-it
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: nvr-tts-it-it-ovh
+  #   litellm_params:
+  #     model: openai/nvr-tts-it-it
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
 
-  # Speech, untried (see the header of this section): an NVIDIA Riva voice of the catalogue, in German, through
-  # "/audio/speech" (the catalogue has no French voice). "Auto-TTS" holds no keyless member: that router exists exactly
-  # when a keyed provider can answer, which a keyless member would change.
-  - model_name: nvr-tts-de-de-ovh
-    litellm_params:
-      model: openai/nvr-tts-de-de
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: audio_speech
-      access_groups: ["TTS", "Private-Data"]
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: nvr-tts-de-de-ovh
+  #   litellm_params:
+  #     model: openai/nvr-tts-de-de
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: audio_speech
+  #     access_groups: ["TTS", "Private-Data"]
 
-  # Image generation, added 2026-12-02: Stable Diffusion XL base 1.0, the one image model the endpoint lists (its
-  # "/v1/models" gives it a price of 0 on every line, read that day) and the catalogue page
-  # "www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/stable-diffusion-xl/" says "Pricing Free". An anonymous
-  # "POST /v1/images/generations" naming it answered 200 with a "b64_json" picture the same day, from the address that
-  # wrote this, which is the call LiteLLM's "openai/" provider makes for an image. The limit is 2 requests a minute, as
-  # for every model of the section. Neither Artificial Analysis's text-to-image arena nor LMArena's lists it (both read
-  # 2026-12-02), so no figure places it in "Auto-Image": it stands behind the models they measure.
-  - model_name: stable-diffusion-xl-base-ovh
-    litellm_params:
-      model: openai/stable-diffusion-xl-base-v10
-      max_retries: 0
-      api_base: "http://egress_relay:8080/ovhcloud/v1"
-      api_key: "ovh-no-key-needed"
-    model_info:
-      mode: image_generation
-      access_groups: ["Images", "Private-Data"]
+  # Marked with an end of life of 2027-02-10 on the catalogue page of OVHcloud (read 2026-12-29).
+  # Not routed to: without a key OVHcloud answers one call a year for it (the limit its answers state, read 2026-12-29);
+  # with the key of a project it is free.
+  # - model_name: stable-diffusion-xl-base-ovh
+  #   litellm_params:
+  #     model: openai/stable-diffusion-xl-base-v10
+  #     max_retries: 0
+  #     api_base: "http://egress_relay:8080/ovhcloud/v1"
+  #     api_key: "ovh-no-key-needed"
+  #   model_info:
+  #     mode: image_generation
+  #     access_groups: ["Images", "Private-Data"]
 
 {% if has.Requesty %}
   # ============================================================================
@@ -6487,8 +6490,7 @@ model_list:
       model: vercel_ai_gateway/alibaba/qwen3.5-flash
       litellm_credential_name: "vercel-ai-gateway"
 
-  # Capabilities index 8.7, estimated, which its twin at OVHcloud has no figure for: it is ranked by that figure and not
-  # as a twin.
+  # Capabilities index 8.7, estimated: it is ranked by that figure.
   - model_name: qwen3-6-35b-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
@@ -9962,7 +9964,7 @@ model_list:
   #     api_base: "http://egress_relay:8080/omniroute/v1"
   #     api_key: "omniroute-no-key-needed"
 
-  # AI Horde image models ("aihorde/"), members of "Auto-Image" with the OVHcloud one above, except the models that edit
+  # AI Horde image models ("aihorde/"), members of "Auto-Image", except the models that edit
   # a source image, which are called by name. OmniRoute lists them under that prefix (read 2026-11-24) and its registry
   # documents the anonymous key
   # "0000000000", which is why it needs no account. AI Horde is a pool of volunteers' graphics cards: an anonymous
@@ -11259,8 +11261,9 @@ router_settings:
   # Each cascade is written in its router's order, head first, and rendered WITHOUT its head: the router's alias
   # already calls that model, and when it fails LiteLLM calls it a second time, as the first member of the cascade,
   # before it moves on ("github.com/BerriAI/litellm/issues/54968": a dead head is waited for twice, a head that
-  # answers 429 costs a second round trip). The "filter" around each cascade takes the head's line out, and writes
-  # "[]" for a router whose head is its only member, since LiteLLM refuses to start on a cascade with nothing under it.
+  # answers 429 costs a second round trip). The "filter" around each cascade takes the head's line out,
+  # wherever it stands, since a router left with its last resort alone names the router it falls back on above it, and
+  # writes "[]" for one whose head is its only member, since LiteLLM refuses to start on a cascade with nothing under it.
   # That is a WORKAROUND, not the fix: the two "filter" lines of each cascade go once LiteLLM calls a failed head no
   # more than once. "check_compose_template.py" holds every rendering to it, and the other checks read a router's order
   # as its alias's target followed by its rendered cascade.
@@ -11292,7 +11295,7 @@ router_settings:
     # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
     # change a figure, a contract or a placement and run the generator.
 {% if head['pro'] %}
-{% filter replace('    - Auto-Pro:\n        - ' ~ head['pro'] ~ '\n', '    - Auto-Pro: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Pro:\n', '    - Auto-Pro: []\n') | replace('        - ' ~ head['pro'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Pro:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -11306,7 +11309,6 @@ router_settings:
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
-        - deepseek-v4-1-flash-ovh
 {% if has.Vercel_AI_Gateway %}
         - muse-ember-vercel
         - mimo-v2-6-flash-vercel
@@ -11390,7 +11392,7 @@ router_settings:
     # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
     # change a figure, a contract or a placement and run the generator.
 {% if head['flash'] %}
-{% filter replace('    - Auto-Flash:\n        - ' ~ head['flash'] ~ '\n', '    - Auto-Flash: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Flash:\n', '    - Auto-Flash: []\n') | replace('        - ' ~ head['flash'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash:
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
@@ -11459,9 +11461,6 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - glm-4-5v-vercel
-{% endif %}
-        - qwen3-5-397b-ovh
-{% if has.Vercel_AI_Gateway %}
         - qwen3-5-plus-vercel
         - qwen3-6-27b-vercel
         - gpt-5-4-nano-vercel
@@ -11477,9 +11476,6 @@ router_settings:
         - gpt-5-mini-vercel
         - qwen3-6-35b-vercel
         - qwen3-5-flash-vercel
-{% endif %}
-        - qwen3-6-35b-ovh
-{% if has.Vercel_AI_Gateway %}
         - glm-4-7-vercel
 {% endif %}
 {% if has.Gemini %}
@@ -11495,7 +11491,6 @@ router_settings:
         - gemma-4-26b-cloudflare
 {% endif %}
         - omniroute-cfp-gemma-4-26b
-        - gemma-4-26b-ovh
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
 {% endif %}
@@ -11539,7 +11534,7 @@ router_settings:
     # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
     # change a figure, a contract or a placement and run the generator.
 {% if head['flash-lite'] %}
-{% filter replace('    - Auto-Flash-Lite:\n        - ' ~ head['flash-lite'] ~ '\n', '    - Auto-Flash-Lite: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Flash-Lite:\n', '    - Auto-Flash-Lite: []\n') | replace('        - ' ~ head['flash-lite'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite:
 {% if has.Vercel_AI_Gateway %}
         - deepseek-r1-vercel
@@ -11569,7 +11564,6 @@ router_settings:
         - gpt-4-1-vercel
         - gpt-5-nano-vercel
 {% endif %}
-        - qwen3-5-9b-ovh
 {% if has.Groq %}
         - gpt-oss-120b-groq
 {% endif %}
@@ -11580,7 +11574,6 @@ router_settings:
         - gpt-oss-120b-vercel
 {% endif %}
         - omniroute-cfp-gpt-oss-120b
-        - gpt-oss-120b-ovh
 {% if has.Vercel_AI_Gateway %}
         - gemini-2-5-flash-lite-vercel
 {% endif %}
@@ -11594,7 +11587,6 @@ router_settings:
         - gpt-oss-20b-vercel
 {% endif %}
         - omniroute-cfp-gpt-oss-20b
-        - gpt-oss-20b-ovh
 {% if has.AxForge %}
         - phi-4-axforge
 {% endif %}
@@ -11635,8 +11627,6 @@ router_settings:
 {% if has.NVIDIA %}
         - nemotron-bolt-e4b-nvidia
 {% endif %}
-        - nemotron3-nano-30b-ovh
-        - olala-mini-ovh
 {% if has.OpenRouter %}
         - flint-v1-1-free
 {% endif %}
@@ -11703,10 +11693,6 @@ router_settings:
         - glm-5v-turbo-vercel
         - mistral-small-vercel
 {% endif %}
-        - llama-3-3-70b-ovh
-        - qwen3-6-27b-ovh
-        - nemotron3-omni-30b-ovh
-        - mistral-small-3-2-ovh
 {% if has.Synap %}
         - qwen3-coder-30b-synap
 {% endif %}
@@ -11755,7 +11741,7 @@ router_settings:
     # placements and the figures, and the step of the CI that runs its "--check" refuses any other order. To move a member,
     # change a figure, a contract or a placement and run the generator.
 {% if head['code'] %}
-{% filter replace('    - Auto-Code:\n        - ' ~ head['code'] ~ '\n', '    - Auto-Code: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Code:\n', '    - Auto-Code: []\n') | replace('        - ' ~ head['code'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -11766,7 +11752,6 @@ router_settings:
         - step-5-preview-nvidia
         - kimi-k3-1-pro-nvidia
 {% endif %}
-        - deepseek-v4-1-flash-ovh
 {% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
@@ -11783,7 +11768,6 @@ router_settings:
 {% if has.Groq %}
         - qwen3-8-27b-groq
 {% endif %}
-        - qwen3-5-397b-ovh
 {% if has.NVIDIA %}
         - glm-5-3-flash-nvidia
 {% endif %}
@@ -11793,8 +11777,6 @@ router_settings:
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
-        - qwen3-6-35b-ovh
-        - gpt-oss-120b-ovh
 {% if has.NVIDIA %}
         - minimax-m3-1-flash-nvidia
         - laguna-xs-2-1-nvidia
@@ -11803,7 +11785,6 @@ router_settings:
 {% if has.Zai %}
         - glm-4-5-flash-zai
 {% endif %}
-        - laguna-xs-2-1-ovh
 {% if has.Synap %}
         - qwen3-coder-30b-synap
 {% endif %}
@@ -11816,13 +11797,13 @@ router_settings:
     # "omniroute-free-code" routes to whichever free model OmniRoute picks, and OmniRoute's own reference
     # says a free provider may emulate tool calls from the prompt or drop them, so nothing guarantees
     # either, and nor do OmniRoute's entries that name a model ("omniroute-cfp-glm-4-7-flash") or OVHcloud's keyless
-    # entries, whose two requests per minute are no footing for an agent: the
+    # entry, whose two requests per minute are no footing for an agent: the
     # router is reserved for keyed providers. "check_compose_template.py" holds the two cascades to this. Excludes models with no
     # structured tool support (e.g. mistral-vibe-cli). This is what the
     # Claude Code agent asks for: whatever it resolves to must never be an Anthropic model reached through
     # a subscription's own login, and never an entry of "Auto-Paid", whose credit does not cover Claude Code.
 {% if head['code-agent'] %}
-{% filter replace('    - Auto-Code-Agent:\n        - ' ~ head['code-agent'] ~ '\n', '    - Auto-Code-Agent: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Code-Agent:\n', '    - Auto-Code-Agent: []\n') | replace('        - ' ~ head['code-agent'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code-Agent:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -11876,7 +11857,7 @@ router_settings:
     # free tier does with the audio, see its entry above).
     # Mistral's Voxtral is not routed, being paid (see its commented entry).
 {% if head['stt'] %}
-{% filter replace('    - Auto-STT:\n        - ' ~ head['stt'] ~ '\n', '    - Auto-STT: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-STT:\n', '    - Auto-STT: []\n') | replace('        - ' ~ head['stt'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-STT:
 {% if has.Gemini %}
         - gemini-transcribe-1-gemini
@@ -11906,7 +11887,7 @@ router_settings:
     # "model_group_alias" to /audio/speech as it does to chat, and a "response_format" other than "wav"
     # and "pcm", which Gemini cannot produce, is refused before any request leaves, so by both members alike.
 {% if head['tts'] %}
-{% filter replace('    - Auto-TTS:\n        - ' ~ head['tts'] ~ '\n', '    - Auto-TTS: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-TTS:\n', '    - Auto-TTS: []\n') | replace('        - ' ~ head['tts'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-TTS:
 {% if has.Gemini %}
         - gemini-3-8-flash-tts
@@ -11925,7 +11906,7 @@ router_settings:
     # can hold is answered instead of refused. Clef Omni is also called by name for a request that carries audio or
     # video, which Clef does not read.
 {% if head['decision'] %}
-{% filter replace('    - Auto-Decision:\n        - ' ~ head['decision'] ~ '\n', '    - Auto-Decision: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Decision:\n', '    - Auto-Decision: []\n') | replace('        - ' ~ head['decision'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Decision:
 {% if has.Cloudflare %}
         - clef-cloudflare
@@ -11990,7 +11971,7 @@ router_settings:
     # by the same rule: Clairic Flash takes the same fields, text, images and PDFs, and the same 65,536 tokens, and is
     # the earlier preview of Clairic.
 {% if head['extraction'] %}
-{% filter replace('    - Auto-Extraction:\n        - ' ~ head['extraction'] ~ '\n', '    - Auto-Extraction: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Extraction:\n', '    - Auto-Extraction: []\n') | replace('        - ' ~ head['extraction'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Extraction:
 {% if has.Cloudflare %}
         - clairic-cloudflare
@@ -12004,7 +11985,7 @@ router_settings:
     # that group reaches it. Not ranked by a leaderboard, no figure being read for any of them, so its places are placements
     # of the contracts.
 {% if head['fiction'] %}
-{% filter replace('    - Auto-Fiction:\n        - ' ~ head['fiction'] ~ '\n', '    - Auto-Fiction: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Fiction:\n', '    - Auto-Fiction: []\n') | replace('        - ' ~ head['fiction'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Fiction:
 {% if has.Aion_Labs %}
         - aion-3-5-aion-labs
@@ -12031,7 +12012,7 @@ router_settings:
     # capabilities index (read 2026-11-25), the one figure that measures every member at once, converted and estimated
     # as for the other routers; the router's contract says how.
 {% if head['paid'] %}
-{% filter replace('    - Auto-Paid:\n        - ' ~ head['paid'] ~ '\n', '    - Auto-Paid: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Paid:\n', '    - Auto-Paid: []\n') | replace('        - ' ~ head['paid'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Paid:
 {% if has.Anthropic %}
         - claude-opus-5-6-anthropic
@@ -12054,7 +12035,7 @@ router_settings:
     # shortest but which cannot be billed (a call is refused once the allowance is used). Voyage's older rerankers are
     # called by name: the same page says "we do not offer free tokens for them".
 {% if head['rerank'] %}
-{% filter replace('    - Auto-Rerank:\n        - ' ~ head['rerank'] ~ '\n', '    - Auto-Rerank: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Rerank:\n', '    - Auto-Rerank: []\n') | replace('        - ' ~ head['rerank'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Rerank:
 {% if has.Voyage_AI %}
         - rerank-3-voyage
@@ -12077,12 +12058,12 @@ router_settings:
 
     # 13. IMAGE -- image generation, for "/v1/images/generations". Ranked by the published figures of the text-to-image
     # arenas where a member has one, and every member that no arena measures stands behind them: the contracts' placements
-    # say where each is and why, and "generate_cascade_order.py" writes this order. No member needs a key (OmniRoute and
-    # OVHcloud AI Endpoints are keyless), so the router is served whatever the keys. LiteLLM's own source falls back for an
+    # say where each is and why, and "generate_cascade_order.py" writes this order. The members of OmniRoute
+    # need no key, so the router is served whatever the keys. LiteLLM's own source falls back for an
     # image call ("aimage_generation"), and a call is answered whole by one model, so a fallback is a different picture of the
     # same prompt, which is all a caller asks. The entries that edit a source image are not members: see their section.
 {% if head['image'] %}
-{% filter replace('    - Auto-Image:\n        - ' ~ head['image'] ~ '\n', '    - Auto-Image: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Image:\n', '    - Auto-Image: []\n') | replace('        - ' ~ head['image'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Image:
 {% if has.Vercel_AI_Gateway %}
         - mai-image-2-7-vercel
@@ -12136,9 +12117,6 @@ router_settings:
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - flux-pro-1-1-ultra-vercel
-{% endif %}
-        - stable-diffusion-xl-base-ovh
-{% if has.Vercel_AI_Gateway %}
         - recraft-v2-vercel
         - recraft-v4-1-vercel
 {% endif %}
@@ -12263,7 +12241,7 @@ router_settings:
     # does. LiteLLM's own source falls back for an edit call ("aimage_edit"), and a call is answered whole by one model, so a
     # fallback is a different edit of the same picture, which is all a caller asks. A model that needs a mask is not a member.
 {% if head['image_edit'] %}
-{% filter replace('    - Auto-Image-Edit:\n        - ' ~ head['image_edit'] ~ '\n', '    - Auto-Image-Edit: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Image-Edit:\n', '    - Auto-Image-Edit: []\n') | replace('        - ' ~ head['image_edit'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Image-Edit:
 {% if has.Vercel_AI_Gateway %}
         - grok-imagine-image-edit-vercel
@@ -12280,7 +12258,7 @@ router_settings:
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['pro-private'] %}
-{% filter replace('    - Auto-Pro-private:\n        - ' ~ head['pro-private'] ~ '\n', '    - Auto-Pro-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Pro-private:\n', '    - Auto-Pro-private: []\n') | replace('        - ' ~ head['pro-private'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') | replace('' if head['flash-private'] else '        - Auto-Flash-private\n', '') %}
     - Auto-Pro-private:
 {% if has.Gemini %}
         - gemini-4-hydrogen
@@ -12288,7 +12266,6 @@ router_settings:
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
-        - deepseek-v4-1-flash-ovh
 {% if has.AxForge %}
         - mimo-v2-6-flash-axforge
         - deepseek-v4-1-flash-axforge
@@ -12318,7 +12295,7 @@ router_settings:
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['flash-private'] %}
-{% filter replace('    - Auto-Flash-private:\n        - ' ~ head['flash-private'] ~ '\n', '    - Auto-Flash-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Flash-private:\n', '    - Auto-Flash-private: []\n') | replace('        - ' ~ head['flash-private'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') | replace('' if head['flash-lite-private'] else '        - Auto-Flash-Lite-private\n', '') %}
     - Auto-Flash-private:
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
@@ -12331,18 +12308,13 @@ router_settings:
 {% if has.AxForge %}
         - qwen4-35b-a3b-axforge
 {% endif %}
-        - qwen3-5-397b-ovh
 {% if has.Gemini %}
         - gemma-4-31b-gemini
-{% endif %}
-        - qwen3-6-35b-ovh
-{% if has.Gemini %}
         - gemma-4-26b-gemini
 {% endif %}
 {% if has.Cloudflare %}
         - gemma-4-26b-cloudflare
 {% endif %}
-        - gemma-4-26b-ovh
 {% if has.AxForge %}
         - gemma-4-26b-a4b-axforge
         - nemotron-3-5-lightning-axforge
@@ -12357,21 +12329,14 @@ router_settings:
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['flash-lite-private'] %}
-{% filter replace('    - Auto-Flash-Lite-private:\n        - ' ~ head['flash-lite-private'] ~ '\n', '    - Auto-Flash-Lite-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Flash-Lite-private:\n', '    - Auto-Flash-Lite-private: []\n') | replace('        - ' ~ head['flash-lite-private'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Flash-Lite-private:
 {% if has.Cloudflare %}
         - llama-4-scout-17b-16e-instruct-cloudflare
         - llama-3-3-70b-cloudflare
-{% endif %}
-        - qwen3-5-9b-ovh
-{% if has.Cloudflare %}
         - gpt-oss-120b-cloudflare
-{% endif %}
-        - gpt-oss-120b-ovh
-{% if has.Cloudflare %}
         - gpt-oss-20b-cloudflare
 {% endif %}
-        - gpt-oss-20b-ovh
 {% if has.AxForge %}
         - phi-4-axforge
 {% endif %}
@@ -12382,12 +12347,6 @@ router_settings:
         - mistral-7b-instruct-v0-2-lora-cloudflare
         - granite-4-0-h-micro-cloudflare
 {% endif %}
-        - nemotron3-nano-30b-ovh
-        - olala-mini-ovh
-        - llama-3-3-70b-ovh
-        - qwen3-6-27b-ovh
-        - nemotron3-omni-30b-ovh
-        - mistral-small-3-2-ovh
 {% if has.Gemini %}
         - gemini-4-helium
 {% endif %}
@@ -12400,14 +12359,13 @@ router_settings:
     # WRITTEN by "generate_cascade_order.py" from that cascade and the data group of each member, and refused by the CI
     # where it is anything else: never edit it by hand.
 {% if head['code-private'] %}
-{% filter replace('    - Auto-Code-private:\n        - ' ~ head['code-private'] ~ '\n', '    - Auto-Code-private: []\n') | replace(': []\n        - ', ':\n        - ') %}
+{% filter replace('    - Auto-Code-private:\n', '    - Auto-Code-private: []\n') | replace('        - ' ~ head['code-private'] ~ '\n', '', 1) | replace(': []\n        - ', ':\n        - ') %}
     - Auto-Code-private:
 {% if has.Gemini %}
         - gemini-4-hydrogen
         - gemini-3-8-flash
         - gemini-3-7-flash
 {% endif %}
-        - deepseek-v4-1-flash-ovh
 {% if has.Cloudflare %}
         - glm-4-7-flash-cloudflare
 {% endif %}
@@ -12417,17 +12375,11 @@ router_settings:
 {% endif %}
 {% if has.AxForge %}
         - qwen3-8-27b-axforge
-{% endif %}
-        - qwen3-5-397b-ovh
-{% if has.AxForge %}
         - glm-5-3-flash-axforge
 {% endif %}
 {% if has.Gemini %}
         - gemini-3-6-flash
 {% endif %}
-        - qwen3-6-35b-ovh
-        - gpt-oss-120b-ovh
-        - laguna-xs-2-1-ovh
 {% endfilter %}
 {% endif %}
 
