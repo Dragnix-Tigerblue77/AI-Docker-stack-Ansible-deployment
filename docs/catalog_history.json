@@ -2376,7 +2376,7 @@
     "Auto-Flash-Lite": {
      "best": 3.54,
      "median": 0.0,
-     "members": 130
+     "members": 129
     },
     "Auto-Flash-Lite-private": {
      "best": 3.54,
@@ -2406,7 +2406,7 @@
     "Auto-Pro": {
      "best": 51.0,
      "median": 27.69,
-     "members": 40
+     "members": 41
     },
     "Auto-Pro-private": {
      "best": 51.0,
@@ -2432,7 +2432,7 @@
    "models": 628,
    "providers": 22,
    "routers": 19,
-   "scores": 196,
+   "scores": 197,
    "unfigured": 1
   }
  }

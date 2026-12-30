@@ -56,7 +56,7 @@
 # A cascade writes each member under the condition of its provider's key, even where one provider holds them all: without
 # it the row says more than its cascade gives, and would keep its old head the day the order moves.
 {% set head = {
-  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-ovh',
+  'pro': 'gemini-4-hydrogen' if has.Gemini else 'step-5-preview-nvidia' if has.NVIDIA else 'deepseek-v4-1-flash-1214-vercel' if has.Vercel_AI_Gateway else 'deepseek-v4-1-flash-ovh',
   'pro-private': 'gemini-4-hydrogen' if has.Gemini else 'deepseek-v4-1-flash-ovh',
   'flash': 'qwen3-8-27b-axforge' if has.AxForge else 'qwen3-8-27b-groq' if has.Groq else 'gemma-3-12b-nvidia' if has.NVIDIA else 'command-a-vercel' if has.Vercel_AI_Gateway else 'nemotron-super-vl-free' if has.OpenRouter else 'nemotron-super-vl-kilo',
   'flash-private': 'qwen3-8-27b-axforge' if has.AxForge else 'gemini-3-5-flash-lite' if has.Gemini else 'qwen3-8-27b-ovh',
@@ -7741,8 +7741,8 @@ model_list:
   - model_name: hy4-1-flash-vercel
     model_info:
       access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 1024000
-      max_output_tokens: 64000
+      max_input_tokens: 1048576
+      max_output_tokens: 131072
       supports_vision: true
     litellm_params:
       model: vercel_ai_gateway/tencent/hy4.1-flash
@@ -11215,6 +11215,9 @@ router_settings:
         - step-5-preview-nvidia
         - kimi-k3-1-pro-nvidia
 {% endif %}
+{% if has.Vercel_AI_Gateway %}
+        - deepseek-v4-1-flash-1214-vercel
+{% endif %}
 {% if has.Gemini %}
         - gemini-3-8-flash
         - gemini-3-7-flash
@@ -11635,7 +11638,6 @@ router_settings:
 {% endif %}
         - particle-1-kilo
 {% if has.Vercel_AI_Gateway %}
-        - deepseek-v4-1-flash-1214-vercel
         - hy4-1-flash-vercel
         - step-3-7-flash-vercel
 {% endif %}
