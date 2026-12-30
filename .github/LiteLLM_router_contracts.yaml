@@ -859,14 +859,6 @@ models:
     note: "Artificial Analysis publishes one record, named LFM3-1.7B, matched by its name"
     tools: {support: "yes", source: "OpenRouter catalogue, tools among supported_parameters, read 2026-11-21"}
     epoch: unknown
-  nemotron-ultra-kilo:
-    slug: nvidia-nemotron-3-ultra-550b-a55b
-    level: reasoning
-    level_source: "static reasoning_effort high in the template, the highest of the reasoning_options the Kilo gateway catalogue (read 2026-11-24) gives nvidia/nemotron-3-ultra-550b-a55b:free; Artificial Analysis has one Reasoning record"
-    eci: "Nemotron 3 Ultra"
-    note: "Artificial Analysis publishes one record, named Reasoning"
-    tools: {support: "yes", source: "Kilo gateway catalogue, tools among supported_parameters, read 2026-11-22"}
-    epoch: unknown
   nemotron-reasoning-kilo:
     slug: nemotron-3-nano-omni-30b-a3b
     level: unknown
@@ -1892,10 +1884,6 @@ models:
   glimpse-vercel:
     no_record: "No Artificial Analysis record was matched to elorian/glimpse on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
     tools: {support: "no", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: supported_parameters lists no tools"}
-    epoch: unknown
-  mercury-3-vercel:
-    no_record: "No Artificial Analysis record was matched to inception/mercury-3 on 2026-11-24, and Epoch AI's capabilities index holds none under that name"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
   ling-3-0-flash-vercel:
     slug: ling-3-0-flash
