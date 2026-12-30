@@ -4382,6 +4382,26 @@ model_list:
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
 
+  # Not routed to: proposed by the drift run on 2026-12-30, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: step-3-7-flash-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/step-3.7-flash
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
+  # Not routed to: proposed by the drift run on 2026-12-30, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
+  # - model_name: step-5-cent-ai
+  #   model_info:
+  #     access_groups: ["LLM", "Public-Data-Only"]
+  #   litellm_params:
+  #     model: openai/step-5
+  #     max_retries: 0
+  #     api_base: "https://api.cent-ai.dev/v1"
+  #     litellm_credential_name: "cent-ai"
+
 {% endif %}
 
 {% if has.AxForge %}
