@@ -3073,7 +3073,9 @@ def builder_scenarios(real, drift):
     add("a Requesty id already an entry is refused",
         [item("requesty", held_identifier(held, "requesty"), "fresh-requesty")], "is already an entry")
     add("a ready model of a provider whose API states a price and no free tier is refused",
-        [item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh")], "free tier, and only")
+        [item("aionlabs", "aion-labs/fresh-eight-1", "fresh-eight-1-aion-labs")], "free tier, and only")
+    add("a ready model of OVHcloud, whose answers state its limit without a key, is written after its entry in use",
+        [item("ovhcloud", "Fresh-Eight.1", "fresh-eight-1-ovh")])
     add("a ready model of a provider that states nothing is refused",
         [item("nvidia", "vendor/fresh-seven", "fresh-seven-nvidia")], "free tier, and only")
     kilo_set_aside = miniature.replace(
