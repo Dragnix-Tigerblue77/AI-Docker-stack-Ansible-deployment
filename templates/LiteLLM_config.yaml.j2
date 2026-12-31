@@ -1845,14 +1845,6 @@ model_list:
   # what is sent under its API trial terms, with "do not upload any confidential information or personal
   # data": not for private documents, as for every free tier of this file. Nothing was tried with a call.
 
-  - model_name: nemotron-3-5-embed-8b-free
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3.5-embed-8b:free
-      litellm_credential_name: "openrouter"
-    model_info:
-      mode: embedding
-      access_groups: ["Embeddings", "Public-Data-Only"]
-
 {% endif %}
 {% if has.Cloudflare %}
   # ============================================================================
