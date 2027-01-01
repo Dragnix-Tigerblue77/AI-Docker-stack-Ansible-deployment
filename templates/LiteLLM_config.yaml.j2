@@ -1823,15 +1823,6 @@ model_list:
       model: openrouter/~perplexity/pplx-decider-latest:free
       litellm_credential_name: "openrouter"
 
-  # Proposed by the drift run on 2026-12-17: listed free by "openrouter.ai/api/v1/models" that day.
-  - model_name: raven-1-free
-    model_info:
-      mode: evaluation
-      access_groups: ["Decisions", "Public-Data-Only"]
-    litellm_params:
-      model: openrouter/langchain/raven-1:free
-      litellm_credential_name: "openrouter"
-
   # The embedding models below, added 2026-11-24, in no cascade and behind no alias: the vectors of two models are not comparable, so a fallback or an alias would change the vector space of a
   # collection already filled.
   # The catalogue "openrouter.ai/api/v1/embeddings/models", read that day, lists
@@ -4167,39 +4158,6 @@ model_list:
   #     access_groups: ["LLM", "Public-Data-Only"]
   #   litellm_params:
   #     model: openai/minimax-m4
-  #     max_retries: 0
-  #     api_base: "https://api.cent-ai.dev/v1"
-  #     litellm_credential_name: "cent-ai"
-
-  # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
-  # - model_name: qwen-image-3-0-pro-cent-ai
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/qwen-image-3.0-pro
-  #     max_retries: 0
-  #     api_base: "https://api.cent-ai.dev/v1"
-  #     litellm_credential_name: "cent-ai"
-
-  # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
-  # - model_name: wan2-7-image-cent-ai
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/wan2.7-image
-  #     max_retries: 0
-  #     api_base: "https://api.cent-ai.dev/v1"
-  #     litellm_credential_name: "cent-ai"
-
-  # Not routed to: proposed by the drift run on 2026-12-10, paid: every model is billed from a prepaid balance or a one-time pack; the free period the home page announced until Nov 30 is over and the ':free' id of Hy4 Flash is gone from the catalogue; the daily 'event' model changes every day and cannot be routed (cent-ai.dev home page, cent-ai.dev/pricing and cent-ai.dev/event, 2026-12-02).
-  # - model_name: wan2-7-image-pro-cent-ai
-  #   model_info:
-  #     mode: image_generation
-  #     access_groups: ["Images", "Public-Data-Only"]
-  #   litellm_params:
-  #     model: openai/wan2.7-image-pro
   #     max_retries: 0
   #     api_base: "https://api.cent-ai.dev/v1"
   #     litellm_credential_name: "cent-ai"
@@ -7014,16 +6972,6 @@ model_list:
       supports_vision: false
     litellm_params:
       model: vercel_ai_gateway/minimax/minimax-m2.5
-      litellm_credential_name: "vercel-ai-gateway"
-
-  - model_name: codestral-vercel
-    model_info:
-      access_groups: ["LLM", "Public-Data-Only"]
-      max_input_tokens: 128000
-      max_output_tokens: 4000
-      supports_vision: false
-    litellm_params:
-      model: vercel_ai_gateway/mistral/codestral
       litellm_credential_name: "vercel-ai-gateway"
 
   - model_name: ministral-14b-vercel
@@ -11637,7 +11585,6 @@ router_settings:
         - ling-3-0-flash-vl-vercel
         - lfm2-5-24b-a2b-vercel
         - longcat-2-5-vercel
-        - codestral-vercel
         - ministral-14b-vercel
         - ministral-3b-vercel
         - ministral-8b-vercel
@@ -11928,9 +11875,6 @@ router_settings:
 {% endif %}
 {% if has.Gemini %}
         - gemini-decision-2
-{% endif %}
-{% if has.OpenRouter %}
-        - raven-1-free
 {% endif %}
 {% if has.Vercel_AI_Gateway %}
         - subq-snap-1-3-vercel

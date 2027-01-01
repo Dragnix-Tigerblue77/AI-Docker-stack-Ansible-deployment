@@ -1959,10 +1959,6 @@ models:
     level_source: "unknown: the catalogue of ai-gateway.vercel.sh, read 2026-11-24, lists no reasoning option and says nothing of a default"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
     epoch: unknown
-  codestral-vercel:
-    no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
-    tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
-    epoch: unknown
   ministral-14b-vercel:
     no_record: "No Artificial Analysis record was matched to this entry's model on 2026-11-24, and Epoch AI's capabilities index holds none under its name"
     tools: {support: "yes", source: "ai-gateway.vercel.sh/v1/models, read 2026-11-24: tools among supported_parameters"}
