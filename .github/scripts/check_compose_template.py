@@ -7204,6 +7204,44 @@ EGRESS_RELAY_SERVICE_CASES = [
 
 _NODE_SERVICES = {"omniroute": {"ports": ["30128:20128"]}, EGRESS_RELAY_SERVICE: {"ports": ["18080:8080"]}}
 # (name, the compose document, expected substring or None)
+# Swarm refuses a network, service, config or secret whose name, the stack's prefix included, runs past this.
+SWARM_NAME_LIMIT = 63
+CONFIG_CHECKSUM_SUFFIX = re.compile(r"-[0-9a-f]{8}$")
+
+
+def check_swarm_name_lengths(document, state, stack_name, failures):
+    """Refuse a rendered object whose Swarm name would run past SWARM_NAME_LIMIT.
+
+    "docker stack deploy" names each object "<stack>_<key>" unless it carries a "name:" of its own, and
+    swarmkit refuses the whole stack on the first name over the limit, after the run has got that far. A
+    config's key gains a dash and eight hex digits once its checksum is given, which most rendered states
+    leave out, so a key without them is measured as if it had them. Volumes are the engine's, not Swarm's,
+    and are not measured.
+    """
+    for kind in ("services", "networks", "configs", "secrets"):
+        for key, value in mapping(document, kind).items():
+            value = value if isinstance(value, dict) else {}
+            name = value.get("name") if isinstance(value.get("name"), str) else f"{stack_name}_{key}"
+            length = len(name)
+            if kind == "configs" and not CONFIG_CHECKSUM_SUFFIX.search(name):
+                length += 9
+            if length > SWARM_NAME_LIMIT:
+                failures.append(
+                    f"[{state}] {kind[:-1]} {key!r} is named {name!r} under the stack {stack_name!r}, "
+                    f"{length} characters with its checksum where one applies: Swarm refuses more than "
+                    f"{SWARM_NAME_LIMIT}, so shorten the key")
+
+
+SWARM_NAME_LENGTH_CASES = [
+    ("a network name within the limit", {"networks": {"internal": {}}}, "stack", None),
+    ("a network name over the limit", {"networks": {"n" * 60: {}}}, "stack", "Swarm refuses more than 63"),
+    ("a config measured with its checksum", {"configs": {"c" * 52: {}}}, "stack", "Swarm refuses more than 63"),
+    ("a config already carrying its checksum", {"configs": {"c" * 44 + "-0123abcd": {}}}, "stack", None),
+    ("a name of its own is measured as given", {"networks": {"n": {"name": "x" * 64}}}, "stack",
+     "Swarm refuses more than 63"),
+]
+
+
 SECONDARY_EGRESS_NODE_CASES = [
     ("a node as the template writes it", {"services": _NODE_SERVICES}, None),
     ("a node that renders the gateway too", {"services": {**_NODE_SERVICES, "litellm": {}}}, "expected only"),
@@ -7372,6 +7410,11 @@ def selftest():
     for name, document, published, expected in EGRESS_RELAY_SERVICE_CASES:
         failures = []
         check_egress_relay_service(document, "selftest", "internal", failures, published)
+        problems.extend(_verdict(name, failures, expected))
+
+    for name, document, stack_name, expected in SWARM_NAME_LENGTH_CASES:
+        failures = []
+        check_swarm_name_lengths(document, "selftest", stack_name, failures)
         problems.extend(_verdict(name, failures, expected))
 
     for name, document, expected in SECONDARY_EGRESS_NODE_CASES:
@@ -7775,6 +7818,12 @@ def main():
         check_conventions(documents[state], state, failures)
         check_postgres_labels(documents[state], state, context["Artificial_Intelligence_Docker_stack_name"], failures)
         check_one_database_per_application(documents[state], state, failures)
+        check_swarm_name_lengths(
+            documents[state], state,
+            context["Artificial_Intelligence_secondary_egress_node_Docker_stack_name"]
+            if context.get("Artificial_Intelligence_secondary_egress_node") is True
+            else context["Artificial_Intelligence_Docker_stack_name"],
+            failures)
 
     if FEATURES_STATE in documents and "mounted configuration checksums set" in documents:
         check_mounted_configs(documents[FEATURES_STATE], documents["mounted configuration checksums set"], failures)
@@ -7998,7 +8047,8 @@ def main():
     if SECONDARY_EGRESS_NODE_STATE in documents:
         check_egress_relay_service(
             documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,
-            defaults["Artificial_Intelligence_internal_Docker_network_name"], failures,
+            load_defaults(failures, overrides=SECONDARY_EGRESS_NODE)["Artificial_Intelligence_internal_Docker_network_name"],
+            failures,
             defaults["Artificial_Intelligence_secondary_egress_relay_port"])
         check_secondary_egress_node(
             documents[SECONDARY_EGRESS_NODE_STATE], SECONDARY_EGRESS_NODE_STATE,

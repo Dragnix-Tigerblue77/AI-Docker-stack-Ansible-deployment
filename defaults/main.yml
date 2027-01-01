@@ -54,7 +54,9 @@ Artificial_Intelligence_server_time_zone: "Etc/UTC"
 # There is only one for now. #7 will settle the collector / actor split, and it is that decision
 # which says whether two or three are needed -- not this skeleton, which can only decline to
 # pre-empt it.
-Artificial_Intelligence_internal_Docker_network_name: "Artificial_Intelligence_internal"
+# On a secondary egress node it is "internal": Swarm prefixes it with the node's longer stack name, and the full
+# stack's name would run past the 63 characters Swarm allows. The full stack keeps its own.
+Artificial_Intelligence_internal_Docker_network_name: "{{ 'internal' if Artificial_Intelligence_secondary_egress_node | default(false) else 'Artificial_Intelligence_internal' }}"
 
 # The published network, the one the caller's reverse proxy reaches the few web-facing services
 # over. It does NOT belong to this repository: the caller creates and names it, and the stack only
@@ -603,8 +605,9 @@ Artificial_Intelligence_egress_relay_config_file_destination_path: "{{ Artificia
 Artificial_Intelligence_egress_relay_config_checksum: false
 
 # The Docker config that carries the file above into the "egress_relay" container, named after its
-# content as the gateway's is. Derived; not a setting.
-Artificial_Intelligence_egress_relay_config_Docker_name: "egress_relay_config{{ ('-' ~ Artificial_Intelligence_egress_relay_config_checksum[:8]) if Artificial_Intelligence_egress_relay_config_checksum is string else '' }}"
+# content as the gateway's is, and shorter on a secondary egress node, whose longer stack name Swarm puts in front of it
+# within 63 characters. Derived; not a setting.
+Artificial_Intelligence_egress_relay_config_Docker_name: "{{ 'relay_config' if Artificial_Intelligence_secondary_egress_node | default(false) else 'egress_relay_config' }}{{ ('-' ~ Artificial_Intelligence_egress_relay_config_checksum[:8]) if Artificial_Intelligence_egress_relay_config_checksum is string else '' }}"
 
 # Unlimited by default. The relay passes bytes through and holds no state, so a limit, if set, can be
 # small (for example "128m"); with secondary egresses, its "/tmp" holds the bodies of the requests in
@@ -644,7 +647,8 @@ Artificial_Intelligence_secondary_egress_OmniRoute_port: 20128
 Artificial_Intelligence_secondary_egress_node: false
 
 # The node's stack name, apart from the full stack's, so that neither deployment takes the other's services for its
-# own.
+# own. Swarm prefixes every network, service, config and secret with it and an underscore, and refuses a name over 63
+# characters, so the node's own keys are kept short enough for this name to fit.
 Artificial_Intelligence_secondary_egress_node_Docker_stack_name: "Artificial_Intelligence_secondary_egress"
 
 # --------------------------------------------------------------------------------------------------

@@ -144,7 +144,7 @@ Rien d'autre ne change : ni le `model_list`, ni les cascades, ni le catalogue, n
 
 ### Le nœud de sortie secondaire
 
-C'est ce rôle, appelé sur une autre machine avec `Artificial_Intelligence_secondary_egress_node: true`. Il ne déploie que deux services, sous la pile `Artificial_Intelligence_secondary_egress_node_Docker_stack_name` (par défaut `Artificial_Intelligence_secondary_egress`), par le même déployeur que le stack complet (Compose par défaut, ou le rôle que nomme `Artificial_Intelligence_Docker_stack_deployment_role_name`) :
+C'est ce rôle, appelé sur une autre machine avec `Artificial_Intelligence_secondary_egress_node: true`. Il ne déploie que deux services, sous la pile `Artificial_Intelligence_secondary_egress_node_Docker_stack_name` (par défaut `Artificial_Intelligence_secondary_egress`, avec un réseau `internal` et une configuration `relay_config-<somme>`, courts parce que Swarm refuse un nom de plus de 63 caractères, préfixe de la pile compris), par le même déployeur que le stack complet (Compose par défaut, ou le rôle que nomme `Artificial_Intelligence_Docker_stack_deployment_role_name`) :
 
 | Service | Port publié | Ce qu'il est |
 |---|---|---|
